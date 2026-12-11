@@ -74,7 +74,7 @@ try:
    report['culture']=page.evaluate('''()=>{
     const w=__wl,q=__journeyQA;q.attacks=false;q.paused=false;w.travelFeatured('silk');
     const sites=q.vista.children.filter(o=>o.userData.culturalStop).map(o=>o.userData.culturalStop);
-    if(sites.length<6||new Set(sites.map(s=>s.kind)).size<4||new Set(sites.map(s=>s.route)).size<4)throw Error('Cultural stops missing '+JSON.stringify(sites));
+    if(sites.length<6||!['court','camp','orchard','well','windbreak'].every(k=>sites.some(s=>s.kind===k))||new Set(sites.map(s=>s.route)).size<4)throw Error('Cultural stops missing '+JSON.stringify(sites));
     return sites;
    }''');print('Culture:',json.dumps(report['culture']),flush=True)
    report['visits']=[]
@@ -92,7 +92,7 @@ try:
      w.placeAt(v.x,v.z,v.yaw,0);w.P.braking=true;w.P.vel.set(0,0,0);q.attacks=true;Object.assign(w.combat.encounter,{phase:'scenic',elapsed:5,duration:12,blocked:false,openingWait:0});
      for(let i=0;i<60;i++)q.updateEncounters(.05);const held=w.combat.encounter.elapsed;if(held!==5)throw Error('Braked cultural inspection starts an attack '+held);
      w.P.braking=false;q.updateEncounters(.1);if(w.combat.encounter.elapsed<=held)throw Error('Inspection does not resume');
-     w.P.braking=true;Object.assign(w.combat.encounter,{phase:'combat',elapsed:3,duration:32});q.updateEncounters(.1);if(w.combat.encounter.elapsed<3.09)throw Error('Inspection pauses active combat');
+     w.P.braking=true;w.spawnF('assault');Object.assign(w.combat.encounter,{phase:'combat',elapsed:3,duration:32});q.updateEncounters(.1);if(w.combat.encounter.elapsed<3.09)throw Error('Inspection pauses active combat');
      q.attacks=false;q.clearDrones();w.P.braking=false;q.updatePalette(0,true);for(let i=0;i<90;i++)q.updateVisuals(1/60);
      const camera=q.camera;camera.position.set(v.x+c*22-s*29,v.y+12,v.z-s*22-c*29);camera.lookAt(v.x,v.y+2.8,v.z);
      document.querySelector('#hint').hidden=true;document.querySelector('#toast').classList.remove('on');q.renderer.render(w.scene,camera);

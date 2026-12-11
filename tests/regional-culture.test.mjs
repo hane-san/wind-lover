@@ -33,3 +33,15 @@ test('local vegetation and architecture plans stay deterministic across neighbou
  const a=C.anchors(routes,rail),b=C.anchors(routes,rail);assert.deepEqual(a,b);assert.equal(a.length,6);assert.ok(a.some(s=>s.kind==='camp'));
  assert.deepEqual(C.build('court',()=>.2),C.build('court',()=>.2));assert.equal(C.vista('unknown'),null);
 });
+
+test('permanent prop reservations use exact local boxes and bounded nearby candidates',()=>{
+ const boxes=[{x:0,z:0,c:Math.SQRT1_2,s:Math.SQRT1_2,hw:20,hd:3}];
+ for(let i=0;i<5000;i++)boxes.push({x:1000+i*140,z:2000,c:1,s:0,hw:10,hd:10});
+ const reserve=C.createReserve(boxes);
+ assert.equal(reserve.clear(0,0,1),false);assert.equal(reserve.clear(70,0,4),true);assert.ok(reserve.stats.lastCandidates<3);
+ assert.equal(reserve.clear(NaN,0),false);
+ for(let x=-40;x<=40;x+=4)for(let z=-40;z<=40;z+=4){
+  const b=boxes[0],u=Math.max(0,Math.abs(x*b.c-z*b.s)-b.hw),v=Math.max(0,Math.abs(x*b.s+z*b.c)-b.hd),expected=!(Math.hypot(u,v)<5||u===0&&v===0);
+  assert.equal(reserve.clear(x,z,5),expected);
+ }
+});

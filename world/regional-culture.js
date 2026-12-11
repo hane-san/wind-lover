@@ -77,8 +77,30 @@
     return p;
   }
   const radius=kind=>kind==='court'?25:kind==='camp'?26:kind==='orchard'?26:23;
+  function createReserve(boxes,cell=128){
+    const grid=new Map(),large=[],stats={boxes:0,queries:0,lastCandidates:0},entries=[];let stamp=0;
+    for(const b of boxes){
+      if(![b.x,b.z,b.c,b.s,b.hw,b.hd].every(Number.isFinite))continue;
+      const item={...b,stamp:0},rx=Math.abs(b.c)*b.hw+Math.abs(b.s)*b.hd,rz=Math.abs(b.s)*b.hw+Math.abs(b.c)*b.hd;
+      const x0=Math.floor((b.x-rx)/cell),x1=Math.floor((b.x+rx)/cell),z0=Math.floor((b.z-rz)/cell),z1=Math.floor((b.z+rz)/cell);entries.push(item);
+      if((x1-x0+1)*(z1-z0+1)>1024){large.push(item);continue;}
+      for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const key=x+','+z;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(item);}
+    }
+    stats.boxes=entries.length;
+    function clear(x,z,margin=14){
+      if(!Number.isFinite(x+z+margin)||margin<0)return false;
+      stats.queries++;stats.lastCandidates=0;if(++stamp>0x3fffffff){stamp=1;for(const e of entries)e.stamp=0;}
+      const blocked=e=>{if(e.stamp===stamp)return false;e.stamp=stamp;stats.lastCandidates++;
+        const dx=x-e.x,dz=z-e.z,u=Math.max(0,Math.abs(dx*e.c-dz*e.s)-e.hw),v=Math.max(0,Math.abs(dx*e.s+dz*e.c)-e.hd);return u*u+v*v<margin*margin||u===0&&v===0;};
+      for(const e of large)if(blocked(e))return false;
+      for(let a=Math.floor((x-margin)/cell);a<=Math.floor((x+margin)/cell);a++)for(let b=Math.floor((z-margin)/cell);b<=Math.floor((z+margin)/cell);b++){
+        const list=grid.get(a+','+b);if(list)for(const e of list)if(blocked(e))return false;
+      }return true;
+    }
+    return {clear,stats};
+  }
   function resting(sites,position,{braking=false,speed=0,drawing=false}={}){
     return Boolean(braking&&!drawing&&speed<12&&sites.some(s=>Math.hypot(position.x-s.x,position.z-s.z)<s.radius+36));
   }
-  globalThis.WindRegionalCulture=Object.freeze({part,bounds,vista,anchors,build,radius,resting});
+  globalThis.WindRegionalCulture=Object.freeze({part,bounds,vista,anchors,build,radius,resting,createReserve});
 })();

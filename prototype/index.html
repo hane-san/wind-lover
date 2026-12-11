@@ -1379,7 +1379,8 @@ function pickSpot(rng, ch, flat = 0.9, avoid = 14) {
     if (x * x + z * z < 45 * 45 || roadDist(x, z) < 13 || highway(x, z).d < HW_HALF + 34 || lineReserved(x, z, avoid + 40) || tourReserved(x, z, avoid + 35)) continue;
     const g = ground(x, z); if (g.n.y < flat) continue;
     if(realm==='central'&&culturalStops.some(s=>Math.hypot(x-s.x,z-s.z)<s.radius+avoid))continue;
-    let ok = true; for (const c of [...HOME.colliders,...ch.colliders]) if (Math.hypot(c.x - x, c.z - z) < Math.max(c.hw, c.hd) + avoid) { ok = false; break; }
+    if(permanentReserve&&!permanentReserve.clear(x,z,avoid))continue;
+    let ok = true; for (const c of ch.colliders) if (Math.hypot(c.x - x, c.z - z) < Math.max(c.hw, c.hd) + avoid) { ok = false; break; }
     if (ok) return { x, z, y: h };
   }
   return null;
@@ -2480,9 +2481,9 @@ function featuredWalls() {
   if(P.inTunnel&&P.pos.y>r.y+TOURS.shelterHeight-.15){P.pos.y=r.y+TOURS.shelterHeight-.15;if(P.vel.y>0)P.vel.y=0;}
   return true;
 }
-let featuredVista=null;const culturalStops=[];
+let featuredVista=null;const culturalStops=[];let permanentReserve=null;
 function buildFeaturedVista() {
-  culturalStops.length=0;
+  culturalStops.length=0;permanentReserve=null;
   if(featuredVista)disposeGroup(featuredVista);
   featuredVista=new THREE.Group();scene.add(featuredVista);
   if(biomeMode!=='journey')return;
@@ -2594,6 +2595,7 @@ function buildFeaturedVista() {
   const ring=new THREE.Mesh(new THREE.TorusGeometry(10,.32,6,40),new THREE.MeshLambertMaterial({color:0x9ac5bc,emissive:0x294f50}));
   ring.position.set(gate.x,gy+11,gate.z);ring.rotation.y=Math.atan2(nearGate.tx,nearGate.tz);ring.userData.realmGate=true;featuredVista.add(ring);
   buildCultureStops(featuredVista);
+  permanentReserve=WindRegionalCulture.createReserve(HOME.colliders);
   rebuildGlobals();
 }
 
@@ -2606,7 +2608,7 @@ function buildCultureStops(parent){
       const a=anchor.path?TOURS.at(anchor.path,anchor.s+delta):anchor.sample(anchor.s+delta),x=a.x-a.tz*off*side,z=a.z+a.tx*off*side;
       if(!scenicClear(x,z,radius+4,false))continue;
       const points=[[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius],[radius*.7,radius*.7],[-radius*.7,-radius*.7]],heights=points.map(([dx,dz])=>heightAt(x+dx,z+dz)),span=Math.max(...heights)-Math.min(...heights);
-      if(span>(anchor.kind==='court'?.65:2.5))continue;
+      if(span>2.5||anchor.kind==='court'&&heights.some(h=>Math.abs(h-heights[0])>1.4))continue;
       if(anchor.kind==='camp'&&anchor.route==='mountain'&&WindJourneyClimate.mountain(x,z,heights[0]).snow>.55)continue;
       site={...anchor,x,z,y:heights[0],yaw:Math.atan2(a.tx,a.tz),radius,terrainSpan:span};break search;
     }
@@ -2615,7 +2617,7 @@ function buildCultureStops(parent){
     const parts=WindRegionalCulture.build(site.kind,site.kind==='court'?()=>0:localFloor),m=new Merger(),B=M(site.x,site.y,site.z,site.yaw);
     for(const original of parts){
       const p={...original};
-      if(site.kind==='court'&&p.solid&&WindRegionalCulture.bounds(p).bottom<.01){p.y-=.4;p.h+=.8;}
+      if(site.kind==='court'&&p.solid&&WindRegionalCulture.bounds(p).bottom<.01){p.y-=.8;p.h+=1.6;}
       m.part(B,G[p.shape],p.x,p.y,p.z,p.w,p.h,p.d,p.colour,p.ry||0,p.rx||0,p.rz||0);
       if(p.solid){const box=WindRegionalCulture.bounds(p);HOME.colliders.push({x:site.x+box.x*c+box.z*sn,z:site.z-box.x*sn+box.z*c,c:Math.cos(site.yaw+box.yaw),s:Math.sin(site.yaw+box.yaw),hw:box.hw,hd:box.hd,bottom:site.y+box.bottom,top:site.y+box.top,cultural:true});}
     }
