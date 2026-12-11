@@ -6,11 +6,12 @@ from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--commit',required=True)
 parser.add_argument('--three',type=Path,required=True)
+parser.add_argument('--browser',default='/usr/bin/chromium')
 parser.add_argument('--base',default='https://hane-san.github.io/wind-lover/')
 parser.add_argument('--out',type=Path,default=Path('/tmp/published-atmosphere-qa'))
 args=parser.parse_args();root=Path(__file__).resolve().parents[1];args.out.mkdir(parents=True,exist_ok=True)
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==args.commit
-files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md','docs/TUNNELS-SKIES-AND-PATROLS.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
+files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md','docs/TUNNELS-SKIES-AND-PATROLS.md','docs/CULTURAL-DETOURS-AND-RIDING.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
 def download(rel):
  data=subprocess.check_output(['curl','-fLsS','--retry','2',args.base+rel+'?verify='+args.commit])
  assert data==(root/rel).read_bytes(),'Published bytes differ: '+rel
@@ -18,7 +19,7 @@ def download(rel):
 with concurrent.futures.ThreadPoolExecutor(max_workers=8)as pool:cache=dict(pool.map(download,files))
 errors=[]
 with sync_playwright()as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+ browser=p.chromium.launch(executable_path=args.browser,headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
  page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('console',lambda m:errors.append(m.text)if m.type=='error'and'WebGLProgram'in m.text else None)
@@ -66,6 +67,9 @@ with sync_playwright()as p:
   distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
   central.append(route)
  assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
+ page.evaluate('''()=>{const w=__wl;w.travelFeatured('silk');const site=w.culturalStops.find(s=>s.kind==='court');if(!site)throw Error('Published cultural court missing');w.P.pos.set(site.x,site.y+1,site.z);w.rebuildAll();w.placeAt(site.x,site.z,site.yaw,8);window.__publicCulture=site.kind;}''')
+ distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
+ assert page.evaluate("__wl.P.hull===3&&__wl.culturalStops.length>=6&&typeof WindRegionalCulture.resting==='function'")
  page.evaluate('''()=>{const w=__wl;w.travelFeatured('mountain');const path=w.tours.paths.find(p=>p.id==='mountain'),seg=path.segments.find(s=>w.tours.tunnel((s.a.x+s.b.x)/2)==='tunnel'),p=w.tours.at(path,seg.s+seg.length*.5);w.P.pos.set(p.x,p.y+1.14,p.z);w.rebuildAll();w.placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),24);}''')
  page.wait_for_function('__wl.P.inTunnel',timeout=60000)
  distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
@@ -73,5 +77,5 @@ with sync_playwright()as p:
  signatures=page.evaluate("Array.from({length:6},(_,cycle)=>WindPatrolScore.plan(cycle,true,.46,'mountain',true).profile)")
  assert len(set(signatures))==6
  assert not errors,errors
- report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tunnelLiningRendered':True,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
+ report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tunnelLiningRendered':True,'culturalCourtVisited':True,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
  (args.out/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);browser.close()

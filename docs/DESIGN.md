@@ -1,6 +1,6 @@
 # Wind Lover — current design
 
-Updated 11 December 2026. This is the playable baseline after `e9a7a53`, consolidated for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience; [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
+Updated 11 December 2026. This is the playable baseline after the cultural-detour and repeated-control pass, consolidated for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience; [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
 
 **A melancholy, beautiful riding journey: read incoming missile geometry, dodge with the reins, draw a forgiving bow, land a satisfying hit and carry the gallop into the next landscape.**
 
@@ -33,6 +33,8 @@ Central Asia is the main journey: approximately 120km of abandoned-line world wi
 Four broad roaming roads add approximately 20km of optional travel. The road graph, the lower/upper decks and the visible terrain must agree. A landmark or obstacle belongs to its setting and leaves an understandable way to continue.
 
 The optional Japan/SE Asia atlas contains fourteen distinctive destinations, a roughly 9.43km outer circuit and 24 inner roads, about 26.3km combined. Its original geography is compressed and recombined for free route choice. Riding and archery are shared; local costume, enemy silhouettes, terrain, surfaces, music and skies give it a separate identity. Portals preserve the original journey's return state and clear stale attacks/input.
+
+Small felt camps, caravan courtyards, cultivated orchards, wells and canyon windbreaks give the connected routes close places to approach. Their open centre lanes and skyline gaps have physical clearance, and deterministic placement reserves their ground. Deliberate low-speed braking near a cultural stop holds only the scenic encounter clock; active combat continues normally. See [cultural detours and repeated riding checks](CULTURAL-DETOURS-AND-RIDING.md).
 
 The fiction is a world after civilisation, with autonomous machinery still guarding forgotten routes. Regional references inform original silhouettes and ornament rather than geographic replicas. Invented defence-network insignia fit this fiction; local decorative geometry and star patterns remain part of the visual vocabulary.
 

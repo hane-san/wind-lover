@@ -22,7 +22,7 @@ The tests use Python Playwright and Chromium. Recorded-output checks also need N
 | --- | --- |
 | Main loop, settings, player, UI | `prototype/index.html`; search its section headers and named functions. `index.html` is the Pages entry. |
 | Physical terrain and streaming | Core `heightAt`, `ground`, `chunkSteps`, `updateChunks`, `rebuildGlobals`; `world/terrain-mask.js`. |
-| Central route graph and landscape | `world/featured-routes.js`, core network preparation, `world/route-guidance.js`, `world/scenic-journey.js`. |
+| Central route graph and landscape | `world/featured-routes.js`, core network preparation, `world/route-guidance.js`, `world/scenic-journey.js`, `world/regional-culture.js`; core `buildCultureStops` and visible-component vista solids. |
 | Mounted handling and appearance | `world/horse-riding.js`, `horse-gait.js`, `horse-sound.js`, `horse-wake.js`, `flow-effects.js`; core model/physics. |
 | Bow/input/target identity | `world/horse-archery.js`; core pointer routing, `bowTargets`, `updateArchery`, bow drawing and arrows. |
 | Encounter cadence, formations, attacks | `world/encounter-director.js`, `patrol-score.js`, `sweeper.js`, `projectile-cover.js`, `missiles.js`; core spawn/update/volley code. |
@@ -52,6 +52,7 @@ Do not run every historical harness automatically. Start with relevant units and
 | Bow gesture, aim, hit feedback | `bow-response-browser.py`, `bow-feel-browser.py`, relevant `sweeper-browser.py`/audio checks; archery units. Include native touch and 390×844, 844×390, 320×568 views. |
 | Enemy frequency, motion, missiles | Encounter/patrol/sweeper/cover units; `bow-response-browser.py`, `sky-rhythm-browser.py`, `sweeper-browser.py`, `projectile-cover-browser.py`. Check ordinary-health rides, timings, sources and committed gaps. |
 | Terrain, tunnel, cover, shader | `central-terrain.test.mjs`, tunnel/mask/cover units; `central-surface-browser.py`, `tunnel-sky-patrol-browser.py` (also `--webgl1`), `regional-browser.py`, cover checks. Inspect actual screenshots, both directions, slopes and openings. |
+| Cultural stops and skyline passages | `regional-culture.test.mjs`, `central-journey-browser.py --suite exploration` / `--suite culture`; check rendered gaps, centre lanes, ground support and deliberate scenic inspection. |
 | Road graph or collision corridors | `featured-browser.py --full-only --vehicle horse`, `roaming-browser.py`, `northern-road-browser.py`, relevant network checks and `world-smoke.py`. |
 | Camera | `journey-camera-browser.py`, `camera-panorama-browser.py`, current paused-camera/guidance coverage and relevant tunnel/native-aim checks. |
 | Shared input/realm or atlas | `monsoon-browser.py`, `atlas-network-browser.py`, current bow/input checks and both portal directions. |
@@ -73,6 +74,8 @@ python tests/tunnel-sky-patrol-browser.py --webgl1 --three /absolute/path/three.
 python tests/featured-browser.py --full-only --vehicle horse --three /absolute/path/three.min.js
 ```
 
+For matched native riding comparisons, `tests/central-journey-ci.sh` runs six departures under three delayed-input policies before and after the historical baseline, plus the shared scenery/cover/atlas/music checks. The isolated `central-journey.yml` workflow retains JSON and rendered frames. See [cultural detours and repeated riding](CULTURAL-DETOURS-AND-RIDING.md) for what the policies establish. It is a focused evidence suite for this shared placement change, not a requirement to run every harness for future small fixes.
+
 Use the committed harnesses directly. They serve the root and inject narrowly scoped probes; recreating an old ad-hoc HTML wrapper is unnecessary. Native gesture tests matter because directly calling a helper can miss pointer capture, role assignment, cancellation or menu bugs.
 
 ## Assess whether the change is more enjoyable
@@ -89,4 +92,4 @@ Update the current design if behaviour/tuning changes; keep detailed observation
 
 Follow the current session's integration/publication authorisation. Preserve upstream changes and use normal forward history; the established working branch is `claude/hoverboard-prototype`, and Pages serves `main`. Check again before integration rather than overwriting work completed elsewhere.
 
-After a runtime publication, confirm the expected Pages commit, compare public files and exercise the changed live behaviour. `tests/published-atlas-browser.py` is the current full runtime publication harness; update its dependency list/probes when appropriate. For a documentation-only publication, check the changed public documents and unchanged game scope instead of repeating unrelated WebGL/audio runs.
+After a runtime publication, confirm the expected Pages commit, compare public files and exercise the changed live behaviour. `tests/published-atlas-browser.py` is the current full runtime publication harness; update its dependency list/probes when appropriate. The read-only `published-journey.yml` workflow waits for the pushed runtime bytes before exercising that public game; it ignores unrelated documentation-only pushes. For a documentation-only publication, check the changed public documents and unchanged game scope instead of repeating unrelated WebGL/audio runs.

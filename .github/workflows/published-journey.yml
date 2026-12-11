@@ -1,0 +1,69 @@
+name: Published journey verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'prototype/**'
+      - 'world/**'
+      - 'music/**'
+      - 'assets/music/**'
+      - 'tests/published-atlas-browser.py'
+      - '.github/workflows/published-journey.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: published-journey
+  cancel-in-progress: true
+jobs:
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare browser
+        run: |
+          python -m py_compile tests/published-atlas-browser.py
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print('WIND_BROWSER='+p.chromium.executable_path); p.stop()" >> "$GITHUB_ENV"
+          curl -fLsS --retry 2 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o /tmp/three.min.js
+          echo '9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2  /tmp/three.min.js' | sha256sum --check
+      - name: Wait for this revision on Pages
+        run: |
+          python -u - <<'PY'
+          import os,time,urllib.request
+          from pathlib import Path
+          revision=os.environ['GITHUB_SHA']
+          expected={name:Path(name).read_bytes() for name in ['index.html','prototype/index.html','world/regional-culture.js']}
+          deadline=time.monotonic()+420
+          while True:
+              pending=[]
+              for name,data in expected.items():
+                  try:
+                      request=urllib.request.Request('https://hane-san.github.io/wind-lover/'+name+'?verify='+revision,headers={'Cache-Control':'no-cache'})
+                      with urllib.request.urlopen(request,timeout=20) as response: actual=response.read()
+                      if actual!=data: pending.append(name)
+                  except Exception as error:
+                      pending.append(name+': '+str(error))
+              if not pending:
+                  print('This revision is published: '+revision)
+                  break
+              if time.monotonic()>=deadline: raise SystemExit('Pages did not serve this revision: '+repr(pending))
+              print('Waiting for Pages: '+repr(pending))
+              time.sleep(15)
+          PY
+      - name: Exercise the verified public game
+        run: |
+          python -u tests/published-atlas-browser.py --commit "$GITHUB_SHA" --three /tmp/three.min.js --browser "$WIND_BROWSER" --out /tmp/wind-published-journey
+      - name: Save publication evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-journey-evidence
+          path: /tmp/wind-published-journey
+          if-no-files-found: ignore

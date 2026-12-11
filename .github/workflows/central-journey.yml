@@ -24,6 +24,8 @@ jobs:
           python-version: '3.12'
       - name: Install browser harness dependencies
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
           python -m pip install playwright numpy pillow
           python -m playwright install --with-deps chromium
           python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print('WIND_BROWSER='+p.chromium.executable_path); p.stop()" >> "$GITHUB_ENV"
