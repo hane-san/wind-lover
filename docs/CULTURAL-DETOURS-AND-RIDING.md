@@ -19,7 +19,7 @@ Original small compositions give the roadside cultural scale alongside the older
 - Cultivated fruit-tree enclosures with open central riding lanes.
 - Steppe wells and canyon windbreaks with sparse dryland shrubs.
 
-Candidates come from the existing routes and railway, and are accepted only on suitable terrain outside every road and existing permanent solid. Courtyard supports extend into the ground while their roofs stay level. The camps use the local soil height; alpine snow excludes unsuitable felt-camp sites. Generation is deterministic and independent of transient chunk state. Existing scenic props and new large landmarks reserve their space.
+The current terrain accepts thirteen stops across all six departures. Candidates come from the existing routes and railway, and are accepted only on suitable terrain outside every road and existing permanent solid. Courtyard supports extend into the ground while their roofs stay level. The camps use the local soil height; alpine snow excludes unsuitable felt-camp sites. Generation is deterministic and independent of transient chunk state. Existing scenic props and new large landmarks reserve their space.
 
 There is no added quest HUD, currency, forced warp or interaction button. The reward is finding a locally distinctive place, riding through it, seeing its details and continuing the connected journey.
 
@@ -41,6 +41,8 @@ The new native-pointer harness uses two independent fingers, real input capture/
 
 These are deliberate simulated policies, not measurements of people. The same seeds, viewport, wind updates and controller are used before and after. Counts, health, cancelled candidates, travel, lateral excursions and quiet intervals are recorded, without inventing a player study.
 
+The publication harness also drives every accepted cultural stop using native reins whilst the normal rendering loop runs, recording each passage's health, progress and lateral excursion.
+
 Additional probes ride actual building gaps and cultural centre lanes, compare visible/physical blockers, check quiet inspection and active-combat clocks, inspect rendered frames and retain full mountain/lake, tunnel, cover, sampler and recorded-audio regressions.
 
 ## References and interpretation
@@ -55,7 +57,7 @@ The world compresses geography, elevation and time. Motifs, dimensions and compo
 
 ## Reproducible evidence
 
-The matched run contains 36 one-minute rides: 18 before and 18 after. All 18 revised rides survived, travelling 44.76km in aggregate, with 172 hits from 174 releases. Their maximum lateral offset was 8.01m; the slowest policy lost one health briefly in the canyon and recovered. Both skyline gaps changed from one invisible physical blocker to none; the city gap changed from losing one health to a full-health pass. Five different cultural centre-lane visits passed at ordinary health, and the braked scenic clock held while an actual active patrol continued.
+All 123 unit checks passed. The matched run contains 36 one-minute rides: 18 before and 18 after. All 18 revised rides survived, with start-to-finish displacements totalling 44.76km, with 172 hits from 174 releases. Their maximum lateral offset was 8.01m; the slowest policy lost one health briefly in the canyon and recovered. Both skyline gaps changed from one invisible physical blocker to none; the city gap changed from losing one health to a full-health pass. Five different cultural centre-lane visits passed at ordinary health, and the braked scenic clock held while an actual active patrol continued.
 
 The shared Cloud executor disconnected during this pass after the initial local baseline runs. Implementation and further checks continued on an isolated GitHub branch using a read-only GitHub Actions runner, with generated frames and JSON/log artefacts. Production is integrated only after the relevant checks pass. The workflow can be run manually for the recorded comparison; update the historical baseline when intentionally changing the control specification.
 

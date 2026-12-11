@@ -1,7 +1,7 @@
 name: Published journey verification
 on:
   push:
-    branches: [main]
+    branches: [main, codex/central-culture-publication-check]
     paths:
       - 'index.html'
       - 'prototype/**'
@@ -14,12 +14,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: published-journey
+  group: published-journey-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   published:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      WIND_PUBLISHED_BASE: https://hane-san.github.io/wind-lover/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +35,17 @@ jobs:
           python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print('WIND_BROWSER='+p.chromium.executable_path); p.stop()" >> "$GITHUB_ENV"
           curl -fLsS --retry 2 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o /tmp/three.min.js
           echo '9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2  /tmp/three.min.js' | sha256sum --check
+      - name: Serve the isolated pre-publication revision
+        if: github.ref != 'refs/heads/main'
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/wind-prepublication-server.log 2>&1 &
+          echo 'WIND_PUBLISHED_BASE=http://127.0.0.1:8765/' >> "$GITHUB_ENV"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS http://127.0.0.1:8765/index.html > /dev/null; then break; fi
+            sleep 1
+          done
       - name: Wait for this revision on Pages
+        if: github.ref == 'refs/heads/main'
         run: |
           python -u - <<'PY'
           import os,time,urllib.request
@@ -57,9 +69,9 @@ jobs:
               print('Waiting for Pages: '+repr(pending))
               time.sleep(15)
           PY
-      - name: Exercise the verified public game
+      - name: Exercise the verified revision
         run: |
-          python -u tests/published-atlas-browser.py --commit "$GITHUB_SHA" --three /tmp/three.min.js --browser "$WIND_BROWSER" --out /tmp/wind-published-journey
+          python -u tests/published-atlas-browser.py --commit "$GITHUB_SHA" --three /tmp/three.min.js --browser "$WIND_BROWSER" --base "$WIND_PUBLISHED_BASE" --out /tmp/wind-published-journey
       - name: Save publication evidence
         if: always()
         uses: actions/upload-artifact@v4

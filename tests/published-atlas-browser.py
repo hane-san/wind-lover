@@ -67,9 +67,30 @@ with sync_playwright()as p:
   distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
   central.append(route)
  assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
- page.evaluate('''()=>{const w=__wl;w.travelFeatured('silk');const site=w.culturalStops.find(s=>s.kind==='court');if(!site)throw Error('Published cultural court missing');w.P.pos.set(site.x,site.y+1,site.z);w.rebuildAll();w.placeAt(site.x,site.z,site.yaw,8);window.__publicCulture=site.kind;}''')
- distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
- assert page.evaluate("__wl.P.hull===3&&__wl.culturalStops.length>=6&&typeof WindRegionalCulture.resting==='function'")
+ culture_sites=page.evaluate("__wl.culturalStops.map(s=>({id:s.id,kind:s.kind,x:s.x,y:s.y,z:s.z,yaw:s.yaw}))")
+ assert len(culture_sites)>=6 and len({s['kind'] for s in culture_sites})==5
+ cultural_visits=[]
+ for site in culture_sites:
+  page.evaluate('''site=>{
+   const w=__wl,c=Math.cos(site.yaw),s=Math.sin(site.yaw);
+   w.P.pos.set(site.x-s*36,site.y+1,site.z-c*36);w.rebuildAll();w.placeAt(site.x-s*36,site.z-c*36,site.yaw,16);
+   window.__publicVisit={...site,maxOff:0,progress:-36};
+   const emit=(type,x,y)=>document.querySelector('#app canvas').dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:71,pointerType:'touch',clientX:x,clientY:y,button:0}));
+   const origin={x:innerWidth*.17,y:innerHeight-48};window.__publicVisit.emit=emit;window.__publicVisit.origin=origin;emit('pointerdown',origin.x,origin.y);
+   window.__publicVisit.timer=setInterval(()=>{
+    const v=window.__publicVisit,c=Math.cos(v.yaw),s=Math.sin(v.yaw),off=(w.P.pos.x-v.x)*c-(w.P.pos.z-v.z)*s;
+    v.maxOff=Math.max(v.maxOff,Math.abs(off));v.progress=(w.P.pos.x-v.x)*s+(w.P.pos.z-v.z)*c;
+    emit('pointermove',origin.x+Math.max(-.3,Math.min(.3,off*.22))*56,origin.y);
+   },50);
+  }''',site)
+  try:
+   page.wait_for_function('__publicVisit.progress>32||__wl.P.dead',timeout=30000)
+   visit=page.evaluate("({id:__publicVisit.id,kind:__publicVisit.kind,progress:__publicVisit.progress,maxOff:__publicVisit.maxOff,hull:__wl.P.hull,dead:__wl.P.dead})")
+   assert visit['hull']==3 and not visit['dead'] and visit['progress']>32 and visit['maxOff']<4,visit
+   cultural_visits.append(visit)
+  finally:
+   page.evaluate("()=>{const v=__publicVisit;clearInterval(v.timer);v.emit('pointercancel',v.origin.x,v.origin.y);delete window.__publicVisit}")
+ assert page.evaluate("typeof WindRegionalCulture.resting==='function'")
  page.evaluate('''()=>{const w=__wl;w.travelFeatured('mountain');const path=w.tours.paths.find(p=>p.id==='mountain'),seg=path.segments.find(s=>w.tours.tunnel((s.a.x+s.b.x)/2)==='tunnel'),p=w.tours.at(path,seg.s+seg.length*.5);w.P.pos.set(p.x,p.y+1.14,p.z);w.rebuildAll();w.placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),24);}''')
  page.wait_for_function('__wl.P.inTunnel',timeout=60000)
  distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
@@ -77,5 +98,5 @@ with sync_playwright()as p:
  signatures=page.evaluate("Array.from({length:6},(_,cycle)=>WindPatrolScore.plan(cycle,true,.46,'mountain',true).profile)")
  assert len(set(signatures))==6
  assert not errors,errors
- report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tunnelLiningRendered':True,'culturalCourtVisited':True,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
+ report={'commit':args.commit,'base':args.base,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tunnelLiningRendered':True,'culturalCourtVisited':True,'nativeCulturalVisits':cultural_visits,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
  (args.out/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);browser.close()
