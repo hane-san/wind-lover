@@ -364,6 +364,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../world/regional-culture.js?v=20261211-journey"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
@@ -371,7 +372,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/regional-atmosphere.js?v=20261030-atmosphere"></script>
 <script src="../world/monsoon-atlas.js?v=20261030-atmosphere"></script>
 <script src="../world/monsoon-world.js?v=20261030-atmosphere"></script>
-<script src="../world/scenic-journey.js?v=20261029-voyage"></script>
+<script src="../world/scenic-journey.js?v=20261211-journey"></script>
 <script src="../world/route-guidance.js?v=20261211-central"></script>
 <script src="../world/featured-routes.js?v=20261030-atmosphere"></script>
 <script src="../world/horse-riding.js?v=20261030-reins"></script>
@@ -1193,6 +1194,7 @@ const G = {
   ico: new THREE.IcosahedronGeometry(1, 0),
   prism: new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2),
   scenicArch: new THREE.TorusGeometry(1,0.035,4,24,Math.PI),
+  crown: new THREE.TorusGeometry(1,.075,4,16).rotateX(Math.PI/2),
   onion: new THREE.LatheGeometry([[0, 0], [2.2, 0], [2.8, 1.2], [2.9, 2.2], [2.4, 3.4], [1.4, 4.4], [0.5, 5.3], [0.12, 6.4], [0, 6.8]].map(([x, y]) => new THREE.Vector2(x, y)), 10),
 };
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _mp = new V3(), _ms = new V3();
@@ -1376,7 +1378,8 @@ function pickSpot(rng, ch, flat = 0.9, avoid = 14) {
     const h = heightAt(x, z); if (h < WATER + 1.5) continue;
     if (x * x + z * z < 45 * 45 || roadDist(x, z) < 13 || highway(x, z).d < HW_HALF + 34 || lineReserved(x, z, avoid + 40) || tourReserved(x, z, avoid + 35)) continue;
     const g = ground(x, z); if (g.n.y < flat) continue;
-    let ok = true; for (const c of ch.colliders) if (Math.hypot(c.x - x, c.z - z) < Math.max(c.hw, c.hd) + avoid) { ok = false; break; }
+    if(realm==='central'&&culturalStops.some(s=>Math.hypot(x-s.x,z-s.z)<s.radius+avoid))continue;
+    let ok = true; for (const c of [...HOME.colliders,...ch.colliders]) if (Math.hypot(c.x - x, c.z - z) < Math.max(c.hw, c.hd) + avoid) { ok = false; break; }
     if (ok) return { x, z, y: h };
   }
   return null;
@@ -2274,6 +2277,7 @@ const canyonWaterMat=new THREE.MeshLambertMaterial({vertexColors:true,transparen
 const shelterMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x252a30});SHARED.add(shelterMat);
 const tunnelLiningMat=WindTunnelLining.create(THREE);SHARED.add(tunnelLiningMat);
 function scenicClear(x,z,radius){
+  if(culturalStops.some(s=>Math.hypot(s.x-x,s.z-z)<s.radius+radius+6))return false;
   if(lineReserved(x,z,radius+12)||highway(x,z).d<HW_HALF+radius+12||roadDist(x,z)<radius+9||heightAt(x,z)<WATER+1)return false;
   if(TOURS.candidates(x,z).some(r=>r.d<r.half+radius+12))return false;
   for(const c of [...HOME.colliders,...CUR.colliders]){const dx=(x-c.x)*c.c-(z-c.z)*c.s,dz=(x-c.x)*c.s+(z-c.z)*c.c;if(Math.hypot(Math.max(0,Math.abs(dx)-c.hw),Math.max(0,Math.abs(dz)-c.hd))<radius+3)return false;}
@@ -2295,6 +2299,17 @@ function buildScenicJourney(ch){
           const colour=snow>.6?[0xa9b2b9,0xd1d9da,0x929fa9,0xe4e7de][band]:pale?[0xb78869,0xdcc9a0,0xd6d5bd,0xc99d7e][band]:[0xad7050,0xb9835b,0xc6976c,0xa96d50][band];
           solid.add(G.sediment,M(px,(lo+hi)/2,pz,angle,r,hi-lo,r*.82),colour);addCollider(px,pz,angle,r,r*.82,lo,hi);
         }count++;
+      }
+    }else if(style==='saxaul'||style==='spruce'){
+      const desert=style==='saxaul';
+      for(let k=0;k<5;k++){
+        const px=x+Math.sin(yaw)*(k-2)*(desert?14:18),pz=z+Math.cos(yaw)*(k-2)*(desert?14:18);
+        if(!scenicClear(px,pz,desert?4:6))continue;const foot=heightAt(px,pz),h=desert?2.6+hash(seed,k,2301)*2.2:15+hash(seed,k,2301)*13;
+        if(!desert&&site.route==='mountain'&&WindJourneyClimate.mountain(px,pz,foot).snow>.84)continue;
+        solid.add(G.cyl,M(px,foot+h*.36,pz,0,desert?.13:.45,h*.72,desert?.13:.45),desert?0x8a7960:0x736b57);addCollider(px,pz,0,desert?.13:.45,desert?.13:.45,foot,foot+h*.72);
+        if(desert){for(let branch=0;branch<3;branch++)leaves.add(G.ico,M(px+Math.sin(branch*2.3)*1.3,foot+h*(.58+branch*.08),pz+Math.cos(branch*2.3)*1.3,yaw,1.5,.9,1.4),0x89916b);}
+        else for(let tier=0;tier<3;tier++)leaves.add(G.cone,M(px,foot+h*(.49+tier*.18),pz,0,4.1-tier*.9,h*(.57-tier*.08),4.1-tier*.9),snow>.55?0xb2c3bc:0x526e62);
+        count++;
       }
     }else if(style==='poplars'||style==='orchard'){
       const orchard=style==='orchard';
@@ -2465,8 +2480,9 @@ function featuredWalls() {
   if(P.inTunnel&&P.pos.y>r.y+TOURS.shelterHeight-.15){P.pos.y=r.y+TOURS.shelterHeight-.15;if(P.vel.y>0)P.vel.y=0;}
   return true;
 }
-let featuredVista=null;
+let featuredVista=null;const culturalStops=[];
 function buildFeaturedVista() {
+  culturalStops.length=0;
   if(featuredVista)disposeGroup(featuredVista);
   featuredVista=new THREE.Group();scene.add(featuredVista);
   if(biomeMode!=='journey')return;
@@ -2475,12 +2491,8 @@ function buildFeaturedVista() {
     const clearance=(style==='aqueduct'?125:95)*scale+20;
     if(tourReserved(x,z,clearance)||lineReserved(x,z,clearance)||highway(x,z).d<clearance||lakeE(x,z)<1.12)return;
     const y=heightAt(x,z);if(y<WATER+.5)return;const m=new Merger(),B=M(x,y,z,0,scale,scale,scale),wall=0xb5a28b;
-    if(style==='dome') {
-      m.part(B,G.box,0,24,0,64,48,38,wall);
-      m.part(B,G.box,0,50,-20,72,8,10,0x7eaaa9);
-      for(const side of [-1,1]) {m.part(B,G.box,side*28,48,-22,12,96,10,0xb6ac96);m.part(B,G.cyl,side*44,65,-10,4,130,4,wall);m.part(B,G.half,side*44,133,-10,5,10,5,0x668f94);}
-      m.part(B,G.half,0,48,9,25,32,25,0x5c8d9a);
-      m.part(B,G.box,0,25,-19.1,24,42,.2,0x485853);
+    const detailed=WindRegionalCulture.vista(style,i=>hash(i,Math.round(x),933));
+    if(detailed){for(const p of detailed)m.part(B,G[p.shape],p.x,p.y,p.z,p.w,p.h,p.d,p.colour,p.ry||0,p.rx||0,p.rz||0);
     } else if(style==='bluegate') {
       for(const [xx,zz]of [[-58,0],[58,0],[0,40]]){
         m.part(B,G.box,xx,21,zz,44,42,18,0xc6b08c);m.part(B,G.box,xx,44,zz-10,48,6,7,0x527f99);
@@ -2493,9 +2505,6 @@ function buildFeaturedVista() {
       m.part(B,G.box,0,22,14,156,44,32,0xd4d4bc);m.part(B,G.box,0,46,-6,174,5,12,0xc4b794);
       for(let i=-5;i<=5;i++)m.part(B,G.cyl,i*14,20,-12,2.5,40,2.5,0xe2e1cd);
       m.part(B,G.half,0,48,12,29,25,24,0x9ba58a);
-    } else if(style==='station') {
-      for(let i=0;i<5;i++) {m.part(B,G.box,(i-2)*24,11,0,21,22,18,wall);m.part(B,G.box,(i-2)*24,23,0,23,1.4,21,0x7d8076);for(let k=-1;k<=1;k++)m.part(B,G.box,(i-2)*24+k*6,13,-9.1,3,7,.1,0x3e4744);}
-      m.part(B,G.cyl,74,34,0,4,68,4,0x948976);m.part(B,G.cyl,74,72,0,9,9,9,0x75837e);
     } else if(style==='jailoo') {
       for(let i=0;i<5;i++) {
         const xx=(i-2)*29,zz=Math.sin(i*2.1)*24,base=(heightAt(x+xx*scale,z+zz*scale)-y)/scale;
@@ -2515,9 +2524,10 @@ function buildFeaturedVista() {
     } else {
       for(let i=0;i<7;i++){const h=35+hash(i,Math.round(x),933)*80;m.part(B,G.box,(i-3)*23,h/2,Math.sin(i)*20,15,h,22,0x9a9c91);for(let f=6;f<h;f+=7)m.part(B,G.box,(i-3)*23,f,-11+Math.sin(i)*20,15.1,1.4,.15,0x4e605f);}
     }
-    const mat=new THREE.MeshLambertMaterial({vertexColors:true}),mesh=new THREE.Mesh(m.build(),mat);mesh.userData.vista={x,z,style,scale};featuredVista.add(mesh);
+    const mat=new THREE.MeshLambertMaterial({vertexColors:true}),mesh=new THREE.Mesh(m.build(),mat);mesh.userData.vista={x,y,z,style,scale};featuredVista.add(mesh);
     const block=(lx,lz,hw,hd,lo,hi)=>HOME.colliders.push({x:x+lx*scale,z:z+lz*scale,c:1,s:0,hw:hw*scale,hd:hd*scale,bottom:y+lo*scale,top:y+hi*scale});
-    if(style==='jailoo')for(let i=0;i<5;i++){const xx=(i-2)*29,zz=Math.sin(i*2.1)*24,base=(heightAt(x+xx*scale,z+zz*scale)-y)/scale;block(xx,zz,10,10,base,base+15.8);}
+    if(detailed){for(const p of detailed)if(p.solid){const c=WindRegionalCulture.bounds(p);block(c.x,c.z,c.hw,c.hd,c.bottom,c.top);}}
+    else if(style==='jailoo')for(let i=0;i<5;i++){const xx=(i-2)*29,zz=Math.sin(i*2.1)*24,base=(heightAt(x+xx*scale,z+zz*scale)-y)/scale;block(xx,zz,10,10,base,base+15.8);}
     else if(style==='balbal'){block(0,0,8,8,0,46);for(let i=0;i<11;i++)block((i-5)*17,33+Math.sin(i)*9,2,2,0,11);}
     else if(style==='caravan'){for(const side of [-1,1]){block(side*37,0,7,40,0,24);block(side*28,-40,5,5,0,34);}block(0,-40,32,6,23,31);block(0,40,42,6,0,27);}
     else if(style==='aqueduct')for(let i=0;i<10;i++){block((i-4.5)*24,0,2.5,3.5,0,34);if(i!==4&&i!==7)block((i-4.5)*24+12,0,12,4,33,37);}
@@ -2583,8 +2593,36 @@ function buildFeaturedVista() {
   const gate=realmGate(),gy=heightAt(gate.x,gate.z),nearGate=TOURS.nearest(gate.x,gate.z);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(10,.32,6,40),new THREE.MeshLambertMaterial({color:0x9ac5bc,emissive:0x294f50}));
   ring.position.set(gate.x,gy+11,gate.z);ring.rotation.y=Math.atan2(nearGate.tx,nearGate.tz);ring.userData.realmGate=true;featuredVista.add(ring);
+  buildCultureStops(featuredVista);
   rebuildGlobals();
 }
+
+function buildCultureStops(parent){
+  if(realm!=='central'||biomeMode!=='journey')return;
+  const rail=x=>{const dz=railZd(x),l=Math.hypot(1,dz);return{x,z:railZ(x),y:railY(x),tx:1/l,tz:dz/l};};
+  for(const anchor of WindRegionalCulture.anchors(TOURS,rail)){
+    const radius=WindRegionalCulture.radius(anchor.kind);let site=null;
+    search:for(const side of [anchor.side,-anchor.side])for(const off of [96,135,180,240,310])for(const delta of [0,-80,80,-160,160]){
+      const a=anchor.path?TOURS.at(anchor.path,anchor.s+delta):anchor.sample(anchor.s+delta),x=a.x-a.tz*off*side,z=a.z+a.tx*off*side;
+      if(!scenicClear(x,z,radius+4))continue;
+      const points=[[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius],[radius*.7,radius*.7],[-radius*.7,-radius*.7]],heights=points.map(([dx,dz])=>heightAt(x+dx,z+dz)),span=Math.max(...heights)-Math.min(...heights);
+      if(span>(anchor.kind==='court'?.65:2.5))continue;
+      if(anchor.kind==='camp'&&anchor.route==='mountain'&&WindJourneyClimate.mountain(x,z,heights[0]).snow>.55)continue;
+      site={...anchor,x,z,y:heights[0],yaw:Math.atan2(a.tx,a.tz),radius,terrainSpan:span};break search;
+    }
+    if(!site)continue;const c=Math.cos(site.yaw),sn=Math.sin(site.yaw);
+    const localFloor=(x,z)=>heightAt(site.x+x*c+z*sn,site.z-x*sn+z*c)-site.y;
+    const parts=WindRegionalCulture.build(site.kind,site.kind==='court'?()=>0:localFloor),m=new Merger(),B=M(site.x,site.y,site.z,site.yaw);
+    for(const original of parts){
+      const p={...original};
+      if(site.kind==='court'&&p.solid&&WindRegionalCulture.bounds(p).bottom<.01){p.y-=.4;p.h+=.8;}
+      m.part(B,G[p.shape],p.x,p.y,p.z,p.w,p.h,p.d,p.colour,p.ry||0,p.rx||0,p.rz||0);
+      if(p.solid){const box=WindRegionalCulture.bounds(p);HOME.colliders.push({x:site.x+box.x*c+box.z*sn,z:site.z-box.x*sn+box.z*c,c:Math.cos(site.yaw+box.yaw),s:Math.sin(site.yaw+box.yaw),hw:box.hw,hd:box.hd,bottom:site.y+box.bottom,top:site.y+box.top,cultural:true});}
+    }
+    const mesh=new THREE.Mesh(m.build(),propMat);mesh.userData.culturalStop={id:site.id,route:site.route,kind:site.kind,x:site.x,y:site.y,z:site.z,yaw:site.yaw,radius,terrainSpan:site.terrainSpan,parts:parts.length};parent.add(mesh);culturalStops.push(site);
+  }
+}
+
 function buildAstanaVista(parent){
   const path=TOURS.paths.find(p=>p.id==='astana'),city=new Merger(),glass=new Merger(),sphere=new THREE.SphereGeometry(1,16,10);
   const reserve=(x,z,r)=>{
@@ -3003,7 +3041,7 @@ function buildLandmark(rx, rz) {
   let x = (rx + 0.2 + rng() * 0.6) * RG, z = (rz + 0.2 + rng() * 0.6) * RG;
   if (biomeMode === 'journey' && (Math.abs(z) > halfW(x) - 1200 || x > X_GOAL - 2500 || lakeE(x, z) < 1.4)) return;
   { const hw = highway(x, z); if (hw.d < 140) { const dz = (z - hw.cz) || 1; z = hw.cz + Math.sign(dz) * 160; } }
-  if (lineReserved(x, z, 250) || tourReserved(x,z,250) || STATIONS.some((s) => Math.hypot(x - s.x, z - railZ(s.x)) < 600)) return;
+  if (culturalStops.some(s=>Math.hypot(x-s.x,z-s.z)<s.radius+250)||lineReserved(x, z, 250) || tourReserved(x,z,250) || STATIONS.some((s) => Math.hypot(x - s.x, z - railZ(s.x)) < 600)) return;
   const d0 = Math.hypot(x, z); if (d0 < 700) { const k = 700 / Math.max(d0, 1); x = d0 < 1 ? 700 : x * k; z *= k; }
   L.x = x; L.z = z; CUR = L;
   const dom = BKEYS[dominant(biomeW(x, z, newW()))]; T = BIOMES[dom];
@@ -4513,7 +4551,9 @@ function updateEncounters(dt){
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,clamp(P.vel.length()*.75,45,110),dir);bend=Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz);}
   let opening=Math.abs(bend)<.28;
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1;for(const distance of [220,440,650]){const a=NAV.ahead(road.path,road.s,distance,dir),turn=Math.abs(Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz));if(turn>.34||a.y-P.pos.y>distance*.18)opening=false;}}
-  WindEncounters.advance(encounter,dt,{opening,density:realm==='central'?1.22:1,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
+  const inspecting=realm==='central'&&shellsOn&&!P.dead&&encounter.phase==='scenic'&&WindRegionalCulture.resting(culturalStops,P.pos,{braking:P.braking,speed:Math.hypot(P.vel.x,P.vel.z),drawing:bow.id!==null||bow.recoil>.01});
+  if(inspecting)opening=false;
+  WindEncounters.advance(encounter,inspecting?0:dt,{opening,density:realm==='central'?1.22:1,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
   if(encounter.phase==='scenic'&&encounter.elapsed>5&&opening&&encounter.scoutCycle!==encounter.cycle&&!P.inTunnel&&shellsOn&&!P.dead){spawnFormation('scout');encounter.scoutCycle=encounter.cycle;}
   if(encounter.event==='warning'){
     toast('無人警戒網、起動','機械だけが、道を見張っている',1900);sfx.weapon('acquire',{gain:.40});
@@ -6475,7 +6515,7 @@ function frame(now) {
 setVehicle(vehKey); applyLens();
 placeHome(0); buildHome(); buildFeaturedVista(); updatePalette(0, true); refreshCards();
 requestAnimationFrame(frame);
-window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lakeJourney(){return lakeJourney;},flowEffects,riding: WindHorseRiding, musicRegion, setVehicle, get vehicle(){return vehKey;}, tours: TOURS, tourAt, travelFeatured, get featured() { return featured; },get realm(){return realm;},monsoon:MON,travelRealm,realmGate, get guidance(){return NAV;}, scenicJourney, performance: { streaming: streamStats, quality }, archery:bow, combat: { encounter,missiles,hitRadius: HIT_RADIUS, grazeRadius: GRAZE_RADIUS, patternNames: PATTERN_NAMES, relativeSpeed: AS_REL, get bullets() { let n = 0; for (const life of bLife) if (life > 0) n++; return n; } }, rebuildAll, TURRET, setTurret, deckAt, rawHeight, heightAt, hwZ, hwZd, highway, halfW, funnel, GOAL, X_GOAL, BASE_X, placeHome, placeAt, BASINS, STATIONS, BREAKS, LOOPS, railZ, railZd, railY, railway, loopZ, loopY, rideRoute, stationShelter, randomRoadSpot, stepPhysics, get cpA() { return cpA; }, spawnF: spawnFormation, get forms() { return forms; }, get colliders() { return colliders; }, ground, P, inp, scene, player, shadow, trail, scarf, seedPts, dustPts, speedLines, get shells() { return shells; }, get S() { return S; }, get finds() { return finds; }, get chunks() { return chunks; }, get landmarks() { return landmarks; }, get started() { return started; }, loadStep: () => updateChunks(false) };
+window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lakeJourney(){return lakeJourney;},flowEffects,riding: WindHorseRiding, musicRegion, setVehicle, get vehicle(){return vehKey;}, tours: TOURS, tourAt, travelFeatured, get featured() { return featured; },get realm(){return realm;},monsoon:MON,travelRealm,realmGate, get guidance(){return NAV;}, scenicJourney,get culturalStops(){return culturalStops;}, performance: { streaming: streamStats, quality }, archery:bow, combat: { encounter,missiles,hitRadius: HIT_RADIUS, grazeRadius: GRAZE_RADIUS, patternNames: PATTERN_NAMES, relativeSpeed: AS_REL, get bullets() { let n = 0; for (const life of bLife) if (life > 0) n++; return n; } }, rebuildAll, TURRET, setTurret, deckAt, rawHeight, heightAt, hwZ, hwZd, highway, halfW, funnel, GOAL, X_GOAL, BASE_X, placeHome, placeAt, BASINS, STATIONS, BREAKS, LOOPS, railZ, railZd, railY, railway, loopZ, loopY, rideRoute, stationShelter, randomRoadSpot, stepPhysics, get cpA() { return cpA; }, spawnF: spawnFormation, get forms() { return forms; }, get colliders() { return colliders; }, ground, P, inp, scene, player, shadow, trail, scarf, seedPts, dustPts, speedLines, get shells() { return shells; }, get S() { return S; }, get finds() { return finds; }, get chunks() { return chunks; }, get landmarks() { return landmarks; }, get started() { return started; }, loadStep: () => updateChunks(false) };
 // A lazy connection lets the menu's independent BGM bus reuse the game's audio clock.
 window.__wlAudio = { getContext() { sfx.init(); return sfx.context; }, getDestination() { sfx.init(); return sfx.output; }, get soundOn() { return sfx.on; } };
 })();

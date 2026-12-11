@@ -1,0 +1,84 @@
+/* Regional close scenery and visible component solids, shared by rendering and collision. */
+(() => {
+  const part=(shape,x,y,z,w,h,d,colour,solid=true,ry=0,rx=0,rz=0)=>({shape,x,y,z,w,h,d,colour,solid,ry,rx,rz});
+  function bounds(p){
+    const round=p.shape!=='box',hw=round?p.w:p.w/2,hd=round?p.d:p.d/2;
+    return {x:p.x,z:p.z,yaw:p.ry||0,hw,hd,bottom:p.shape==='half'?p.y:p.y-p.h/2,top:p.shape==='half'?p.y+p.h:p.y+p.h/2};
+  }
+  function vista(style,noise=()=>.5){
+    const p=[],add=(...a)=>p.push(part(...a)),wall=0xb5a28b;
+    if(style==='city'){
+      for(let i=0;i<7;i++){const h=35+noise(i)*80,z=Math.sin(i)*20,x=(i-3)*23;
+        add('box',x,h/2,z,15,h,22,0x9a9c91);
+        for(let f=6;f<h;f+=7)add('box',x,f,z-11,15.1,1.4,.15,0x4e605f,false);
+      }
+    }else if(style==='station'){
+      for(let i=0;i<5;i++){const x=(i-2)*24;add('box',x,11,0,21,22,18,wall);add('box',x,23,0,23,1.4,21,0x7d8076);
+        for(let k=-1;k<=1;k++)add('box',x+k*6,13,-9.1,3,7,.1,0x3e4744,false);}
+      add('cyl',74,34,0,4,68,4,0x948976);add('cyl',74,72,0,9,9,9,0x75837e);
+    }else if(style==='dome'){
+      add('box',0,24,0,64,48,38,wall);add('box',0,50,-20,72,8,10,0x7eaaa9);
+      for(const side of [-1,1]){add('box',side*28,48,-22,12,96,10,0xb6ac96);add('cyl',side*44,65,-10,4,130,4,wall);add('half',side*44,133,-10,5,10,5,0x668f94);}
+      add('half',0,48,9,25,32,25,0x5c8d9a);add('box',0,25,-19.1,24,42,.2,0x485853,false);
+    }else return null;
+    return p;
+  }
+  function anchors(routes,railSample){
+    const sites=[];
+    const list={mountain:[[.11,'camp'],[.72,'court'],[.88,'camp']],lake:[[.16,'orchard'],[.62,'orchard']],
+      silk:[[.14,'court'],[.43,'orchard'],[.79,'court']],astana:[[.06,'camp'],[.80,'well']],charyn:[[.23,'windbreak'],[.67,'windbreak']]};
+    for(const [id,stops]of Object.entries(list)){
+      const path=routes.paths.find(p=>p.id===id);if(!path)continue;
+      stops.forEach(([fraction,kind],i)=>sites.push({id:id+':'+i,route:id,kind,s:path.length*fraction,path,side:id==='lake'?-1:i%2?1:-1}));
+    }
+    [76300,80400,84200].forEach((x,i)=>sites.push({id:'desert:'+i,route:'desert',kind:i===1?'well':'court',s:x,sample:railSample,side:i%2?1:-1}));
+    return sites;
+  }
+  function build(kind,floor=()=>0){
+    const p=[],add=(...a)=>p.push(part(...a)),stone=kind==='windbreak'?0xb18e70:0xafaa92;
+    const box=(x,z,w,h,d,c=stone,y=0,solid=true)=>add('box',x,floor(x,z)+y+h/2,z,w,h,d,c,solid);
+    if(kind==='court'){
+      for(const side of [-1,1]){
+        box(side*14,0,2.4,5,34);box(side*10.5,-17,11,5,2.4);box(side*10.5,17,11,5,2.4);
+        for(const z of [-11,0,11])add('cyl',side*9.5,floor(side*9.5,z)+2,z,.45,4,.45,0xb9af99);
+        box(side*11,0,6.5,.65,31,0xc5b59a,4.3);
+        box(side*14,0,.1,.65,31,0x618a8d,3.1,false);
+      }
+      box(0,-17,32,1.25,3,0xc4b393,5.2);box(0,17,12,1,3,0xbca98e,5.2);
+      for(const side of [-1,1]){box(side*14,-17,3.2,7,3.2);add('half',side*14,floor(side*14,-17)+7,-17,2,1.8,2,0x6f9999);}
+    }else if(kind==='camp'){
+      for(const [x,z]of [[-10,-5],[10,7]]){
+        const f=floor(x,z);add('cyl',x,f+1.5,z,4.6,3,4.6,0xded6bf);add('cone',x,f+4.05,z,4.9,2.1,4.9,0xeee5cf);
+        add('cyl',x,f+2.1,z,4.65,.13,4.65,0x934f43,false);add('crown',x,f+5.18,z,1.1,.28,1.1,0x6e6556,false);
+        box(x,z-4.61,1.5,2.4,.12,0x665143,0,false);
+        for(let i=0;i<10;i++){const a=i*Math.PI/5;add('box',x+Math.sin(a)*4.66,f+2.1,z+Math.cos(a)*4.66,.35,.30,.03,i%2?0xe2d6b6:0x6c4940,false,a);}
+      }
+      const x=11,z=-14,f=floor(x,z);
+      for(let i=0;i<10;i++){const a=i*Math.PI/5;add('cyl',x+Math.sin(a)*3.9,f+1.35,z+Math.cos(a)*3.9,.10,2.7,.10,0x967d58);}
+      add('crown',x,f+4.3,z,1,.16,1,0x9c8058,false);
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;add('box',x+Math.sin(a)*2,f+3.5,z+Math.cos(a)*2,.13,.13,4.4,0x9b805c,false,a,-.38);}
+      box(11,-17.9,3,1.6,.04,0x934b41,.4,false);
+    }else if(kind==='orchard'){
+      for(const side of [-1,1])for(const z of [-10,3,15]){
+        const x=side*10,f=floor(x,z),h=4.6+(z+10)*.025;
+        add('cyl',x,f+1.6,z,.28,3.2,.28,0x796b54);add('ico',x,f+h,z,3.5,3.4,3.5,side<0?0x7d9167:0x939d64,false);
+        for(let i=0;i<5;i++)add('ico',x+Math.sin(i*2.1)*2.9,f+h+Math.cos(i*1.7)*1.4,z+Math.cos(i*2.1)*2.9,.14,.14,.14,0xcb9a5b,false);
+      }
+      for(const side of [-1,1])for(const z of [-15,-5,5,15])box(side*15,z,.6,1.4,.6,0x9b987e);
+      for(const side of [-1,1])box(side*15,0,.24,.20,30,0x918970,.8);
+    }else{
+      const f=floor(-9,0);add('cyl',-9,f+.55,0,1.7,1.1,1.7,stone);add('cyl',-9,f+1.16,0,1.95,.18,1.95,0xc0ad8e);
+      for(const side of [-1,1])box(side*12,0,1.2,1.45,23,stone);
+      for(const [x,z]of [[-14,-13],[14,12],[-15,14]]){
+        add('cyl',x,floor(x,z)+.7,z,.09,1.4,.09,0x897f62);
+        add('ico',x,floor(x,z)+1.8,z,1.7,1.2,1.5,kind==='windbreak'?0x7e8665:0x929772,false);
+      }
+    }
+    return p;
+  }
+  const radius=kind=>kind==='court'?25:kind==='camp'?26:kind==='orchard'?26:23;
+  function resting(sites,position,{braking=false,speed=0,drawing=false}={}){
+    return Boolean(braking&&!drawing&&speed<12&&sites.some(s=>Math.hypot(position.x-s.x,position.z-s.z)<s.radius+36));
+  }
+  globalThis.WindRegionalCulture=Object.freeze({part,bounds,vista,anchors,build,radius,resting});
+})();
