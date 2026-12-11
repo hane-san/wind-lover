@@ -2,6 +2,8 @@
 
 [ゲームをひらく](https://hane-san.github.io/wind-lover/)
 
+制作方針は [プロジェクト指示・理想像](docs/PROJECT-INSTRUCTIONS.md)、実装の現行基準は [ゲーム設計](docs/DESIGN.md)、改修と検証は [開発ガイド](docs/DEVELOPMENT.md) にまとめています。Codex・Claude 共通の作業入口は [AGENTS.md](AGENTS.md) です。
+
 馬に乗り、中央アジアの遺構を旅する3Dブラウザーゲーム。サイドカーなどの乗り物も選べます。砂漠の廃線、雪へ昇る山道、夕暮れへ向かう湖の一周、青い都へ続く隊商路、赤い峡谷と草原の未来都市を中心に、盆地と峠をつなぐ120kmの世界を走れます。
 
 開始画面とメニューの先頭から、ウズベキスタンの砂漠の廃線、ビシュケク〜オシュを思わせる山道、イシク・クルの周回、ドゥシャンベ〜サマルカンドの隊商路、草原からアスタナへ、シャリンを思わせる赤い峡谷へ、六つのアイコンから出発できます。選択前のアイコンは中立色で、現在の出発地点だけ印が付きます。
@@ -44,11 +46,11 @@
 - [音楽の仕様・再監査メモ](docs/MUSIC.md)
 - [回避と描画負荷の改修・検証](docs/DODGE.md)
 
-ローカルで起動する場合は、リポジトリのルートで `python -m http.server 8000` を実行し、`http://localhost:8000/` を開いてください。Three.js とフォントはCDNから取得します。
+ローカルで起動する場合は、リポジトリのルートで `python -m http.server 3000` を実行し、`http://localhost:3000/` を開いてください。Three.js とフォントはCDNから取得します。
 
 検証は Python の Playwright と Chromium を用います。`python tests/world-smoke.py --browser /usr/bin/chromium` で実行できます。Three.jsをローカルに用意した場合は `--three /absolute/path/three.min.js` を指定できます。
 
 音楽の検証は `node --test tests/music-scores.test.mjs` と `python tests/music-browser.py --browser /usr/bin/chromium` で実行できます。後者は NumPy と FFmpeg も使用し、実際のゲームの出力を録音して、描画停止中・曲の切替中の無音を調べます。同じ `--three` オプションを使えます。
 
-回避と生成処理の検証は `python tests/dodge-browser.py --browser /usr/bin/chromium` です。同じ `--three` オプションを使えます。敵弾との高速な交差、グレイズ、実走行での回避、9種類の弾幕、生成の分割・中止、解像度の適応を確認します。
+回避と生成処理の検証は `python tests/dodge-browser.py --browser /usr/bin/chromium` です。同じ `--three` オプションを使えます。敵弾との高速な交差、グレイズ、実走行での弾幕回避、生成の分割・中止、解像度の適応を確認します。
 
