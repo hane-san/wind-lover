@@ -10,7 +10,7 @@ parser.add_argument('--base',default='https://hane-san.github.io/wind-lover/')
 parser.add_argument('--out',type=Path,default=Path('/tmp/published-atmosphere-qa'))
 args=parser.parse_args();root=Path(__file__).resolve().parents[1];args.out.mkdir(parents=True,exist_ok=True)
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==args.commit
-files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
+files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md','docs/TUNNELS-SKIES-AND-PATROLS.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
 def download(rel):
  data=subprocess.check_output(['curl','-fLsS','--retry','2',args.base+rel+'?verify='+args.commit])
  assert data==(root/rel).read_bytes(),'Published bytes differ: '+rel
@@ -66,6 +66,12 @@ with sync_playwright()as p:
   distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
   central.append(route)
  assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
+ page.evaluate('''()=>{const w=__wl;w.travelFeatured('mountain');const path=w.tours.paths.find(p=>p.id==='mountain'),seg=path.segments.find(s=>w.tours.tunnel((s.a.x+s.b.x)/2)==='tunnel'),p=w.tours.at(path,seg.s+seg.length*.5);w.P.pos.set(p.x,p.y+1.14,p.z);w.rebuildAll();w.placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),24);}''')
+ page.wait_for_function('__wl.P.inTunnel',timeout=60000)
+ distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
+ assert page.evaluate("(()=>{let n=0;__wl.scene.traverse(o=>{if(o.userData.surface==='tunnel-lining'&&o.material.extensions?.derivatives)n++});return n>0})()")
+ signatures=page.evaluate("Array.from({length:6},(_,cycle)=>WindPatrolScore.plan(cycle,true,.46,'mountain',true).profile)")
+ assert len(set(signatures))==6
  assert not errors,errors
- report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
+ report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tunnelLiningRendered':True,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
  (args.out/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);browser.close()

@@ -23,3 +23,14 @@ test('an unreadable approach postpones a new warning, with bounded delay and imm
  Object.assign(s,D.create(),{elapsed:13});for(let i=0;i<370;i++)D.advance(s,1/60,{opening:false});assert.equal(s.phase,'warning');
  D.advance(s,.1,{sheltered:true});assert.equal(s.phase,'scenic');assert.equal(s.fire,false);
 });
+
+test('slightly denser Central patrols preserve scenic rewards, warning time and low-health respite',()=>{
+ const simulate=density=>{const s=D.create();let warnings=0,quiet=0,shortest=Infinity;
+  for(let i=0;i<1200*20;i++){
+   D.advance(s,.05,{region:'lake',density,cleared:s.phase==='combat'&&s.elapsed>10});if(s.event==='warning')warnings++;
+   if(s.phase==='scenic'){quiet+=.05;shortest=Math.min(shortest,s.duration);}
+  }return {warnings,quiet,shortest};};
+ const baseline=simulate(1),central=simulate(1.22);assert.ok(central.warnings>baseline.warnings);assert.ok(central.warnings<baseline.warnings*1.25);
+ assert.ok(central.quiet>1200*.30&&central.shortest>=9);
+ const weak=D.create();Object.assign(weak,{phase:'release',duration:4.5,elapsed:4.49});D.advance(weak,.02,{hull:1,region:'lake',density:1.22});assert.ok(weak.duration>central.shortest+5);
+});

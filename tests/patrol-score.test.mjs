@@ -51,3 +51,20 @@ test('new missile ribbons keep a committed dodge lane, bounded size and a readab
   for(const q of p){assert.ok(Math.abs(q.x-gap)>5.5||Math.abs(q.y)>2.5);assert.ok(Math.abs(q.x)<=60&&Math.abs(q.y)<15&&q.delay>=0&&q.delay<1);}
  }
 });
+
+test('six Central patrol signatures vary their shapes and motion without frantic target jitter',()=>{
+ const names=new Set(),shapes=new Set();
+ for(let cycle=0;cycle<6;cycle++){
+  const p=score.plan(cycle,true,.46,'mountain',true);names.add(p.profile);shapes.add(JSON.stringify(p.slots));
+  assert.ok(p.total>=6&&p.total<=7&&p.closing>=22&&p.closing<=24.5);
+  const out={};for(let i=0;i<p.sky;i++)for(let t=0;t<15;t+=.125){
+   const a=score.slot(p,i,t,360,{}),b=score.slot(p,i,t+.01,360,out);assert.equal(b,out);
+   assert.ok(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/.01<4);
+   assert.ok(Math.abs(a.x)<65&&a.y+p.altitude>20&&Math.abs(a.z)<110);
+   assert.deepEqual(score.slot(p,i,t,360,{}),a);
+  }
+ }
+ assert.equal(names.size,6);assert.equal(shapes.size,6);
+ const a=score.plan(0,true,.46,'mountain',true),b=score.plan(0,true,.46,'lake',true);assert.notEqual(a.profile,b.profile);
+ const baseline=score.plan(0);assert.equal(baseline.profile,'patrol');assert.equal(score.slot(baseline,0,0,690).x,-42);
+});

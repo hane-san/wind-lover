@@ -364,6 +364,8 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
+<script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
 <script src="../world/regional-atmosphere.js?v=20261030-atmosphere"></script>
@@ -380,9 +382,9 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/journey-climate.js?v=20261022-voyage"></script>
 <script src="../world/travel-camera.js?v=20261029-voyage"></script>
 <script src="../world/horse-archery.js?v=20261025-bow-response"></script>
-<script src="../world/encounter-director.js?v=20261029-voyage"></script>
+<script src="../world/encounter-director.js?v=20261211-sky-patrol"></script>
 <script src="../world/sweeper.js?v=20261025-fixed-grip"></script>
-<script src="../world/patrol-score.js?v=20261029-voyage"></script>
+<script src="../world/patrol-score.js?v=20261211-sky-patrol"></script>
 <script src="../world/weapon-audio.js?v=20261025-nock-burst"></script>
 <script src="../world/missiles.js?v=20261211-central"></script>
 <script>
@@ -1144,7 +1146,7 @@ const skyMat = new THREE.ShaderMaterial({
   uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new V3(0, 1, 0) },stars:{value:0},clock:{value:0},localSky:{value:0},cloudColour:{value:new THREE.Color()},cloudCover:{value:0},cloudForm:{value:0} },
   vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars;uniform float clock;uniform float localSky;uniform vec3 cloudColour;uniform float cloudCover;uniform float cloudForm;varying vec3 vDir;
-    void main(){ vec3 d = normalize(vDir); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(hor, bot, clamp(-h*4.0,0.0,1.0));
+    void main(){ float cloudOpacity=0.0; vec3 d = normalize(vDir); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(hor, bot, clamp(-h*4.0,0.0,1.0));
     float s = max(dot(d, normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 0.5 + pow(s, 14.0) * 0.12 + pow(s, 3.0) * 0.045);
     c = mix(c, hor * 1.04 + sunCol * 0.04, exp(-abs(h) * 16.0) * 0.55);
     if(localSky>.5){
@@ -1152,15 +1154,27 @@ const skyMat = new THREE.ShaderMaterial({
       float streak=sin(h*95.0+d.x*4.0+d.z*3.0+drift)*.32+broad*.25;
       float billow=sin(d.x*19.0+sin(d.z*13.0)+drift)*.35+broad*.45;
       float cloud=smoothstep(1.0-cloudCover,1.35-cloudCover,mix(streak,billow,cloudForm)) * smoothstep(.015,.12,h)*(1.0-smoothstep(.35,.75,h));
-      c=mix(c,cloudColour,cloud*.55);
+      cloudOpacity=cloud*.55;c=mix(c,cloudColour,cloudOpacity);
+    }
+    if(localSky<.5&&cloudCover>.001&&h>.015){
+      vec2 uv=d.xz/max(.22,h+.17);float drift=clock*.0028;
+      float folds=sin(uv.x*2.7+sin(uv.y*2.1+drift))*.46+sin(uv.y*3.3-uv.x*.8-drift)*.30;
+      float wisps=sin(uv.x*5.7+uv.y*1.4+drift)*.22+sin(uv.y*8.1+uv.x*.6)*.10;
+      float field=mix(folds*.65+wisps,folds+wisps*.35,cloudForm);
+      float body=smoothstep(.68-cloudCover,.98-cloudCover,field);
+      cloudOpacity=body*smoothstep(.025,.11,h)*(1.0-smoothstep(.62,.88,h))*.66;
+      vec3 light=cloudColour*(.80+.20*smoothstep(-.3,.5,field));
+      light+=sunCol*pow(s,18.0)*.09*body;
+      c=mix(c,light,cloudOpacity);
     }
     if(stars>.001){vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.0,1.0))/3.14159265+.5)*vec2(360.0,180.0);
     vec2 cell=floor(uv);float rnd=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
     float pin=(1.0-smoothstep(.045,.19,length(fract(uv)-.5)))*step(.970,rnd)*smoothstep(.04,.20,h);
-    c+=vec3(.77,.86,1.0)*pin*stars*(.65+.25*sin(clock*.55+rnd*80.0));}
+    c+=vec3(.77,.86,1.0)*pin*stars*(1.0-cloudOpacity*.95)*(.65+.25*sin(clock*.55+rnd*80.0));}
     gl_FragColor = vec4(c, 1.0); ${journeyGrade} gl_FragColor.rgb=mix(gl_FragColor.rgb,c,localSky*.36); }`,
   side: THREE.BackSide, depthWrite: false,
 });
+const centralSkyState={},centralSkyColour=new THREE.Color();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(9000, 32, 16), skyMat);
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
@@ -2258,6 +2272,7 @@ function buildChunkWinds(ch, rng) {
 // ---------------------------------------------------------------- featured roads and remembered skylines
 const canyonWaterMat=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.88});SHARED.add(canyonWaterMat);
 const shelterMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x252a30});SHARED.add(shelterMat);
+const tunnelLiningMat=WindTunnelLining.create(THREE);SHARED.add(tunnelLiningMat);
 function scenicClear(x,z,radius){
   if(lineReserved(x,z,radius+12)||highway(x,z).d<HW_HALF+radius+12||roadDist(x,z)<radius+9||heightAt(x,z)<WATER+1)return false;
   if(TOURS.candidates(x,z).some(r=>r.d<r.half+radius+12))return false;
@@ -2350,7 +2365,7 @@ function buildCanyon(ch){
 }
 function buildFeaturedRoad(ch) {
   if (biomeMode !== 'journey') return;
-  const road = new Merger(), stone = new Merger(), paint = new THREE.Color(0xcfc6ad), asphalt = new THREE.Color(0x646461),snowRoad=new THREE.Color(0xb0b9bd),roadStart=new THREE.Color(),roadEnd=new THREE.Color(),roadMix=new THREE.Color(),vergeStart=new THREE.Color(),vergeEnd=new THREE.Color(),roadSavedStart=new THREE.Color(),roadSavedEnd=new THREE.Color();
+  const road = new Merger(), stone = new Merger(), lining = new Merger(), paint = new THREE.Color(0xcfc6ad), asphalt = new THREE.Color(0x646461),snowRoad=new THREE.Color(0xb0b9bd),roadStart=new THREE.Color(),roadEnd=new THREE.Color(),roadMix=new THREE.Color(),vergeStart=new THREE.Color(),vergeEnd=new THREE.Color(),roadSavedStart=new THREE.Color(),roadSavedEnd=new THREE.Color();
   const vertex=(p,side,up=.14)=>{const x=p.x+p.nx*side,z=p.z+p.nz*side,y=p.rawY!==undefined?MON.atlas.mergeHeight(x,z,p.rawY):p.y;return new V3(x,y+up,z);};
   for (const path of TOURS.paths) for (const seg of path.segments) {
     const a = seg.a, b = seg.b, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
@@ -2386,15 +2401,23 @@ function buildFeaturedRoad(ch) {
       }
       if(mode && (mode==='tunnel'||side<0||Math.floor(seg.s/24)%3===0)) {
         const px=x-seg.tz*side*(h+3),pz=z+seg.tx*side*(h+3);
-        stone.add(G.box,M(px,y+roofY/2,pz,yaw,1.4,roofY,mode==='gallery'&&side>0?2.6:seg.length+.3),0x8c8b82);
-        addCollider(px,pz,yaw,.7,mode==='gallery'&&side>0?1.3:seg.length/2+.15,y,y+roofY);
+        const pillar=mode==='gallery'&&side>0;
+        if(pillar)lining.add(G.box,M(px,y+(roofY+.05)/2,pz,yaw,1.4,roofY+.05,2.6),0x969b99);
+        else{
+          const hasWall=s=>s&&(side<0?Boolean(TOURS.tunnel((s.a.x+s.b.x)/2)):TOURS.tunnel((s.a.x+s.b.x)/2)==='tunnel');
+          WindTunnelLining.span(lining,a,b,side*(h+3)-.7,side*(h+3)+.7,0,roofY+.05,0x969b99,!hasWall(path.segments[seg.index-1]),!hasWall(path.segments[seg.index+1]));
+        }
+        const cover=pillar?{x:px,z:pz,yaw,hw:.7,hd:1.3,bottom:Math.min(a.y,b.y),top:Math.max(a.y,b.y)+roofY+.05}:WindTunnelLining.bounds(a,b,side*(h+3)-.7,side*(h+3)+.7,0,roofY+.05);
+        addCollider(cover.x,cover.z,cover.yaw,cover.hw,cover.hd,cover.bottom,cover.top);
       }
     }
     if(roof) {
-      const left=-h-4,right=mode==='gallery'?-h*.30:h+4,off=(left+right)/2,half=(right-left)/2,rx=x-seg.tz*off,rz=z+seg.tx*off;
-      stone.add(G.box,M(rx,y+roofY+.7,rz,yaw,half*2,1.3,seg.length+.4),0xa5a69b);
+      const left=-h-4,right=mode==='gallery'?-h*.30:h+4,off=(left+right)/2,rx=x-seg.tz*off,rz=z+seg.tx*off;
+      const roofCap=s=>{if(!s||!TOURS.hasPanel(s))return true;const otherMode=TOURS.tunnel((s.a.x+s.b.x)/2),edge=otherMode==='gallery'?-h*.30:h+4;return right>edge?[edge,right]:false;};
+      WindTunnelLining.span(lining,a,b,left,right,roofY+.05,roofY+1.35,0xb0b4ad,roofCap(path.segments[seg.index-1]),roofCap(path.segments[seg.index+1]));
       if(Math.floor(seg.s/24)%3===0)stone.add(G.box,M(rx,y+roofY-.08,rz,yaw,4,.12,.55),0xd8c999);
-      addCollider(rx,rz,yaw,half,seg.length/2+.2,y+roofY+.05,y+roofY+1.35);
+      const cover=WindTunnelLining.bounds(a,b,left,right,roofY+.05,roofY+1.35);
+      addCollider(cover.x,cover.z,cover.yaw,cover.hw,cover.hd,cover.bottom,cover.top);
       const previousMode=TOURS.tunnel((prev.a.x+prev.b.x)/2);
       const nextMode=TOURS.tunnel(b.x+12*seg.tx);
       if(mode==='tunnel'&&(previousMode!==mode||nextMode!==mode)) {
@@ -2428,6 +2451,7 @@ function buildFeaturedRoad(ch) {
   }
   if(road.p.length) {const mesh=new THREE.Mesh(road.build(),roadMat);mesh.userData.surface='featured-road';ch.group.add(mesh);}
   if(stone.p.length) ch.group.add(new THREE.Mesh(stone.build(),shelterMat));
+  if(lining.p.length){const mesh=new THREE.Mesh(lining.build(),tunnelLiningMat);mesh.userData.surface='tunnel-lining';ch.group.add(mesh);}
 }
 function featuredWalls() {
   const r=tourAt(P.pos.x,P.pos.z);
@@ -4489,7 +4513,7 @@ function updateEncounters(dt){
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,clamp(P.vel.length()*.75,45,110),dir);bend=Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz);}
   let opening=Math.abs(bend)<.28;
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1;for(const distance of [220,440,650]){const a=NAV.ahead(road.path,road.s,distance,dir),turn=Math.abs(Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz));if(turn>.34||a.y-P.pos.y>distance*.18)opening=false;}}
-  WindEncounters.advance(encounter,dt,{opening,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
+  WindEncounters.advance(encounter,dt,{opening,density:realm==='central'?1.22:1,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
   if(encounter.phase==='scenic'&&encounter.elapsed>5&&opening&&encounter.scoutCycle!==encounter.cycle&&!P.inTunnel&&shellsOn&&!P.dead){spawnFormation('scout');encounter.scoutCycle=encounter.cycle;}
   if(encounter.event==='warning'){
     toast('無人警戒網、起動','機械だけが、道を見張っている',1900);sfx.weapon('acquire',{gain:.40});
@@ -4764,7 +4788,7 @@ function shapeSlot(type, n, t, i, out) {
 }
 // a formation can slowly breathe from one figure into another and back
 function slotOf(f, i, out, clock=f.t) {
-  if(f.score){const a=f.score.slots[i%f.score.sky],dive=i===0?clamp((250-(f.ahead??690))/160,0,1)*18*f.score.skyScale:0;return out.set(a.side,a.height-dive+Math.sin(clock*.7+i)*1.5,a.depth);}
+  if(f.score)return WindPatrolScore.slot(f.score,i,clock,f.ahead??690,out);
   shapeSlot(f.type, f.n, clock, i, out);
   if (!f.morph) return out;
   const m = 0.5 - 0.5 * Math.cos(clock * 0.32); if (m < 0.001) return out;
@@ -4780,7 +4804,7 @@ function spawnFormation(forceMode) {
   const hs = Math.hypot(P.vel.x, P.vel.z) || 1, fx = hs>1?P.vel.x / hs:fwd.x, fz = hs>1?P.vel.z / hs:fwd.z;
   const mode = forceMode || 'pass';
   const patrolRoad=mode==='assault'?rideRoute(P.pos.x,P.pos.z,P.pos.y):null,landscape=patrolRoad?.path?.landscape||musicRegion();
-  const score=mode==='scout'?{total:2,sky:2,altitude:55,skyScale:1,slots:[{side:-28,height:-16,depth:0},{side:28,height:12,depth:25}]}:mode==='assault'?WindPatrolScore.plan(encounter.cycle,true,innerWidth/innerHeight,landscape):null;
+  const score=mode==='scout'?{total:2,sky:2,altitude:55,skyScale:1,slots:[{side:-28,height:-16,depth:0},{side:28,height:12,depth:25}]}:mode==='assault'?WindPatrolScore.plan(encounter.cycle,true,innerWidth/innerHeight,landscape,realm==='central'):null;
   const type = score?'patrol':FORM_TYPES[Math.random() * FORM_TYPES.length | 0], n = score?score.total:FORM_N[type];
   // scenic approach: rise over the horizon far ahead, slightly off your line, and come on slowly
   const side = mode === 'flyby' ? (Math.random() < 0.5 ? -1 : 1) * (700 + Math.random() * 300) : (Math.random() - 0.5) * 24;
@@ -4810,7 +4834,7 @@ function spawnFormation(forceMode) {
     // A cut, viaduct, shoreline or building is not a suitable emplacement. Keep an aerial slot instead.
     if(Math.abs(floor-deck)<10&&margin>5&&floor>WATER+2&&clear){
       const d=f.drones[n-1];d.set(sx,floor+3.45,sz);d.sentry=true;d.yaw=Math.atan2(-tx,-tz);
-    }else f.score=WindPatrolScore.plan(encounter.cycle,false,innerWidth/innerHeight,landscape);
+    }else f.score=WindPatrolScore.plan(encounter.cycle,false,innerWidth/innerHeight,landscape,realm==='central');
   }
   if(mode==='assault'){const wing=f.drones.filter(d=>!d.sentry).at(-1);if(wing){wing.sweeper=WindSweeper.create(encounter.cycle%2?1:-1);wing.flightVelocity=new V3();}f.launchers=f.drones.filter(d=>!d.sweeper);}
   for(const d of f.drones)if(!d.sentry)clearEnemyBody(d);
@@ -4829,7 +4853,7 @@ function assaultMove(f,dt,fx,fz,hs){
   // Close along the road, including its curves; never orbit or fire from the rider's rear.
   const road=rideRoute(P.pos.x,P.pos.z,P.pos.y);let tx=P.pos.x+fx*Math.max(55,f.ahead),tz=P.pos.z+fz*Math.max(55,f.ahead);
   if(road.path&&road.d<road.half+8){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,Math.max(55,f.ahead),dir);tx=a.x;tz=a.z;}
-  const closing=f.scout?15:vehKey==='horse'?23:48,forward=Math.max(0,hs-closing);
+  const closing=f.scout?15:vehKey==='horse'?(f.score?.closing??23):48,forward=Math.max(0,hs-closing);
   tmp.set(fx*forward+(tx-f.pos.x)*2,(surfaceAt(tx,tz)+(f.score?.altitude??22)-f.pos.y)*2,fz*forward+(tz-f.pos.z)*2);
   f.vel.lerp(tmp,1-Math.exp(-3*dt));
 }
@@ -5629,6 +5653,11 @@ function updatePalette(dt, snap) {
   skyMat.uniforms.top.value.lerp(HIGH_TOP, altK * 0.55); skyMat.uniforms.hor.value.lerp(HIGH_HOR, altK * 0.4);
   const coastal=tourAt(P.pos.x,P.pos.z),lakeBlend=coastal?.path.id==='lake'?1-smooth(60,240,coastal.d):0,cityBlend=coastal?.path.id==='astana'?1-smooth(120,700,coastal.d):0;
   const lakeSky=WindJourneyClimate.sky(lakeJourney.evening);lakeLight=lerp(1,lakeSky.light,lakeBlend);
+  if(realm==='central'){
+    const weather=WindCentralSky.sample({region:musicRegion(),clock:t,x:P.pos.x,z:P.pos.z,height:P.pos.y,night:lakeSky.night*lakeBlend},centralSkyState);
+    for(const key of ['top','hor'])skyMat.uniforms[key].value.lerp(centralSkyColour.setRGB(...weather[key]),.48*(1-lakeBlend*.7));
+    skyMat.uniforms.cloudColour.value.setRGB(...weather.cloud);skyMat.uniforms.cloudCover.value=weather.cover;skyMat.uniforms.cloudForm.value=weather.form;
+  }
   if(lakeBlend>0){
     for(const [key,target]of [['top','top'],['hor','hor'],['bot','bot'],['sunCol','sun']]){
       lakeSkyMix.copy(journeySkyColours.day[target]).lerp(journeySkyColours.dusk[target],lakeSky.sunset).lerp(journeySkyColours.night[target],lakeSky.night);

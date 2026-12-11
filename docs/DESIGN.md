@@ -192,3 +192,8 @@ The newer [HORSE-RIDING.md](HORSE-RIDING.md) specifies dedicated rein response, 
 ## 11 December 2026 — Central Asian riding and combat polish
 
 See [Central Asian riding and combat polish](CENTRAL-ASIA-POLISH.md) for the current road/terrain clearance, live coarse/detail mask, short-dodge corridor retention, physical deck selection and hostile projectile cover rules. This refines the current free-rein and fixed-grip bow baseline without changing its controls, pace, realms or soundtrack.
+
+
+## 11 December 2026 — Tunnel lining, skies and varied patrols
+
+[Tunnel lining, changing skies and varied patrols](TUNNELS-SKIES-AND-PATROLS.md) records the current continuous shelter spans, metric concrete shader, regional Central Asian clouds/light, six moving patrol profiles and slightly denser Central scenic cadence. Existing riding/bow inputs, hit areas, salvo limits and sampler cadence remain the baseline.
