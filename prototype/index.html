@@ -2276,11 +2276,11 @@ function buildChunkWinds(ch, rng) {
 const canyonWaterMat=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.88});SHARED.add(canyonWaterMat);
 const shelterMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x252a30});SHARED.add(shelterMat);
 const tunnelLiningMat=WindTunnelLining.create(THREE);SHARED.add(tunnelLiningMat);
-function scenicClear(x,z,radius){
+function scenicClear(x,z,radius,local=true){
   if(culturalStops.some(s=>Math.hypot(s.x-x,s.z-z)<s.radius+radius+6))return false;
   if(lineReserved(x,z,radius+12)||highway(x,z).d<HW_HALF+radius+12||roadDist(x,z)<radius+9||heightAt(x,z)<WATER+1)return false;
   if(TOURS.candidates(x,z).some(r=>r.d<r.half+radius+12))return false;
-  for(const c of [...HOME.colliders,...CUR.colliders]){const dx=(x-c.x)*c.c-(z-c.z)*c.s,dz=(x-c.x)*c.s+(z-c.z)*c.c;if(Math.hypot(Math.max(0,Math.abs(dx)-c.hw),Math.max(0,Math.abs(dz)-c.hd))<radius+3)return false;}
+  for(const c of [...HOME.colliders,...(local?(CUR?.colliders||[]):[])]){const dx=(x-c.x)*c.c-(z-c.z)*c.s,dz=(x-c.x)*c.s+(z-c.z)*c.c;if(Math.hypot(Math.max(0,Math.abs(dx)-c.hw),Math.max(0,Math.abs(dz)-c.hd))<radius+3)return false;}
   return true;
 }
 function buildScenicJourney(ch){
@@ -2604,7 +2604,7 @@ function buildCultureStops(parent){
     const radius=WindRegionalCulture.radius(anchor.kind);let site=null;
     search:for(const side of [anchor.side,-anchor.side])for(const off of [96,135,180,240,310])for(const delta of [0,-80,80,-160,160]){
       const a=anchor.path?TOURS.at(anchor.path,anchor.s+delta):anchor.sample(anchor.s+delta),x=a.x-a.tz*off*side,z=a.z+a.tx*off*side;
-      if(!scenicClear(x,z,radius+4))continue;
+      if(!scenicClear(x,z,radius+4,false))continue;
       const points=[[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius],[radius*.7,radius*.7],[-radius*.7,-radius*.7]],heights=points.map(([dx,dz])=>heightAt(x+dx,z+dz)),span=Math.max(...heights)-Math.min(...heights);
       if(span>(anchor.kind==='court'?.65:2.5))continue;
       if(anchor.kind==='camp'&&anchor.route==='mountain'&&WindJourneyClimate.mountain(x,z,heights[0]).snow>.55)continue;
