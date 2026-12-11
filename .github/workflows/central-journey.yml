@@ -1,0 +1,45 @@
+name: Central Asian journey simulations
+on:
+  push:
+    branches: [codex/central-cultural-journey]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: central-journey-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser harness dependencies
+        run: |
+          python -m pip install playwright numpy pillow
+          python -m playwright install --with-deps chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print('WIND_BROWSER='+p.chromium.executable_path); p.stop()" >> "$GITHUB_ENV"
+          curl -fLsS --retry 2 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o /tmp/three.min.js
+          echo '9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2  /tmp/three.min.js' | sha256sum --check
+      - name: Repeated journey and cultural scenery checks
+        run: |
+          if test -f tests/central-journey-ci.sh; then
+            bash tests/central-journey-ci.sh
+          else
+            node --test --test-isolation=none tests/*.test.mjs
+          fi
+      - name: Save simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: central-journey-evidence
+          path: /tmp/wind-journey-ci
+          if-no-files-found: ignore
