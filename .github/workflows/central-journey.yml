@@ -36,6 +36,19 @@ jobs:
           else
             node --test --test-isolation=none tests/*.test.mjs
           fi
+      - name: Reviewable cultural frames
+        if: always()
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import base64,io
+          for name in ['camp','court','orchard']:
+            p=Path('/tmp/wind-journey-ci/culture')/(name+'.png')
+            if p.exists():
+              image=Image.open(p).convert('RGB');image.thumbnail((500,600));data=io.BytesIO();image.save(data,format='JPEG',quality=82)
+              print('WIND_QA_IMAGE:'+name+':'+base64.b64encode(data.getvalue()).decode())
+          PY
       - name: Save simulation evidence
         if: always()
         uses: actions/upload-artifact@v4

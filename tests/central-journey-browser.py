@@ -14,9 +14,9 @@ try:
   page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:errors.append(m.text)if m.type=='error'and'WebGLProgram'in m.text else None)
   page.route('**/three.min.js*',lambda r:r.fulfill(path=str(args.three),content_type='application/javascript'));page.route('https://fonts.googleapis.com/**',lambda r:r.abort())
-  page.add_init_script("localStorage.setItem('windlover.shells','false');localStorage.setItem('windlover.journey-music.v1.enabled','false')")
+  page.add_init_script("localStorage.setItem('windlover.shells','false');localStorage.setItem('windlover.journey-music.v1.enabled','false');let journeySeed=41;window.__journeySeed=v=>journeySeed=v;Math.random=()=>{journeySeed=(Math.imul(journeySeed,1664525)+1013904223)>>>0;return journeySeed/4294967296}")
   def probe(r):
-   source=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) {if(window.__journeyFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__journeyQA={renderer,camera,sfx,bowTargets,saddleScreen,drawBowSight,updateArchery,updateDrones,updateVisuals,updatePalette,updateEncounters,updateThreat,clearDrones,get vista(){return featuredVista},set paused(v){paused=v},set attacks(v){shellsOn=v}};window.__wl = {')
+   source=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) {if(window.__journeyFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__journeyQA={renderer,camera,sfx,bowTargets,saddleScreen,drawBowSight,updateArchery,updateDrones,updateWind,updateVisuals,updatePalette,updateEncounters,updateThreat,clearDrones,get vista(){return featuredVista},set time(v){t=v},set paused(v){paused=v},set attacks(v){shellsOn=v}};window.__wl = {')
    r.fulfill(body=source,content_type='text/html')
   page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl',timeout=120000)
   page.locator('#featuredTrips [data-journey-route="desert"]').click(timeout=120000);page.evaluate('window.__journeyFreeze=true;__journeyQA.paused=false')
@@ -26,7 +26,7 @@ try:
    for policy in ['eager','reactive','touring']:
     for route in ['desert','mountain','lake','silk','astana','charyn']:
      row=page.evaluate('''({route,policy,seconds})=>{
-      const w=__wl,q=__journeyQA,emit=__journeyPointer;w.travelFeatured(route);q.paused=false;q.attacks=true;if(q.sfx.on)q.sfx.toggle();w.P.invuln=0;w.P.hull=3;
+      const w=__wl,q=__journeyQA,emit=__journeyPointer;__journeySeed([...route+policy].reduce((a,c)=>a+c.charCodeAt(0),211));q.time=0;w.travelFeatured(route);q.paused=false;q.attacks=true;if(q.sfx.on)q.sfx.toggle();w.P.invuln=0;w.P.hull=3;
       for(let i=0;i<90;i++)q.updateVisuals(1/60);
       const config=policy==='eager'?{reaction:.18,draw:.36,recovery:.3,jitter:3}:policy==='reactive'?{reaction:.42,draw:.55,recovery:.45,jitter:10}:{reaction:.65,draw:.7,recovery:.6,jitter:14};
       const start=w.P.pos.clone(),shots=w.archery.shots,hits=w.archery.hits,grazes=w.P.grazes,origin={x:innerWidth*.17,y:innerHeight-48};let lane=0,lastCount=0,nextShot=0,draw=null,queued=null,dodgeAt=Infinity,minHull=3,maxOff=0,maxSpeedStep=0,oldSpeed=w.P.vel.length(),warnings=0,quiet=0,aborted=0,frames=0;
@@ -35,7 +35,7 @@ try:
        const now=i*.05,r=w.rideRoute(w.P.pos.x,w.P.pos.z,w.P.pos.y),right=new THREE.Vector3(-Math.cos(w.P.yaw),0,Math.sin(w.P.yaw)),offset=(w.P.pos.x-r.cx)*right.x+(w.P.pos.z-r.cz)*right.z;
        if(now>=dodgeAt){lane=lane>0?-6:6;dodgeAt=Infinity;}
        const steer=Math.max(-.7,Math.min(.7,(lane-offset)*.32));emit('pointermove',71,origin.x+steer*56,origin.y+(policy==='touring'&&now%23>19&&now%23<19.8?20:0));
-       const previous=w.P.pos.clone();for(let sub=0;sub<6;sub++)w.stepPhysics(1/120);
+       q.updateWind();const previous=w.P.pos.clone();for(let sub=0;sub<6;sub++)w.stepPhysics(1/120);
        q.updateEncounters(.05);q.updateThreat(.05);q.updateDrones(.05,previous);q.updateArchery(.05);q.updateVisuals(.05);if(i%4===0)w.loadStep();frames++;
        if(w.combat.encounter.event==='warning')warnings++;if(w.combat.encounter.phase==='scenic')quiet+=.05;
        const count=w.combat.bullets;if(count>lastCount+4&&dodgeAt===Infinity)dodgeAt=now+config.reaction;lastCount=count;

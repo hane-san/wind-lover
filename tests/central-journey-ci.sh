@@ -15,15 +15,12 @@ python tests/monsoon-browser.py --browser "$WIND_BROWSER" --three /tmp/three.min
 python tests/projectile-cover-browser.py --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/cover | tee /tmp/wind-journey-ci/cover.log
 python tests/music-browser.py --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/music | tee /tmp/wind-journey-ci/music.log
 python - <<'PY'
+import json
 from pathlib import Path
-from PIL import Image
-import base64,io,json
-root=Path('/tmp/wind-journey-ci')
-for name in ['camp','court','orchard']:
- p=root/'culture'/(name+'.png')
- if p.exists():
-  image=Image.open(p).convert('RGB');image.thumbnail((500,600));data=io.BytesIO();image.save(data,format='JPEG',quality=82)
-  print('WIND_QA_IMAGE:'+name+':'+base64.b64encode(data.getvalue()).decode())
-a=json.loads((root/'after/result.json').read_text());b=json.loads((root/'before/result.json').read_text())
+root=Path('/tmp/wind-journey-ci');a=json.loads((root/'after/result.json').read_text());b=json.loads((root/'before/result.json').read_text())
+for after,before in zip(a['runs'],b['runs']):
+ assert (after['route'],after['policy'])==(before['route'],before['policy'])
+ assert after['minHull']>=before['minHull']-1,(before,after)
+ assert after['hits']>=max(3,before['hits']*.7),(before,after)
 print('WIND_QA_SUMMARY:'+json.dumps({'before':b['runs'],'after':a['runs']}))
 PY
