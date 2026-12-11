@@ -24,3 +24,26 @@ test('a sampler dodge retains its occupied corridor until a deliberate branch or
  wide.d=35;assert.equal(guide.choose(0,0,{...options,keepCorridor:true}),fork);
  assert.equal(guide.choose(0,0,{...options,y:200,keepCorridor:true}),null);
 });
+test('physical surfaces retain a wide road shoulder when a nearer narrow branch has ended',()=>{
+ const wide={path:{id:'wide'},d:30,half:34,y:20},narrow={path:{id:'narrow'},d:29,half:28,y:20.2};
+ const guide=globalThis.WindRouteGuidance.install({paths:[],candidates:()=>[narrow,wide]});
+ assert.equal(guide.surface(10,20,20.14),wide);
+ narrow.d=28.4;assert.equal(guide.surface(10,20,20.34),narrow);
+ assert.equal(guide.surface(10,20,20.34,0),wide);
+ wide.d=35;assert.equal(guide.surface(10,20,20.14,0),null);
+});
+test('physical deck selection follows the feet at a layered crossing and never lifts from underneath',()=>{
+ const low={path:{id:'lower'},d:0,half:22,y:20},high={path:{id:'upper'},d:0,half:22,y:40};
+ const guide=globalThis.WindRouteGuidance.install({paths:[],candidates:()=>[high,low]});
+ assert.equal(guide.surface(0,0,20.14),low);assert.equal(guide.surface(0,0,40.14),high);
+ assert.equal(guide.surface(0,0,19.3),low);assert.equal(guide.surface(0,0,19.1),null);
+ assert.equal(guide.surface(0,0),high);assert.equal(guide.surface(0,0,Infinity),high);
+ low.d=23;high.d=23;assert.equal(guide.surface(0,0,40.14),null);
+});
+test('physical surface queries accept a zero-height floor and reject invalid foot coordinates',()=>{
+ const floor={path:{id:'zero'},d:0,half:22,y:0};
+ const guide=globalThis.WindRouteGuidance.install({paths:[],candidates:()=>[floor]});
+ assert.equal(guide.surface(0,0,0),floor);assert.equal(guide.surface(0,0,-.7),floor);
+ for(const feet of [NaN,-Infinity])assert.equal(guide.surface(0,0,feet),null);
+ assert.equal(guide.surface(NaN,0,0),null);assert.equal(guide.surface(0,Infinity,0),null);
+});

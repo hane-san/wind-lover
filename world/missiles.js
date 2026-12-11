@@ -14,7 +14,7 @@
       if(Math.hypot(rx+vx*t,ry+vy*t,rz+vz*t)>distance)lo=t;else hi=t;}
     return clamp((lo+hi)/2,.15,3);
   }
-  function create(THREE,scene,{surface,onHit,onGraze,onSound,onBurst,canHit}){
+  function create(THREE,scene,{surface,onHit,onGraze,onSound,onBurst,canHit,cover}){
     const count=8,smokeCount=256,items=Array.from({length:count},()=>({p:new THREE.Vector3(),v:new THREE.Vector3(),target:new THREE.Vector3(),age:0,life:0,grazed:false}));
     const body=new THREE.InstancedMesh(new THREE.ConeGeometry(.34,4.2,8),new THREE.MeshLambertMaterial({color:0x404a4e,fog:false}),count);
     const fins=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.8,.12),new THREE.MeshLambertMaterial({color:0x6c736c}),count);
@@ -49,9 +49,14 @@
             const angle=Math.acos(clamp(dir.dot(wanted),-1,1)),k=angle>1e-5?Math.min(1,.85*dt/angle):1;m.v.lerp(wanted.multiplyScalar(m.speed),k);
           }else if(!m.committed){m.committed=true;totalCommitted++;}
           m.v.setLength(m.speed);m.p.addScaledVector(m.v,dt);
-          const distance=swept(before.x-previous.x,before.y-previous.y-.45,before.z-previous.z,m.p.x-position.x,m.p.y-position.y-.45,m.p.z-position.z);
+          const coverAt=cover?cover(before,m.p):Infinity,stop=Number.isFinite(coverAt)?clamp(coverAt,0,1):1;
+          const distance=swept(before.x-previous.x,before.y-previous.y-.45,before.z-previous.z,
+            before.x+(m.p.x-before.x)*stop-previous.x-(position.x-previous.x)*stop,
+            before.y+(m.p.y-before.y)*stop-previous.y-(position.y-previous.y)*stop-.45,
+            before.z+(m.p.z-before.z)*stop-previous.z-(position.z-previous.z)*stop);
           if(distance<.54*.54&&canHit()){onHit('missile');m.life=0;}
           else if(distance>=.54*.54&&distance<3.8*3.8&&!m.grazed){m.grazed=true;onGraze(m.p);onSound('flyby',m.p);}
+          if(m.life>0&&Number.isFinite(coverAt)&&coverAt<=1){m.p.lerpVectors(before,m.p,stop);m.life=0;}
           if(m.p.y<surface(m.p.x,m.p.z)+.12)m.life=0;
           const i=cursor++%smokeCount,o=i*6;smokeP[o]=before.x;smokeP[o+1]=before.y;smokeP[o+2]=before.z;smokeP[o+3]=m.p.x;smokeP[o+4]=m.p.y;smokeP[o+5]=m.p.z;smokeLife[i]=.95;
         }

@@ -364,11 +364,13 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../world/terrain-mask.js?v=20261211-central"></script>
+<script src="../world/projectile-cover.js?v=20261211-central"></script>
 <script src="../world/regional-atmosphere.js?v=20261030-atmosphere"></script>
 <script src="../world/monsoon-atlas.js?v=20261030-atmosphere"></script>
 <script src="../world/monsoon-world.js?v=20261030-atmosphere"></script>
 <script src="../world/scenic-journey.js?v=20261029-voyage"></script>
-<script src="../world/route-guidance.js?v=20261030-reins"></script>
+<script src="../world/route-guidance.js?v=20261211-central"></script>
 <script src="../world/featured-routes.js?v=20261030-atmosphere"></script>
 <script src="../world/horse-riding.js?v=20261030-reins"></script>
 <script src="../world/horse-gait.js?v=20261024-phrase"></script>
@@ -382,7 +384,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/sweeper.js?v=20261025-fixed-grip"></script>
 <script src="../world/patrol-score.js?v=20261029-voyage"></script>
 <script src="../world/weapon-audio.js?v=20261025-nock-burst"></script>
-<script src="../world/missiles.js?v=20261023-defence"></script>
+<script src="../world/missiles.js?v=20261211-central"></script>
 <script>
 'use strict';
 (() => {
@@ -787,8 +789,14 @@ function heightAt(x, z) {
     if (h > prof) h = prof + (h - prof) * smooth(edge, 150, rw.d);
     else if (rw.loop || prof - h < 18) h = lerp(prof, h, smooth(edge, edge + 65, rw.d));
   }
-  const tr = tourAt(x, z);
-  if (tr && (h > tr.y || (tr.y - h < 18 && rw.d > rw.half + 4 && hw.d > HW_HALF + 4))) h = lerp(tr.y, h, smooth(tr.half + 2, 150, tr.d));
+  // Reserve the whole rendered road footprint, including a full terrain-grid triangle at its verge.
+  let cushion=null,flat=false,margin=Infinity;
+  if(biomeMode==='journey')for(const tr of TOURS.candidates(x,z)){
+    if(!(h>tr.y||(tr.y-h<18&&rw.d>rw.half+4&&hw.d>HW_HALF+4)))continue;
+    const edge=tr.d-tr.half,inside=edge<18;
+    if(inside?(!flat||tr.y<cushion.y):(!flat&&edge<margin)){cushion=tr;flat=inside;margin=edge;}
+  }
+  if(cushion)h=lerp(cushion.y-.45,h,smooth(cushion.half+18,150,cushion.d));
   return h;
 }
 const surfaceAt = (x, z) => Math.max(heightAt(x, z), WATER);
@@ -871,8 +879,11 @@ function rideRoute(x, z, y) {
   // At a crossing, stay on the deck under the feet in either direction of travel.
   const railGap=Math.abs(y-routeY(rw,x)-.16-HOVER),roadGap=Math.abs(y-deckAt(hw.cx,hw.cz)-.25-HOVER);
   const base = railGap<4&&(rw.d<hw.d||(rw.d<rw.half+2&&roadGap>6))?{...rw}:hw;
-  const tr = biomeMode==='journey'?(vehKey==='horse'&&NAV?NAV.choose(x,z,{preferred:P.routeTrack,y:y-HOVER,yaw:P.yaw,steer:inp.jx+inp.kx,keepCorridor:realm==='monsoon'}):TOURS.nearest(x,z,Math.abs(inp.jx+inp.kx)<.3?P.routeTrack:null)):null;
+  const tr = biomeMode==='journey'?(vehKey==='horse'&&NAV?NAV.choose(x,z,{preferred:P.routeTrack,y:y-HOVER,yaw:P.yaw,steer:inp.jx+inp.kx,keepCorridor:realm==='monsoon'||P.hold<1.2||Math.abs(inp.jx+inp.kx)<.7}):TOURS.nearest(x,z,Math.abs(inp.jx+inp.kx)<.3?P.routeTrack:null)):null;
   const baseGap=base===hw?roadGap:railGap;
+  const legacyKey='loop'in base?(base.loop?'rail-loop:'+base.loop.a:'rail'):('road:'+base.row+':'+base.k);
+  const shortRein=P.hold<1.2||Math.abs(inp.jx+inp.kx)<.7,intent=P.yaw-clamp(inp.jx+inp.kx,-1,1)*.20;
+  if(vehKey==='horse'&&shortRein&&P.routeTrack===legacyKey&&base.d<base.half+.5&&baseGap<3&&Math.abs(Math.sin(intent)*base.nz-Math.cos(intent)*base.nx)>.55)return base;
   return tr&&tr.d<tr.half+95&&Math.abs(y-tr.y-HOVER)<7&&
     (tr.d-(tr.path.id===P.routeTrack&&Math.abs(inp.jx+inp.kx)<.3?1.5:0)<base.d||(tr.d<tr.half+1&&Math.abs(y-tr.y-HOVER)<3&&baseGap>6))?tr:base;
 }
@@ -956,7 +967,7 @@ function ground(x, z, y) {
         GI.n.set(-rise, 1, 0).normalize();
       }
     }
-    const tr=realm==='monsoon'?MON.surface(x,z,y-HOVER):tourAt(x,z);
+    const tr=realm==='monsoon'?MON.surface(x,z,y-HOVER):NAV?NAV.surface(x,z,y-HOVER):tourAt(x,z);
     if (tr && tr.d < tr.half + 0.5 && y >= tr.y - 0.25 && tr.y + 0.14 >= h - 0.05) { h = tr.y + 0.14; GI.n.set(-tr.grade * tr.tx, 1, -tr.grade * tr.tz).normalize(); GI.water = false; GI.roof = true; }
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
@@ -970,8 +981,16 @@ function ground(x, z, y) {
     }
   }
   if (Number.isFinite(y)) {
-    const tr=realm==='monsoon'?MON.surface(x,z,y-HOVER):tourAt(x,z);
-    if(tr&&tr.d<tr.half&&y>=tr.y-.25&&Math.abs(tr.y+.14-h)>.75&&Math.abs(y-HOVER-tr.y-.14)+.04<Math.abs(y-HOVER-h)) {h=tr.y+.14;GI.n.set(-tr.grade*tr.tx,1,-tr.grade*tr.tz).normalize();GI.water=false;GI.roof=true;}
+    // Prefer the deck already beneath the feet at layered and shallow road joins.
+    const feet=y-HOVER,tr=realm==='monsoon'?MON.surface(x,z,feet):NAV?NAV.surface(x,z,feet):tourAt(x,z);
+    const nearer=deck=>y>=deck-.25&&Math.abs(deck-h)>.1&&Math.abs(feet-deck)+.04<Math.abs(feet-h);
+    if(tr&&tr.d<tr.half&&nearer(tr.y+.14)){h=tr.y+.14;GI.n.set(-tr.grade*tr.tx,1,-tr.grade*tr.tz).normalize();GI.water=false;GI.roof=true;}
+    if(realm==='central'){
+      const rw=railway(x,z),rail=routeY(rw,x)+.16;
+      if(rw.d<rw.half&&nearer(rail)){h=rail;GI.n.set(-(routeY(rw,x+1)-routeY(rw,x-1))/2,1,0).normalize();GI.water=false;GI.roof=true;}
+      const hw=highway(x,z),deck=deckAt(hw.cx,hw.cz)+.25;
+      if(hw.d<HW_HALF+.5&&nearer(deck)){h=deck;const a=highway(x+1.5,z),hy=deckAt(a.cx,a.cz),b=highway(x,z+1.5),hz=deckAt(b.cx,b.cz);GI.n.set(-(hy+.25-deck)/1.5,1,-(hz+.25-deck)/1.5).normalize();GI.water=false;GI.roof=true;}
+    }
   }
   GI.h = h; return GI;
 }
@@ -1111,6 +1130,7 @@ const detailTex = canvasTex(128, 128, (g, w) => {
   for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(0,0,0,0.05)'; g.lineWidth = 2; g.beginPath(); const y = rng() * w; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 8, w * 0.6, y - 8, w, y); g.stroke(); }
 });
 const CH = 480, SEGS = LOWQ ? 40 : 56, RAD = 2;
+const detailFootprint=WindTerrainMask.create(THREE,{chunkSize:CH,capacity:16});
 const scenicJourney=WindScenicJourney.create(TOURS,x=>{const slope=railZd(x),l=Math.hypot(1,slope);return{x,z:railZ(x),y:railY(x),tx:1/l,tz:slope/l};},CH);
 detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping; detailTex.repeat.set(CH / 12, CH / 12);
 const shadowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,0.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
@@ -3207,13 +3227,13 @@ function updateChunks(force) {
   if (!force) { streamStats.lastMs = performance.now() - at; streamStats.maxMs = Math.max(streamStats.maxMs, streamStats.lastMs); }
 }
 const FAR = 7600, FAR_SEG = LOWQ ? 76 : 104;
-const farMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const farMat=detailFootprint.attach(new THREE.MeshLambertMaterial({vertexColors:true}));
+const farLineMat=detailFootprint.attach(propMat.clone());
 let farMesh = null, farLine = null, farKey = null;
 const WATER_RGB = toRGB(0x6f9fbf);
 const FIELD_COLS = [0x7f9a4e, 0xa9a35a, 0xe9e5d8, 0x9c7d58, 0x6f8f3e, 0xc8b46a, 0x8aa25a].map(toRGB);
 function buildFar(cx, cz) { drain(farSteps(cx, cz)); }
 function* farSteps(cx, cz) {
-  const loadedKeys = new Set(chunks.keys());
   const n = FAR_SEG, step = FAR / n, x0 = cx - FAR / 2, z0 = cz - FAR / 2, nv = (n + 1) * (n + 1);
   const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), w = newW(), lo = [0, 0, 0], hi = [0, 0, 0], wc = [0, 0, 0];
   for (let j = 0; j <= n; j++) {
@@ -3229,17 +3249,14 @@ function* farSteps(cx, cz) {
     yield;
   }
   const idx = [];
-  // cut out every quad that lies wholly on loaded detail chunks, so the coarse ring never pokes through
-  const loaded = (x, z) => loadedKeys.has(Math.floor(x / CH) + ',' + Math.floor(z / CH));
+  // The live footprint masks even partial triangles and restores the coarse floor when detail unloads.
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const xa = x0 + i * step, za = z0 + j * step;
-    if (loaded(xa, za) && loaded(xa + step, za) && loaded(xa, za + step) && loaded(xa + step, za + step)) continue;
     const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   if (farMesh) { farMesh.geometry.dispose(); scene.remove(farMesh); }
-  farMesh = new THREE.Mesh(g, farMat); farMesh.renderOrder = -1; scene.add(farMesh);
+  farMesh = new THREE.Mesh(g, farMat); farMesh.renderOrder = -1;farMesh.userData.surface='far-terrain';scene.add(farMesh);
   // The line continues beyond the detailed tiles, so a distant span can be approached rather than popping in.
   if (farLine) { farLine.geometry.dispose(); scene.remove(farLine); farLine = null; }
   if (biomeMode === 'journey') {
@@ -3247,14 +3264,14 @@ function* farSteps(cx, cz) {
     for (let x = Math.floor(x0 / 64) * 64; x < x0 + FAR; x += 64) {
       if (!railOn(x + 32) || railBroken(x + 32)) continue;
       const z = railZ(x), z1 = railZ(x + 64), zm = railZ(x + 32);
-      if (loaded(x + 32, zm) || Math.abs(zm - cz) > FAR / 2) continue;
+      if (Math.abs(zm - cz) > FAR / 2) continue;
       const y = railY(x), y1 = railY(x + 64), slope = (z1 - z) / 64, q = Math.hypot(1, slope), nx = -slope / q * 14, nz = 14 / q;
       const a = new V3(x + nx, y + 0.1, z + nz), b = new V3(x - nx, y + 0.1, z - nz), c = new V3(x + 64 + nx, y1 + 0.1, z1 + nz), d = new V3(x + 64 - nx, y1 + 0.1, z1 - nz);
       m.tri(a, c, b, colour); m.tri(b, c, d, colour);
       const foot = Math.max(rawHeight(x, z), WATER - 4), h = y - foot - 2;
       if (h > 6 && x % 128 === 0) m.add(G.box, M(x, foot + h / 2, z, Math.atan2(1, slope), 5, h, 7), 0xa29c8f);
     }
-    if (m.p.length) { farLine = new THREE.Mesh(m.build(), propMat); scene.add(farLine); }
+    if (m.p.length) { farLine = new THREE.Mesh(m.build(),farLineMat);farLine.userData.surface='far-railway';scene.add(farLine); }
   }
 }
 function updateFar(force) {
@@ -3346,6 +3363,7 @@ function buildHome() {
   rebuildGlobals();
 }
 function rebuildGlobals() {
+  detailFootprint.update(chunks);
   colliders = []; rails = []; streams = []; updrafts = []; motes = []; finds = [];
   for (const src of [...chunks.values(), ...landmarks.values()]) {
     colliders.push(...src.colliders); rails.push(...src.rails); streams.push(...src.streams);
@@ -4678,7 +4696,18 @@ const barrageBodies=new THREE.InstancedMesh(barrageGeo,new THREE.MeshLambertMate
 const barrageExhaust=new THREE.InstancedMesh(new THREE.SphereGeometry(.45,6,4),new THREE.MeshBasicMaterial({color:0xffba77,fog:false}),BARRAGE_CAP);
 for(const mesh of [barrageBodies,barrageExhaust]){mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);}
 function weaponPan(p){const speed=Math.hypot(P.vel.x,P.vel.z)||1;return clamp((-(p.x-P.pos.x)*P.vel.z+(p.z-P.pos.z)*P.vel.x)/speed/80,-.8,.8);}
-const missiles=WindMissiles.create(THREE,scene,{surface:surfaceAt,canHit:()=>P.invuln<=0&&!P.dead&&!P.inTunnel,
+const projectileCover=WindProjectileCover.create({padding:.08}),coverStart=new V3(),coverEnd=new V3(),terrainStart=new V3(),terrainMiddle=new V3(),terrainEnd=new V3(),terrainCurveNow={},terrainCurveOld={};
+function projectileObstruction(a,b){projectileCover.set(colliders);return Math.min(projectileCover.fraction(a,b),WindProjectileCover.terrainFraction(a,b,surfaceAt));}
+function roundPointBefore(i,back,out){
+  const o=i*3;out.set(bPos[o]-bVel[o]*back,bPos[o+1]-bVel[o+1]*back+.5*bGravity[i]*back*back,bPos[o+2]-bVel[o+2]*back);
+  if(bCurveT[i]){WindPatrolScore.cruise(bCurveAge[i],bCurveT[i],bCurveH[i],bCurveW[i],terrainCurveNow);WindPatrolScore.cruise(bCurveAge[i]-back,bCurveT[i],bCurveH[i],bCurveW[i],terrainCurveOld);const side=terrainCurveOld.side-terrainCurveNow.side;out.x+=side*bCurveRX[i];out.y+=terrainCurveOld.y-terrainCurveNow.y;out.z+=side*bCurveRZ[i];}return out;
+}
+function roundTerrainFraction(i,span){
+  roundPointBefore(i,span,terrainStart);roundPointBefore(i,span*.5,terrainMiddle);roundPointBefore(i,0,terrainEnd);
+  const first=WindProjectileCover.terrainFraction(terrainStart,terrainMiddle,surfaceAt);if(Number.isFinite(first))return first*.5;
+  const second=WindProjectileCover.terrainFraction(terrainMiddle,terrainEnd,surfaceAt);return Number.isFinite(second)?.5+second*.5:Infinity;
+}
+const missiles=WindMissiles.create(THREE,scene,{surface:surfaceAt,cover:projectileObstruction,canHit:()=>P.invuln<=0&&!P.dead&&!P.inTunnel,
   onHit:()=>takeEnemyHit('ミサイル'),onGraze:p=>graze(p.x,p.y,p.z),onSound:(kind,p)=>sfx.weapon(kind,{pan:weaponPan(p),gain:kind==='launch'?.8:.55}),
   onBurst:p=>{if(p.distanceTo(P.pos)<280){sparks(p,0,0,12);sfx.weapon('impact',{pan:weaponPan(p),gain:.35});}}});
 function takeEnemyHit(kind){
@@ -4691,7 +4720,7 @@ function takeEnemyHit(kind){
 }
 for (let i = 0; i < BUL; i++) bPos[i * 3 + 1] = -9999;
 let bulI = -1, bulDrawCount = 0, bulletColoursDirty = false, droneSpawnT = 3, assaultRest = 5;
-const bGroundT = new Float32Array(BUL), playerPrevious = new V3();
+const bGroundT=new Float32Array(BUL),bGroundSpan=new Float32Array(BUL),playerPrevious=new V3();
 bulGeo.setDrawRange(0, 0);
 const bGraze = new Uint8Array(BUL);
 // a graze: a round slips past within a couple of metres. A bright tick, a spark, a little flow, and a chime that climbs with a run of them
@@ -4820,7 +4849,7 @@ function assaultVolley(f){
   const hs=Math.hypot(P.vel.x,P.vel.z)||1,fx=hs>1?P.vel.x/hs:fwd.x,fz=hs>1?P.vel.z/hs:fwd.z,rx=-fz,rz=fx;
   const ahead=(f.pos.x-P.pos.x)*fx+(f.pos.z-P.pos.z)*fz,flight=Math.max(2.7,ahead/AS_REL),col=AS_COLS[f.pat%AS_COLS.length];
   const aim=P.pos.clone().addScaledVector(P.vel,flight);aim.y=P.grounded?ground(aim.x,aim.z,P.pos.y+20).h+HOVER+HIT_HEIGHT:P.pos.y+HIT_HEIGHT;
-  const pat=f.pat++%PATTERN_NAMES.length;encounterPattern=f.pat;const gap=WindPatrolScore.gap(f.salvos||0);
+  const pat=f.pat%PATTERN_NAMES.length;const gap=WindPatrolScore.gap(f.salvos||0);
   // Every motor lights up on a visible geometric edge. Aim is frozen at launch, never homing.
   const points=[],add=(x,y,delay=0)=>points.push({x,y,delay});
   if(pat>=9)points.push(...WindPatrolScore.flourish(pat,gap));
@@ -4850,7 +4879,7 @@ function assaultVolley(f){
     const curve=profile===2&&!node?.sentry?{flight,height:36*scale,sway:(i%2?1:-1)*12,rx,rz,age:0}:null;
     v.y+=arc.lift;
     if(a.delay)f.pending.push({p:origin,v,c:col,kind:2,gravity:arc.gravity,curve,source:node,at:t+a.delay});else shoot(origin,v,col,2,arc.gravity,curve);
-  });f.salvos=(f.salvos||0)+1;if(emissions)sfx.weapon('launch',{gain:.6,pan:weaponPan(f.pos)});
+  });if(emissions){f.salvos=(f.salvos||0)+1;f.pat++;encounterPattern=f.pat;sfx.weapon('launch',{gain:.6,pan:weaponPan(f.pos)});}return emissions;
 }
 function clearDrones(reset=true) { if(reset)forms.length=0;else for(let i=forms.length-1;i>=0;i--)if(!forms[i].peace)forms.splice(i,1); for (let i = 0; i < BUL; i++) { bLife[i] = 0; bPos[i * 3 + 1] = -9999; } droneMesh.count = eyeMesh.count = sentryMesh.count = sweeperMesh.count = 0; missileTailGeo.setDrawRange(0,0); bulI = -1; bulDrawCount = 0; bulGeo.setDrawRange(0, 0);slugGeo.setDrawRange(0,0);slugLines.visible=false;barrageBodies.count=barrageExhaust.count=0;barrageLive=0;missiles.clear();sfx.stopWeapons();assaultRest=5;if(reset)Object.assign(encounter,WindEncounters.create()); }
 function shoot(p, v, c,kind=0,gravity=0,curve=null) {
@@ -4860,7 +4889,7 @@ function shoot(p, v, c,kind=0,gravity=0,curve=null) {
   bKind[i]=kind;bWhizz[i]=0;bGravity[i]=gravity;bTailClock[i]=0;
   bCurveAge[i]=curve?.age||0;bCurveT[i]=curve?.flight||0;bCurveH[i]=curve?.height||0;bCurveW[i]=curve?.sway||0;bCurveRX[i]=curve?.rx||0;bCurveRZ[i]=curve?.rz||0;
   for(let k=0;k<TAIL_N;k++){const o=(i*TAIL_N+k)*3;bTail[o]=p.x;bTail[o+1]=p.y;bTail[o+2]=p.z;}
-  bGroundT[i] = (i % 8) * 0.018; bulletColoursDirty = true;
+  bGroundT[i]=(i%8)*.018;bGroundSpan[i]=0; bulletColoursDirty = true;
   bulDrawCount = Math.max(bulDrawCount, i + 1); bulGeo.setDrawRange(0, bulDrawCount);
   bPos[i * 3] = p.x; bPos[i * 3 + 1] = p.y; bPos[i * 3 + 2] = p.z; bVel[i * 3] = v.x; bVel[i * 3 + 1] = v.y; bVel[i * 3 + 2] = v.z; bLife[i] = 5;
   bCol[i * 3] = c[0]; bCol[i * 3 + 1] = c[1]; bCol[i * 3 + 2] = c[2];
@@ -4868,7 +4897,7 @@ function shoot(p, v, c,kind=0,gravity=0,curve=null) {
 function kineticVolley(f){
   const hs=Math.hypot(P.vel.x,P.vel.z)||1,fx=hs>1?P.vel.x/hs:fwd.x,fz=hs>1?P.vel.z/hs:fwd.z,rx=-fz,rz=fx,relative=230;
   const nodes=f.drones?.filter(d=>!d.sweeper&&(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz>55&&defenceVisible(d,true));
-  if(nodes&&!nodes.length)return;
+  if(nodes&&!nodes.length)return 0;
   const muzzle=nodes?.reduce((a,b)=>a.distanceToSquared(P.pos)<b.distanceToSquared(P.pos)?a:b)||f.pos;
   const flight=Math.max(.42,((muzzle.x-P.pos.x)*fx+(muzzle.z-P.pos.z)*fz)/relative),floor=ground(P.pos.x+P.vel.x*flight,P.pos.z+P.vel.z*flight,P.pos.y+20).h+HOVER+HIT_HEIGHT;
   const aim=P.pos.clone().addScaledVector(P.vel,flight);aim.y=P.grounded?floor:P.pos.y+HIT_HEIGHT;
@@ -4878,7 +4907,7 @@ function kineticVolley(f){
     const target=aim.clone().addScaledVector(P.vel,delay).addScaledVector(tmp2.set(rx,0,rz),offset),v=target.sub(origin).multiplyScalar(1/flight);
     if(delay)f.pending.push({p:origin,v,c:[1,.85,.58],kind:1,source:nodes?muzzle:null,at:t+delay});else shoot(origin,v,[1,.85,.58],1);
   }
-  const shotTime=sfx.context?.currentTime||0;for(const delay of [0,.075,.15])sfx.weapon('kinetic',{at:shotTime+delay,pan:weaponPan(f.pos),gain:.85});
+  const shotTime=sfx.context?.currentTime||0;for(const delay of [0,.075,.15])sfx.weapon('kinetic',{at:shotTime+delay,pan:weaponPan(f.pos),gain:.85});return 15;
 }
 function missileVolley(f){
   const hs=Math.hypot(P.vel.x,P.vel.z)||1,rx=-P.vel.z/hs,rz=P.vel.x/hs;
@@ -5001,14 +5030,21 @@ function updateDrones(dt, previous = P.pos) {
       if(t>=pr.at){if(pr.source&&(!defenceVisible(pr.source,true)||!defenceVisible(pr.p))){f.pending.splice(q,1);continue;}const late=t-pr.at;pr.p.addScaledVector(pr.v,late);pr.p.y+=.5*(pr.gravity||0)*late*late;pr.v.y+=(pr.gravity||0)*late;if(pr.curve){pr.curve.age=late;WindPatrolScore.cruise(late,pr.curve.flight,pr.curve.height,pr.curve.sway,curveAfter);pr.p.x+=curveAfter.side*pr.curve.rx;pr.p.y+=curveAfter.y;pr.p.z+=curveAfter.side*pr.curve.rz;}if(canQueue)shoot(pr.p,pr.v,pr.c,pr.kind||0,pr.gravity||0,pr.curve);f.pending.splice(q,1);}}
     const wingBusy=f.drones.some(d=>['windup','dive'].includes(d.sweeper?.phase));
     if(wingBusy)f.fireT=Math.max(f.fireT,.22);
-    if(f.mode==='assault'&&f.phase==='hold'&&canFire&&!wingBusy&&f.drones.some(d=>!d.sweeper)&&f.ahead>55&&(f.weapon==='kinetic'||WindPatrolScore.mayLaunch({ahead:f.ahead,salvos:f.salvos}))){
+    let sourceReady=false;
+    if(f.mode==='assault'){
+      f.sourceCheckT=(f.sourceCheckT||0)-dt;
+      if(f.sourceCheckT<=0){f.sourceCheckT=.1;f.sourceReady=f.drones.some(d=>!d.sweeper&&(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz>(f.weapon==='kinetic'?55:95)&&defenceVisible(d,true));}
+      sourceReady=Boolean(f.sourceReady)&&f.drones.some(d=>!d.sweeper);
+      if(!sourceReady){f.cue=null;f.fireT=Math.max(f.fireT,.18);}
+    }
+    if(f.mode==='assault'&&f.phase==='hold'&&canFire&&!wingBusy&&sourceReady&&f.ahead>55&&(f.weapon==='kinetic'||WindPatrolScore.mayLaunch({ahead:f.ahead,salvos:f.salvos}))){
       if(!f.cue&&f.fireT<=0){
         f.cue={weapon:f.weapon,remaining:f.weapon==='kinetic'?.8:WindPatrolScore.cueTime,clock:f.t};
         if(f.weapon==='missile'||f.lastCueWeapon!==f.weapon){sfx.weapon('acquire',{gain:.28,pan:weaponPan(f.pos)});f.lastCueWeapon=f.weapon;}
       }
       if(f.cue&&(f.cue.remaining-=dt)<=0){
-        if(f.weapon==='kinetic')kineticVolley(f);else assaultVolley(f);
-        f.cue=null;f.flash=.09;f.fireT=(f.weapon==='kinetic'?1.7:WindPatrolScore.salvoGap)*(P.hull<2?1.35:1);
+        const emitted=f.weapon==='kinetic'?kineticVolley(f):assaultVolley(f);
+        f.cue=null;if(emitted)f.flash=.09;f.fireT=emitted?(f.weapon==='kinetic'?1.7:WindPatrolScore.salvoGap)*(P.hull<2?1.35:1):.18;
       }
     }
     if ((d > 1700 && f.t > 20 && f.mode !== 'assault') || ((f.mode === 'assault'||f.scout) && f.phase === 'leave' && d > 650) || f.t > 90 || (!shellsOn && !f.peace)) { forms.splice(i, 1); continue; }
@@ -5061,10 +5097,12 @@ function updateDrones(dt, previous = P.pos) {
 function updateBullets(dt, previous = P.pos) {
   const cx = P.pos.x, cy = P.pos.y + HIT_HEIGHT, cz = P.pos.z, py = previous.y + HIT_HEIGHT;
   const vulnerable = P.invuln <= 0 && !P.dead && !P.inTunnel;
+  projectileCover.set(colliders);
   let slugCount=0,missileCount=0,tailCount=0;
   for (let i = 0; i < bulDrawCount; i++) {
     if (bLife[i] <= 0) continue;
     const o = i * 3, ax = bPos[o] - previous.x, ay = bPos[o + 1] - py, az = bPos[o + 2] - previous.z;
+    coverStart.set(bPos[o],bPos[o+1],bPos[o+2]);bGroundSpan[i]+=dt;
     bLife[i] -= dt;
     bPos[o] += bVel[o] * dt; bPos[o + 1] += bVel[o + 1] * dt + .5*bGravity[i]*dt*dt; bVel[o+1]+=bGravity[i]*dt; bPos[o + 2] += bVel[o + 2] * dt;
     if(bCurveT[i]&&dt>0){
@@ -5073,14 +5111,23 @@ function updateBullets(dt, previous = P.pos) {
       const side=curveAfter.side-curveBefore.side;bPos[o]+=side*bCurveRX[i];bPos[o+1]+=curveAfter.y-curveBefore.y;bPos[o+2]+=side*bCurveRZ[i];
     }
     const dx = bPos[o] - cx - ax, dy = bPos[o + 1] - cy - ay, dz = bPos[o + 2] - cz - az;
-    const length2 = dx * dx + dy * dy + dz * dz, u = length2 > 1e-9 ? clamp(-(ax * dx + ay * dy + az * dz) / length2, 0, 1) : 0;
-    const nx = ax + dx * u, ny = ay + dy * u, nz = az + dz * u, d2 = nx * nx + ny * ny + nz * nz;
+    const length2=dx*dx+dy*dy+dz*dz,closest=length2>1e-9?clamp(-(ax*dx+ay*dy+az*dz)/length2,0,1):0;
+    const near2=(ax+dx*closest)**2+(ay+dy*closest)**2+(az+dz*closest)**2;
+    coverEnd.set(bPos[o],bPos[o+1],bPos[o+2]);let obstruction=projectileCover.fraction(coverStart,coverEnd);
+    // Far rounds retain staggered terrain work; close rounds check cover before hit or graze.
+    if((bGroundT[i]-=dt)<=0||near2<100){
+      const span=bGroundSpan[i],terrainAt=roundTerrainFraction(i,span);
+      if(Number.isFinite(terrainAt))obstruction=Math.min(obstruction,dt>0?clamp((terrainAt*span-(span-dt))/dt,0,1):0);
+      bGroundT[i]=.14;bGroundSpan[i]=0;
+    }
+    const stop=Number.isFinite(obstruction)?clamp(obstruction,0,1):1,u=length2>1e-9?clamp(-(ax*dx+ay*dy+az*dz)/length2,0,stop):0;
+    const nx=ax+dx*u,ny=ay+dy*u,nz=az+dz*u,d2=nx*nx+ny*ny+nz*nz;
     // Sweep both the round and rider, so a fast crossing cannot jump over the smaller hit area.
     if (bLife[i] > 0 && d2 < HIT_RADIUS * HIT_RADIUS && vulnerable && P.invuln <= 0) { bLife[i] = 0; takeEnemyHit(bKind[i]===2?'ミサイル':bKind[i]?'実弾':'幾何学弾幕'); }
     else if (bLife[i] > 0 && d2 >= HIT_RADIUS * HIT_RADIUS && d2 < GRAZE_RADIUS * GRAZE_RADIUS && !bGraze[i] && !P.dead && !P.inTunnel) { bGraze[i] = 1; graze(bPos[o], bPos[o + 1], bPos[o + 2]); }
-    if(bLife[i]>0&&d2<10*10&&!bWhizz[i]&&!P.dead&&!P.inTunnel){bWhizz[i]=1;sfx.weapon('flyby',{pan:clamp(nz/8,-.8,.8),gain:bKind[i]?.7:.35});}
-    // Ground is visual culling, independent of hit testing. Spread expensive terrain queries across frames.
-    if (bLife[i] > 0 && (bGroundT[i] -= dt) <= 0) { bGroundT[i] = 0.14; if (bPos[o + 1] < surfaceAt(bPos[o], bPos[o + 2])) bLife[i] = 0; }
+    if(bLife[i]>0&&d2<10*10&&!bWhizz[i]&&!P.dead&&!P.inTunnel){bWhizz[i]=1;sfx.weapon('flyby',{pan:clamp((-nx*fwd.z+nz*fwd.x)/8,-.8,.8),gain:bKind[i]?.7:.35});}
+    // A round can hit before later cover, but cannot reach through an earlier wall or ridge.
+    if(bLife[i]>0&&Number.isFinite(obstruction)&&obstruction<=1)bLife[i]=0;
     if (bLife[i] <= 0) { bPos[o + 1] = -9999; bGraze[i] = 0; }
     if(bLife[i]>0&&bKind[i]){
       const speed=Math.hypot(bVel[o],bVel[o+1],bVel[o+2])||1,isMissile=bKind[i]===2;
@@ -5653,7 +5700,7 @@ function updateVisuals(dt) {
     const gh = ground(camPos.x, camPos.z).h + 1.2; if (camPos.y < gh) camPos.y = gh;
     camera.position.copy(camPos);
     const rumble = vehKey==='horse'?shake*.25:sf * sf * 0.006 + shake;
-    if (rumble > 0) { camera.position.x += (Math.random() - 0.5) * rumble; camera.position.y += (Math.random() - 0.5) * rumble; }
+    if (dt > 0 && rumble > 0) { camera.position.x += (Math.random() - 0.5) * rumble; camera.position.y += (Math.random() - 0.5) * rumble; }
     camera.position.y += suspY * (vehKey==='horse'?.02:.08); // the ride comes through to the eye, softened
     const anchor={x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},fraction=WindTravelCamera.boomFraction(anchor,camera.position,colliders);
     travelCam.boom=fraction<travelCam.boom?fraction:lerp(travelCam.boom,fraction,1-Math.exp(-2.5*cameraDt));

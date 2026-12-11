@@ -52,7 +52,8 @@ def main():
                 check(Math.abs(z) + 200 < w.halfW(x), 'Railway outside basin at ' + x);
                 grade = Math.max(grade, Math.abs(w.railY(x + 1) - y));
                 if (route.d < 1) {
-                  const g = w.ground(x, z, y + 1);
+                  // Query with the feet on the rendered rail deck, 0.16m above its profile.
+                  const g = w.ground(x, z, y + 1.16);
                   check(!g.water, 'Railway under water at ' + x);
                   check(g.h < y + 1, 'Railway buried at ' + x);
                   check(g.h >= y, 'Missing railway deck at ' + x);
@@ -68,7 +69,7 @@ def main():
                 }
                 let steepest = 0;
                 for (let x = l.a; x <= l.b; x += 16) {
-                  const z = w.loopZ(l, x), y = w.loopY(l, x), g = w.ground(x, z, y + 1);
+                  const z = w.loopZ(l, x), y = w.loopY(l, x), g = w.ground(x, z, y + 1.16);
                   check(!g.water && g.h < y + 1, 'Blocked service road at ' + x + ' floor=' + g.h + ' expected=' + y + ' water=' + g.water);
                   check(g.h >= y - 0.1, 'Missing service road surface at ' + x);
                   steepest = Math.max(steepest, Math.abs(w.loopY(l, x + 1) - y));
@@ -84,7 +85,7 @@ def main():
                 check(Math.abs(w.loopZ(l, x) - z) > 520, 'Detour enters broken span');
               }
               const x = w.BREAKS[0].a - 160, z = w.railZ(x), y = w.railY(x);
-              const upper = w.ground(x, z, y + 1).h, lower = w.ground(x, z, -9999).h;
+              const upper = w.ground(x, z, y + 1.16).h, lower = w.ground(x, z, -9999).h;
               check(upper > lower + 8, 'Viaduct has no clearance underneath');
               check(w.rideRoute(x, z, lower + 1).half === 14 && w.rideRoute(x, z, lower + 1).loop === undefined,
                     'Road below viaduct attracted to railway');

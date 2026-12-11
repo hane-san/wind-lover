@@ -41,7 +41,18 @@
         if(rank<score){best=r;score=rank;}
       }return best;
     }
-    return {ahead,choose,links};
+    function surface(x,z,feet=Infinity,padding=.5){
+      // Physical queries consider every occupied corridor, independently of riding preference.
+      // A rider below an elevated deck must remain below it rather than being lifted onto it.
+      if(!Number.isFinite(x)||!Number.isFinite(z)||(!Number.isFinite(feet)&&feet!==Infinity))return null;
+      let best=null,score=Infinity;
+      for(const r of routes.candidates(x,z)){
+        if(r.d>r.half+padding||feet<r.y-.8)continue;
+        const rank=Number.isFinite(feet)?Math.abs(feet-r.y-.14):-r.y;
+        if(rank<score){best=r;score=rank;}
+      }return best;
+    }
+    return {ahead,choose,surface,links};
   }
   globalThis.WindRouteGuidance=Object.freeze({install});
 })();

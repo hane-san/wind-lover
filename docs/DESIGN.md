@@ -187,3 +187,8 @@ The newer [HORSE-RIDING.md](HORSE-RIDING.md) specifies dedicated rein response, 
 - Highway crossings can distort the terrain locally.
 - Mobile performance has not been verified on hardware.
 
+
+
+## 11 December 2026 — Central Asian riding and combat polish
+
+See [Central Asian riding and combat polish](CENTRAL-ASIA-POLISH.md) for the current road/terrain clearance, live coarse/detail mask, short-dodge corridor retention, physical deck selection and hostile projectile cover rules. This refines the current free-rein and fixed-grip bow baseline without changing its controls, pace, realms or soundtrack.

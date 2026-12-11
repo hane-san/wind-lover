@@ -10,7 +10,7 @@ parser.add_argument('--base',default='https://hane-san.github.io/wind-lover/')
 parser.add_argument('--out',type=Path,default=Path('/tmp/published-atmosphere-qa'))
 args=parser.parse_args();root=Path(__file__).resolve().parents[1];args.out.mkdir(parents=True,exist_ok=True)
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==args.commit
-files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
+files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
 def download(rel):
  data=subprocess.check_output(['curl','-fLsS','--retry','2',args.base+rel+'?verify='+args.commit])
  assert data==(root/rel).read_bytes(),'Published bytes differ: '+rel
@@ -59,6 +59,13 @@ with sync_playwright()as p:
  page.wait_for_function("__wl.scene.children.some(o=>o.userData.sceneryKind==='regional-birds'&&!o.visible)")
  assert page.evaluate('__wl.featured==="desert"&&__wl.P.hull===3&&!__wlMusic.inspect().ownContext')
  distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+2',arg=distance,timeout=60000)
+ central=[]
+ for route in ['desert','mountain','lake','silk','astana','charyn']:
+  page.locator('#btnMenu').click();page.locator('#featuredTrips2 [data-journey-route="'+route+'"]').click(timeout=120000)
+  page.wait_for_function("id=>__wl.realm==='central'&&__wl.featured===id&&__wl.P.grounded&&__wl.P.hull===3&&__wlMusic.state.status==='playing'",arg=route,timeout=60000)
+  distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
+  central.append(route)
+ assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
  assert not errors,errors
- report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
+ report={'commit':args.commit,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
  (args.out/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);browser.close()
