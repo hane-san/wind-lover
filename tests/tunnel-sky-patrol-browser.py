@@ -69,6 +69,17 @@ try:
    samples=page.evaluate('''route=>{
     const w=__wl,q=__liningQA;w.travelFeatured(route);q.paused=true;const samples=[];
     for(const clock of [0,95,190]){q.time=clock;q.updatePalette(0,true);q.updateVisuals(0);q.renderer.render(w.scene,q.camera);samples.push({clock,top:q.skyMat.uniforms.top.value.toArray(),horizon:q.skyMat.uniforms.hor.value.toArray(),cover:q.skyMat.uniforms.cloudCover.value,form:q.skyMat.uniforms.cloudForm.value,stars:q.skyMat.uniforms.stars.value});}
+    if(route==='lake'||route==='mountain'){
+     const trees=w.colliders.filter(c=>c.grove);
+     if(!trees.length)throw Error('Missing grove on '+route);
+     for(const c of trees){
+       if(w.tours.candidates(c.x,c.z).some(r=>r.d<r.half+15))throw Error('Tree in riding corridor');
+     }
+     w.scene.traverse(o=>{
+       if(['highland-grove','wayside'].includes(o.userData.surface)&&
+          !o.geometry.attributes.position.array.every(Number.isFinite))throw Error('Non-finite vegetation');
+     });
+    }
     if(samples.some(s=>s.cover<.1||s.cover>.65||s.stars>0))throw Error('Invalid daytime departure sky');q.time=95;q.updatePalette(0,true);q.updateVisuals(0);q.renderer.render(w.scene,q.camera);return samples;
    }''',route);report['skies'].append({'route':route,'samples':samples});page.screenshot(path=str(args.out/(route+'-sky.png')))
   report['shore']=[]

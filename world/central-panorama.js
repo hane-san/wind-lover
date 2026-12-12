@@ -74,7 +74,18 @@
           vec3 blue=mix(vec3(.05,.56,.58),vec3(.09,.39,.59),grazing);
           blue=mix(blue,vec3(.27,.31,.49),evening);
           blue=mix(blue,vec3(.036,.098,.197),night);
-          vec3 colour=mix(blue,hor,.16*grazing+.13*ripple);
+          // Reconstruct the shoreline in the same basin coordinates as lakeE.
+          float basin=mix(.9,1.12,smoothstep(8000.,18000.,world.x));
+          basin=mix(basin,1.28,smoothstep(18000.,28000.,world.x));
+          vec2 shore=vec2((world.x-15500.)/8000.,(world.z/basin+5000.)/1250.);
+          float edge=dot(shore,shore)+.012*ripple;
+          float shallows=smoothstep(.70,.97,edge);
+          blue=mix(blue,vec3(.09,.73,.71),shallows*.68*(1.-evening));
+          vec3 colour=mix(blue,hor,.11*grazing+.23*ripple);
+          float breakers=smoothstep(.945,.99,edge)*(1.-smoothstep(.99,1.02,edge));
+          colour+=vec3(.43,.45,.39)*breakers*(.52+ripple)*(1.-.87*night);
+          float wind=texture2D(grain,world.xz/1450.+drift*.07).r;
+          colour*=.84+.32*wind;
           vec2 dirLight=normalize(mix(sunDir.xz,vec2(-.84,-.54),night));
           float sun=max(0.0,dot(dir,dirLight));
           float path=pow(sun,48.0);
@@ -91,6 +102,44 @@
     mesh.userData.surface='issyk-kul';mesh.visible=false;
     return mesh;
   }
+  // The same noise follows the ground through chunk swaps. Rock seams follow height
+  // and dip across the slope, while low meadows stay clear of the snow treatment.
+  function terrain(material,grain,enabled){
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.grain=grain;shader.uniforms.fieldLight=enabled;
+      shader.vertexShader='varying vec3 land;varying float grade;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nland=position;grade=1.0-normal.y;');
+      shader.fragmentShader='varying vec3 land;varying float grade;uniform sampler2D grain;uniform float fieldLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        if(fieldLight>.5&&((land.x>5500.&&land.x<26000.&&land.z< -1700.&&land.z> -9600.)||(land.x>31600.&&land.x<49100.))){
+          float pass=smoothstep(31600.,33000.,land.x)*(1.-smoothstep(47300.,49100.,land.x));
+          pass*=1.-smoothstep(1600.,2600.,land.z);
+          float lake=smoothstep(5500.,7900.,land.x)*(1.-smoothstep(23500.,26000.,land.x))
+            *smoothstep(-9600.,-7400.,land.z)*(1.-smoothstep(-3100.,-1700.,land.z));
+          vec2 uv=land.xz+vec2(.33,.7)*land.y;
+          float mist=texture2D(grain,uv/2240.).r;
+          float tuft=texture2D(grain,uv/365.).r;
+          float grit=texture2D(grain,uv/55.).b;
+          vec2 fleck=texture2D(grain,uv/28.).gb;
+          float shadow=smoothstep(.36,.68,mist+.29*(tuft-.5));
+          vec3 base=diffuseColor.rgb;
+          vec3 grass=mix(vec3(.46,.58,.27),vec3(.85,.69,.37),smoothstep(.27,.76,tuft+.2*(grit-.5)));
+          vec3 fields=mix(base,grass,.42);
+          float coast=1.-smoothstep(-17.,-9.,land.y+tuft*3.);
+          fields=mix(fields,vec3(.94,.82,.63)*(.76+.35*grit),coast*lake);
+          float band=land.y*.14+land.z*.034-land.x*.026+tuft*9.;
+          vec3 rock=mix(vec3(.28,.33,.40),vec3(.64,.56,.46),.5+.13*sin(band)+.42*(grit-.5));
+          float ice=smoothstep(350.,570.,land.y+100.*(mist-.5));
+          vec3 snow=mix(vec3(.58,.72,.87),vec3(1.07,1.08,1.05),.38+.55*tuft+.16*grit);
+          vec3 alpine=mix(fields,snow,ice);
+          alpine=mix(alpine,rock,smoothstep(.078,.34,grade+.18*(tuft-.5)+.09*(grit-.5)));
+          vec3 cover=mix(fields,alpine,pass);
+          cover*=mix(vec3(.77,.84,.94),vec3(1.06,1.04,.99),shadow)*(.92+.13*grit);
+          cover*=.87+.14*fleck.x+.12*fleck.y;
+          diffuseColor.rgb=mix(base,cover,max(pass,lake));
+        }`);
+    };
+  }
   function road(material,grain,enabled){
     material.onBeforeCompile=shader=>{
       shader.uniforms.grain=grain;shader.uniforms.wornRoad=enabled;
@@ -105,5 +154,5 @@
         }`);
     };
   }
-  globalThis.WindPanorama=Object.freeze({texture,weave,lake,contains,nearLake,road});
+  globalThis.WindPanorama=Object.freeze({texture,weave,lake,contains,nearLake,terrain,road});
 })();

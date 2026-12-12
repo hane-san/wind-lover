@@ -370,7 +370,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../world/regional-culture.js?v=20261211-journey"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
-<script src="../world/central-panorama.js?v=20261212-wind"></script>
+<script src="../world/central-panorama.js?v=20261212-shore"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
@@ -1350,8 +1350,9 @@ const centralRoadColours={
   mountain:[0x565b5c,0x837e71],lake:[0x515d64,0x958f83],silk:[0x806b55,0xab906b],
   charyn:[0x7c5542,0xb77750],astana:[0x515961,0x747676]
 };
-const weatheredRoad={value:0};
-WindPanorama.road(roadMat,skyMat.uniforms.grain,weatheredRoad);
+const centralSurfaces={value:0};
+WindPanorama.terrain(terrainMat,skyMat.uniforms.grain,centralSurfaces);
+WindPanorama.road(roadMat,skyMat.uniforms.grain,centralSurfaces);
 const SHARED = new Set([terrainMat, waterMat, waterGeo, propMat, softMat, ringMat, ringGeo, planeGeo, roadMat, fenceMat, ...mosaicMats]);
 function addMosaic(B, x, y, z, ry, w, h, kind) {
   const m = new THREE.Mesh(planeGeo, mosaicMats[kind]);
@@ -2396,7 +2397,94 @@ function buildScenicJourney(ch){
     }
   }
   for(let i=firstCollider;i<CUR.colliders.length;i++)CUR.colliders[i].scenic=true;
-  for(const [m,mat]of [[solid,propMat],[leaves,softMat]])if(m.p.length){const mesh=new THREE.Mesh(m.build(),mat);mesh.userData.scenicJourney={count,styles:[...new Set(scenicJourney.at(ch.cx,ch.cz).map(s=>s.style))]};ch.group.add(mesh);}
+  for(const [m,mat]of [[solid,propMat],[leaves,propMat]])if(m.p.length){const mesh=new THREE.Mesh(m.build(),mat);mesh.userData.scenicJourney={count,styles:[...new Set(scenicJourney.at(ch.cx,ch.cz).map(s=>s.style))]};ch.group.add(mesh);}
+}
+// Root small sprays directly in the same terrain triangles the rider sees.
+function buildWayside(ch,mesh){
+  const heights=mesh.geometry.attributes.position.array,n=SEGS,stride=n+1;
+  const m=new Merger(),rng=mulberry(seedOf(ch.cx,ch.cz,542));
+  const root=(x,z)=>{
+    const u=(x-ch.x0)*n/CH,v=(z-ch.z0)*n/CH;
+    const i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,k=3*(j*stride+i)+1;
+    const a=heights[k],b=heights[k+3],c=heights[k+stride*3],d=heights[k+stride*3+3];
+    return s+t<=1?a*(1-s-t)+b*s+c*t:b*(1-t)+c*(1-s)+d*(s+t-1);
+  };
+  for(let i=0;i<150;i++){
+    const x=ch.x0+8+rng()*(CH-16),z=ch.z0+8+rng()*(CH-16);
+    const road=tourAt(x,z);
+    if(!road||road.d<road.half+10||road.d>130||!['lake','mountain'].includes(road.path.id))continue;
+    if(lineReserved(x,z,9)||highway(x,z).d<HW_HALF+10||roadDist(x,z)<11||
+      TOURS.candidates(x,z).some(r=>r.d<r.half+10))continue;
+    const y=root(x,z),pass=road.path.id==='mountain';
+    if(y<WATER+.5||Math.abs(y-road.y)>45||Math.abs(root(x+2,z)-y)>1.1)continue;
+    const ice=pass?WindJourneyClimate.mountain(x,z,y).snow:0;
+    if(ice>.65){
+      const r=.55+rng()*1.45;
+      m.add(G.ico,M(x,y-.12,z,rng()*TAU,r,r*.54,r*.74),0x596475);
+      m.add(G.ico,M(x,y+r*.26,z,rng(),r*.88,r*.3,r*.68),0xdceaf3);
+      continue;
+    }
+    const straw=rng()<.37;
+    for(let k=0;k<9;k++){
+      const px=x+8*rng()-4,pz=z+5*rng()-2.5,py=root(px,pz)-.10;
+      const height=.52+rng()*1.18,lean=.35+rng()*.55;
+      const a=new V3(px-.5,py,pz-.4),b=new V3(px+.5,py,pz+.4),c=new V3(px+lean,py+height,pz);
+      const tint=shade(straw?0xc2a564:0x78853e,.82+.32*rng());
+      m.tri(a,b,c,tint);m.tri(b,a,c,tint);
+    }
+  }
+  if(m.p.length){const verge=new THREE.Mesh(m.build(),propMat);verge.userData.surface='wayside';ch.group.add(verge);}
+}
+// Seed groves by road distance once. Each trunk belongs to the chunk at its foot,
+// including when the road itself lies across a streaming boundary.
+const highlandGroves=new Map();
+function indexHighlandGroves(){
+  for(const path of TOURS.paths){
+    if(path.id!=='lake'&&path.id!=='mountain')continue;
+    const pass=path.id==='mountain',rng=mulberry(pass?517:518);
+    for(let s=45;s<path.length;s+=75+rng()*130){
+      const p=TOURS.at(path,s);
+      if(pass&&TOURS.tunnel(p.x))continue;
+      const side=pass?(rng()>.5?1:-1):(rng()<.85?-1:1);
+      const near=(pass?55:47)+rng()*80,n=3+Math.floor(rng()*6);
+      for(let i=0;i<n;i++){
+        const along=12*i+(rng()-.5)*8,off=side*(near+rng()*(pass?51:13));
+        const x=p.x+p.tx*along-p.tz*off,z=p.z+p.tz*along+p.tx*off;
+        const key=Math.floor(x/CH)+','+Math.floor(z/CH);
+        if(!highlandGroves.has(key))highlandGroves.set(key,[]);
+        highlandGroves.get(key).push({x,z,pass,h:11+rng()*15,tint:rng()});
+      }
+    }
+  }
+}
+function buildHighlandGroves(ch){
+  if(ch.x0<5800||ch.x0>49000||(ch.x0>24800&&ch.x0<31200))return;
+  const groundMesh=ch.group.children.find(o=>o.userData.surface==='terrain');
+  if(groundMesh)buildWayside(ch,groundMesh);
+  if(!highlandGroves.size)indexHighlandGroves();
+  const sites=highlandGroves.get(ch.key);if(!sites)return;
+  const m=new Merger();
+  for(const {x,z,pass,h,tint} of sites){
+    if(!scenicClear(x,z,4))continue;
+    const y=heightAt(x,z);
+    if(Math.abs(heightAt(x+3,z)-y)>2||Math.abs(heightAt(x,z+3)-y)>2)continue;
+    const ice=pass?WindJourneyClimate.mountain(x,z,y).snow:0;
+    m.add(G.box,M(x,y+h*.27-1,z,tint,.68,h*.54+2,.68),0x564638);
+    addCollider(x,z,tint,.34,.34,y-2,y+h*.54);
+    ch.colliders.at(-1).grove=true;
+    if(pass){
+      for(let i=0;i<4;i++){
+        const r=h*(.21-i*.034),top=y+h*(.62+i*.135),depth=h*(.48-i*.055);
+        m.add(G.cone,M(x,top-depth/2,z,tint+i,r,depth,r),shade(0x214841,.70+.18*i+tint*.32));
+        if(ice>.25)m.add(G.cone,M(x,top-depth*.35+.24,z,tint+i,r*.81,depth*.70,r*.81),shade(0xe4f1fa,.77+i*.07));
+      }
+    }else{
+      const leaf=tint>.74?0xb7a454:0x657f39;
+      m.add(G.ico,M(x,y+h*.57,z,tint,h*.146,h*.41,h*.15),shade(leaf,.8));
+      m.add(G.ico,M(x+.31,y+h*.78,z,2*tint,h*.096,h*.29,h*.102),shade(leaf,1.15));
+    }
+  }
+  if(m.p.length){const mesh=new THREE.Mesh(m.build(),propMat);mesh.userData.surface='highland-grove';ch.group.add(mesh);}
 }
 function buildMountainRiver(ch){
   if(biomeMode!=='journey')return;
@@ -2655,7 +2743,7 @@ function buildFeaturedVista() {
     const face=(a,b,c)=>{
       const h=(a.y+b.y+c.y)/3;
       const slope=(b.y-a.y)/(b.x-a.x||1),light=clamp(.48+slope*.23,0,1);
-      const snowline=1000+290*vnoise(a.x/530,a.z/640,962)+Math.abs(slope)*45;
+      const snowline=745+255*vnoise(a.x/530,a.z/640,962)+Math.abs(slope)*45;
       colour.copy(rock).lerp(snow,smooth(snowline-220,snowline+150,h));
       colour.r*=.63+.43*light;colour.g*=.72+.33*light;colour.b*=.87+.16*light;
       peaks.tri(a,b,c,colour);
@@ -2666,7 +2754,7 @@ function buildFeaturedVista() {
       face(a,b,c);face(c,d,b);
     }
   }
-  const mat=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide}),foldedRange=new THREE.Mesh(peaks.build(),mat);softenDistantEdge(mat);foldedRange.userData.foldedRange=true;featuredVista.add(foldedRange);
+  const mat=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide}),foldedRange=new THREE.Mesh(peaks.build(),mat);softenDistantEdge(mat,true);foldedRange.userData.foldedRange=true;featuredVista.add(foldedRange);
   // The Suusamyr rhythm: a pass opening onto pasture camps, then the next ridge.
   for(const [fraction,side,style]of [[.12,260,'jailoo'],[.35,310,'jailoo'],[.48,-400,'balbal'],[.62,300,'caravan'],[.80,-300,'jailoo']]){
     const a=TOURS.at('mountain',TOURS.paths.find(p=>p.id==='mountain').length*fraction);addSite(a.x-a.tz*side,a.z+a.tx*side,style,.9);
@@ -2883,6 +2971,7 @@ function* chunkSteps(ch, rng) {
   buildScenicJourney(ch); yield;
   buildChunkRailway(ch); yield;
   yield* propSteps(ch, rng);
+  if(biomeMode==='journey'){buildHighlandGroves(ch);yield;}
   buildChunkWinds(ch, rng); yield;
   if (rng() < 0.34 && (ch.cx || ch.cz)) {
     let p = null;
@@ -3382,7 +3471,9 @@ function updateChunks(force) {
   if (!force) { streamStats.lastMs = performance.now() - at; streamStats.maxMs = Math.max(streamStats.maxMs, streamStats.lastMs); }
 }
 const FAR = 7600, FAR_SEG = LOWQ ? 76 : 104;
-const farMat=detailFootprint.attach(new THREE.MeshLambertMaterial({vertexColors:true}));
+const farMat=new THREE.MeshLambertMaterial({vertexColors:true});
+WindPanorama.terrain(farMat,skyMat.uniforms.grain,centralSurfaces);
+detailFootprint.attach(farMat);
 const farLineMat=detailFootprint.attach(propMat.clone());
 let farMesh = null, farLine = null, farKey = null;
 const WATER_RGB = toRGB(0x6f9fbf);
@@ -3438,10 +3529,24 @@ function updateFar(force) {
   return true;
 }
 // Bring the silhouettes gently below the horizon before the camera's far clip.
-function softenDistantEdge(material){
+function softenDistantEdge(material,ice=false){
+  material.customProgramCacheKey=()=>ice?'glacial':'outer-range';
   material.onBeforeCompile=shader=>{
     // r128 does not populate cameraPosition for a plain basic/lambert material.
     shader.uniforms.viewOrigin={value:camera.position};
+    if(ice){
+      shader.uniforms.grain=skyMat.uniforms.grain;
+      shader.uniforms.haze=skyMat.uniforms.hor;
+      shader.vertexShader='varying vec3 peak;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npeak=position;');
+      shader.fragmentShader='varying vec3 peak;uniform sampler2D grain;uniform vec3 haze;uniform vec3 viewOrigin;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 path=peak.xz+peak.y*vec2(.31,.55);
+        float vein=texture2D(grain,path/1380.).r+.28*texture2D(grain,path/325.).b;
+        float snow=smoothstep(810.,1140.,peak.y+680.*(vein-.61));
+        diffuseColor.rgb*=mix(vec3(.66,.76,.89),vec3(1.14,1.11,1.06),snow)*(.8+.33*vein);
+        float depth=distance(viewOrigin,peak);
+        diffuseColor.rgb=mix(diffuseColor.rgb,haze,.52*smoothstep(1400.,10600.,depth)+.15*(1.-smoothstep(0.,840.,peak.y)));`);
+    }
     shader.vertexShader='uniform vec3 viewOrigin;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\ntransformed.y-=smoothstep(9250.0,11700.0,length(position.xz-viewOrigin.xz))*3400.0;');
   };
@@ -5866,7 +5971,7 @@ function updatePalette(dt, snap) {
   const coastal=tourAt(P.pos.x,P.pos.z),lakeBlend=1-smooth(1.6,3.2,lakeE(P.pos.x,P.pos.z)),cityBlend=coastal?.path.id==='astana'?1-smooth(120,700,coastal.d):0;
   const journey=realm==='central'&&biomeMode==='journey';
   issykWater.visible=journey&&WindPanorama.nearLake(P.pos.x,P.pos.z,CH);
-  weatheredRoad.value=journey?1:0;
+  centralSurfaces.value=journey?1:0;
   const lakeSky=WindJourneyClimate.sky(lakeJourney.evening);
   skyMat.uniforms.evening.value=lakeSky.sunset*lakeBlend;
   skyMat.uniforms.night.value=lakeSky.night*lakeBlend;
