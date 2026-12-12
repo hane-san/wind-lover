@@ -45,3 +45,22 @@ test('permanent prop reservations use exact local boxes and bounded nearby candi
   assert.equal(reserve.clear(x,z,5),expected);
  }
 });
+
+test('individual foundations follow sloping terrain without closing the lanes',()=>{
+  const floor=(x,z)=>.18*x-.27*z;
+  for(const style of ['city','station']){
+    const parts=C.vista(style,()=>.5,floor);
+    const blocks=parts.filter(p=>p.solid&&p.shape==='box'&&p.h>15);
+    assert.equal(blocks.length,style==='city'?7:5);
+    if(style==='station')for(const p of blocks)assert.ok(Math.abs(p.x+36)-p.w/2>10);
+    for(const p of blocks){
+      const b=C.bounds(p);
+      for(const side of [-1,1])for(const end of [-1,1]){
+        const h=floor(b.x+side*b.hw,b.z+end*b.hd);
+        assert.ok(b.bottom<h&&b.top>h+15);
+      }
+      for(const side of [-1,1])assert.ok(parts.some(q=>q.shape==='panel'&&!q.solid&&
+        Math.abs(q.x-b.x)<b.hw&&(q.z-b.z)*side>b.hd&&q.y<b.top));
+    }
+  }
+});

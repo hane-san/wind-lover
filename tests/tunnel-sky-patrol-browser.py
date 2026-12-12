@@ -69,6 +69,17 @@ try:
    samples=page.evaluate('''route=>{
     const w=__wl,q=__liningQA;w.travelFeatured(route);q.paused=true;const samples=[];
     for(const clock of [0,95,190]){q.time=clock;q.updatePalette(0,true);q.updateVisuals(0);q.renderer.render(w.scene,q.camera);samples.push({clock,top:q.skyMat.uniforms.top.value.toArray(),horizon:q.skyMat.uniforms.hor.value.toArray(),cover:q.skyMat.uniforms.cloudCover.value,form:q.skyMat.uniforms.cloudForm.value,stars:q.skyMat.uniforms.stars.value});}
+    if(['lake','mountain','silk'].includes(route)){
+     const houses=w.colliders.filter(c=>c.hamlet===route);
+     if(!houses.length)throw Error('Missing roadside houses on '+route);
+     for(const c of houses){
+       if(w.tours.candidates(c.x,c.z).some(r=>r.d<r.half+Math.hypot(c.hw,c.hd)+10))throw Error('House in riding corridor');
+       for(const i of [-c.hw,c.hw])for(const j of [-c.hd,c.hd]){
+         const h=w.heightAt(c.x+i*c.c+j*c.s,c.z-i*c.s+j*c.c);
+         if(!(c.bottom<h&&h<c.top-3))throw Error('Unseated house on '+route);
+       }
+     }
+    }
     if(route==='lake'||route==='mountain'){
      const trees=w.colliders.filter(c=>c.grove);
      if(!trees.length)throw Error('Missing grove on '+route);

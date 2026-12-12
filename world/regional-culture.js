@@ -5,17 +5,67 @@
     const round=p.shape!=='box',hw=round?p.w:p.w/2,hd=round?p.d:p.d/2;
     return {x:p.x,z:p.z,yaw:p.ry||0,hw,hd,bottom:p.shape==='half'?p.y:p.y-p.h/2,top:p.shape==='half'?p.y+p.h:p.y+p.h/2};
   }
-  function vista(style,noise=()=>.5){
+  function vista(style,noise=()=>.5,floor=()=>0){
     const p=[],add=(...a)=>p.push(part(...a)),wall=0xb5a28b;
+    // Each block sits on its own plinth. Carry the wall down the slope within
+    // the same solid so the passages between neighbouring buildings stay open.
+    const base=(x,z,w,d)=>{
+      let lo=Infinity,hi=-Infinity;
+      for(const a of [-.5,0,.5])for(const b of [-.5,0,.5]){
+        const y=floor(x+a*w,z+b*d);lo=Math.min(y,lo);hi=Math.max(y,hi);
+      }
+      return {foot:lo-1.6,y:hi};
+    };
+    // Thin façade details are two triangles, batched with the building.
+    const panel=(x,y,z,w,h,colour,ry=0)=>add('panel',x,y,z,w,h,1,colour,false,ry);
     if(style==='city'){
-      for(let i=0;i<7;i++){const h=35+noise(i)*80,z=Math.sin(i)*20,x=(i-3)*23;
-        add('box',x,h/2,z,15,h,22,0x9a9c91);
-        for(let f=6;f<h;f+=7)add('box',x,f,z-11,15.1,1.4,.15,0x4e605f,false);
+      for(let i=0;i<7;i++){
+        const h=35+noise(i)*80,z=Math.sin(i)*20,x=(i-3)*23;
+        const {foot,y}=base(x,z,15,22),top=y+h;
+        const plaster=[0xcec6ac,0xb2b5ad,0xc6ad95,0xb6b9b3][i%4],paint=[0x5a817f,0x9a6550,0x678199][i%3];
+        add('box',x,(top+foot)/2,z,15,top-foot,22,plaster);
+        add('box',x,(foot+y+2)/2,z,15.15,y+2-foot,22.15,0x716c63,false);
+        add('box',x,top-.55,z,15.7,1.1,22.7,0x746e61,false);
+        add('box',x+2,top+1.35,z-3,6,2.7,7,0x958c7f);
+        for(const side of [-1,1]){
+          const face=z+11.05*side,turn=side===1?0:Math.PI;
+          panel(x-5,y+h*.5,face,2.6,h-4,paint,turn);
+          panel(x,y+2,z+11.1*side,3.2,4,0x393e3d,turn);
+          panel(x+7.55*side,y+h*.5,z,4,h-4,paint,side*Math.PI/2);
+          for(let f=6;f<h-2;f+=5){
+            const t=noise(i*211+f);
+            for(const a of [-5,-1.5,3.6]){
+              panel(x+a,y+f,z+11.16*side,a===3.6?5:1.9,2.8,
+                a===-5||t<.23?0x34404a:t<.7?0x50626b:0x73858b,turn);
+            }
+            panel(x+3.6,y+f-1.2,z+11.25*side,5.3,1.15,t<.4?paint:0x908679,turn);
+            for(const a of [-6,0,6])panel(x+7.63*side,y+f,z+a,3,2.5,0x45535a,side*Math.PI/2);
+          }
+        }
       }
     }else if(style==='station'){
-      for(let i=0;i<5;i++){const x=(i-2)*24;add('box',x,11,0,21,22,18,wall);add('box',x,23,0,23,1.4,21,0x7d8076);
-        for(let k=-1;k<=1;k++)add('box',x+k*6,13,-9.1,3,7,.1,0x3e4744,false);}
-      add('cyl',74,34,0,4,68,4,0x948976);add('cyl',74,72,0,9,9,9,0x75837e);
+      // Leave a broad entrance centred on -36. On a cross slope the rider
+      // can drift several metres between the approach and the platform.
+      for(const x of [-58,-14,10,34,58]){
+        const {foot,y}=base(x,0,21,18);
+        add('box',x,(y+22+foot)/2,0,21,y+22-foot,18,wall);
+        add('box',x,y+22.7,0,23,1.4,21,0x597878);
+        add('box',x,y+20,0,21.3,1.4,18.3,0x847460,false);
+        for(const side of [-1,1]){
+          const turn=side===1?0:Math.PI;
+          for(const k of [-1,0,1]){
+            panel(x+k*6,y+12,side*9.06,4,10,0x665a49,turn);
+            panel(x+k*6,y+12,side*9.14,3,8,0x354750,turn);
+            panel(x+k*6,y+13,side*9.23,3,.45,0x998367,turn);
+            panel(x+side*10.6,y+12,k*5,2.5,8,0x455357,side*Math.PI/2);
+          }
+          panel(x,y+3,side*9.1,4,6,0x473e32,turn);
+        }
+      }
+      const {foot,y}=base(74,0,8,8);
+      add('cyl',74,(y+68+foot)/2,0,4,y+68-foot,4,0x948976);
+      add('cyl',74,y+72,0,9,9,9,0x75837e);
+      add('cone',74,y+78,0,9.4,3,9.4,0x675648,false);
     }else if(style==='dome'){
       add('box',0,24,0,64,48,38,wall);add('box',0,50,-20,72,8,10,0x7eaaa9);
       for(const side of [-1,1]){add('box',side*28,48,-22,12,96,10,0xb6ac96);add('cyl',side*44,65,-10,4,130,4,wall);add('half',side*44,133,-10,5,10,5,0x668f94);}

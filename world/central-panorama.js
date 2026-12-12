@@ -111,32 +111,46 @@
         '#include <begin_vertex>\nland=position;grade=1.0-normal.y;');
       shader.fragmentShader='varying vec3 land;varying float grade;uniform sampler2D grain;uniform float fieldLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
-        if(fieldLight>.5&&((land.x>5500.&&land.x<26000.&&land.z< -1700.&&land.z> -9600.)||(land.x>31600.&&land.x<49100.))){
-          float pass=smoothstep(31600.,33000.,land.x)*(1.-smoothstep(47300.,49100.,land.x));
-          pass*=1.-smoothstep(1600.,2600.,land.z);
-          float lake=smoothstep(5500.,7900.,land.x)*(1.-smoothstep(23500.,26000.,land.x))
-            *smoothstep(-9600.,-7400.,land.z)*(1.-smoothstep(-3100.,-1700.,land.z));
-          vec2 uv=land.xz+vec2(.33,.7)*land.y;
-          float mist=texture2D(grain,uv/2240.).r;
-          float tuft=texture2D(grain,uv/365.).r;
-          float grit=texture2D(grain,uv/55.).b;
-          vec2 fleck=texture2D(grain,uv/28.).gb;
-          float shadow=smoothstep(.36,.68,mist+.29*(tuft-.5));
-          vec3 base=diffuseColor.rgb;
-          vec3 grass=mix(vec3(.46,.58,.27),vec3(.85,.69,.37),smoothstep(.27,.76,tuft+.2*(grit-.5)));
-          vec3 fields=mix(base,grass,.42);
-          float coast=1.-smoothstep(-17.,-9.,land.y+tuft*3.);
-          fields=mix(fields,vec3(.94,.82,.63)*(.76+.35*grit),coast*lake);
-          float band=land.y*.14+land.z*.034-land.x*.026+tuft*9.;
-          vec3 rock=mix(vec3(.28,.33,.40),vec3(.64,.56,.46),.5+.13*sin(band)+.42*(grit-.5));
-          float ice=smoothstep(350.,570.,land.y+100.*(mist-.5));
-          vec3 snow=mix(vec3(.58,.72,.87),vec3(1.07,1.08,1.05),.38+.55*tuft+.16*grit);
-          vec3 alpine=mix(fields,snow,ice);
-          alpine=mix(alpine,rock,smoothstep(.078,.34,grade+.18*(tuft-.5)+.09*(grit-.5)));
-          vec3 cover=mix(fields,alpine,pass);
-          cover*=mix(vec3(.77,.84,.94),vec3(1.06,1.04,.99),shadow)*(.92+.13*grit);
-          cover*=.87+.14*fleck.x+.12*fleck.y;
-          diffuseColor.rgb=mix(base,cover,max(pass,lake));
+        if(fieldLight>.5){
+          // Large pools of light continue across valley, steppe and desert.
+          // A sheared second projection keeps steep rock faces from smearing.
+          vec2 aspect=vec2(land.x+.53*land.z,land.z-.49*land.x)+land.y*vec2(.36,-1.07);
+          vec3 fold=texture2D(grain,aspect/650.).rgb;
+          float light=texture2D(grain,land.xz/4730.+.042*fold.rb).r;
+          diffuseColor.rgb*=mix(vec3(.75,.81,.92),vec3(1.09,1.06,1.),smoothstep(.16,.8,light+.22*(fold.r-.5)));
+          diffuseColor.rgb*=.91+.18*fold.b;
+          if((land.x>5500.&&land.x<26000.&&land.z< -1700.&&land.z> -9600.)||(land.x>31600.&&land.x<49100.)){
+            float pass=smoothstep(31600.,33000.,land.x)*(1.-smoothstep(47300.,49100.,land.x));
+            pass*=1.-smoothstep(1600.,2600.,land.z);
+            float lake=smoothstep(5500.,7900.,land.x)*(1.-smoothstep(23500.,26000.,land.x))
+              *smoothstep(-9600.,-7400.,land.z)*(1.-smoothstep(-3100.,-1700.,land.z));
+            vec2 uv=land.xz+vec2(.33,.7)*land.y;
+            float mist=texture2D(grain,uv/2240.).r;
+            float tuft=texture2D(grain,uv/365.).r;
+            float grit=texture2D(grain,uv/55.).b;
+            vec2 fleck=texture2D(grain,uv/28.).gb;
+            float shadow=smoothstep(.36,.68,mist+.29*(tuft-.5));
+            vec3 base=diffuseColor.rgb;
+            vec3 grass=mix(vec3(.46,.58,.27),vec3(.85,.69,.37),smoothstep(.27,.76,tuft+.2*(grit-.5)));
+            float swale=smoothstep(.38,.73,.54*fold.r+.31*mist+.15*grit);
+            vec3 fields=mix(base,grass,.46);
+            fields=mix(fields,vec3(.24,.43,.23),swale*.48);
+            fields*=mix(vec3(.78,.87,.87),vec3(1.12,1.06,.98),smoothstep(.16,.75,light));
+            float coast=1.-smoothstep(-17.,-9.,land.y+tuft*3.);
+            fields=mix(fields,vec3(.94,.82,.63)*(.76+.35*grit),coast*lake);
+            float band=land.y*.14+land.z*.034-land.x*.026+tuft*7.+fold.r*5.;
+            vec3 rock=mix(vec3(.28,.33,.40),vec3(.64,.56,.46),.35+.15*sin(band)+.33*(grit-.5)+.37*fold.b);
+            float ice=smoothstep(350.,570.,land.y+100.*(mist-.5));
+            vec3 snow=mix(vec3(.58,.72,.87),vec3(1.07,1.08,1.05),.38+.55*tuft+.16*grit);
+            vec3 alpine=mix(fields,snow,ice);
+            float cliff=smoothstep(.078,.34,grade+.16*(tuft-.5)+.15*(fold.b-.5));
+            alpine=mix(alpine,rock*(.76+.44*fold.r),cliff);
+            fields=mix(fields,rock,cliff*.78);
+            vec3 cover=mix(fields,alpine,pass);
+            cover*=mix(vec3(.77,.84,.94),vec3(1.06,1.04,.99),shadow)*(.92+.13*grit);
+            cover*=.87+.14*fleck.x+.12*fleck.y;
+            diffuseColor.rgb=mix(base,cover,max(pass,lake));
+          }
         }`);
     };
   }
