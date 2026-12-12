@@ -3,6 +3,7 @@ set -euo pipefail
 mkdir -p /tmp/wind-journey-ci
 python tests/music-browser.py --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/music | tee /tmp/wind-journey-ci/music.log
 node --test --test-isolation=none tests/*.test.mjs | tee /tmp/wind-journey-ci/units.log
+python tests/central-journey-browser.py --suite wind --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/wind | tee /tmp/wind-journey-ci/wind.log
 python tests/central-journey-browser.py --suite exploration --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/exploration | tee /tmp/wind-journey-ci/exploration.log
 python tests/central-journey-browser.py --suite culture --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/culture | tee /tmp/wind-journey-ci/culture.log
 python tests/central-journey-browser.py --suite combat --seconds 60 --browser "$WIND_BROWSER" --three /tmp/three.min.js --out /tmp/wind-journey-ci/after | tee /tmp/wind-journey-ci/after.log

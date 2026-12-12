@@ -1,6 +1,6 @@
 /* Short cached weapon transients: sharp attacks, smooth edges and bounded audio-clock voices. */
 (() => {
-  const lengths={geometry:.18,kinetic:.13,launch:.55,flyby:.16,impact:.32,acquire:.24,bowdraw:.26,bow:.26,bowhit:.95};
+  const lengths={geometry:.18,kinetic:.13,launch:.55,flyby:.16,impact:.32,acquire:.24,bowdraw:.26,bow:.26,bowhit:.95,windreturn:.66};
   const fracturePulse=u=>u>0?Math.min(1,u/.002)*Math.exp(-u*95):0;
   function create(context,destination){
     const cache=new Map(),voices=new Set();let serial=0,lastFly=-10;
@@ -27,6 +27,13 @@
           const secondary=t>.13?Math.min(1,(t-.13)/.012)*Math.exp(-(t-.13)*13):0;
           v=hi*.46*Math.exp(-t*105)+(air-body)*1.85*Math.exp(-t*29)+body*3.6*Math.exp(-t*6.5)
             +Math.sin(phase)*.98*Math.min(1,t/.007)*Math.exp(-t*8)+(air-lo)*fracture*.8+(lo-body)*secondary*1.25;
+        }
+        else if(kind==='windreturn'){
+          // A quiet rising fifth behind the fracture, using the same cancellable voice pool.
+          const u=Math.max(0,t-.045),pitch=2*Math.PI*660*(1+(variant-1)*.003);
+          v=Math.sin(pitch*u)*.40*Math.min(1,u/.012)*Math.exp(-u*8);
+          const answer=Math.max(0,u-.078);
+          v+=Math.sin(pitch*1.5*answer)*.29*Math.min(1,answer/.016)*Math.exp(-answer*8);
         }
         else if(kind==='kinetic')v=hi*.54*Math.exp(-t*75)+lo*.80*Math.exp(-t*32)+Math.sin(t*650)*.20*Math.exp(-t*48);
         else if(kind==='geometry')v=hi*.40*Math.exp(-t*49)+Math.sin(t*1740)*.19*Math.exp(-t*36)+lo*.65*Math.exp(-t*28);

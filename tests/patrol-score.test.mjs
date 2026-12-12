@@ -68,3 +68,15 @@ test('six Central patrol signatures vary their shapes and motion without frantic
  const a=score.plan(0,true,.46,'mountain',true),b=score.plan(0,true,.46,'lake',true);assert.notEqual(a.profile,b.profile);
  const baseline=score.plan(0);assert.equal(baseline.profile,'patrol');assert.equal(score.slot(baseline,0,0,690).x,-42);
 });
+test('each regional patrol opens differently and traverses all twelve figures over four encounters',()=>{
+ const first=new Set();
+ for(const route of ['desert','lake','charyn','mountain','silk','astana']){
+  const bars=Array.from({length:4},(_,i)=>score.phrase(route,i));
+  for(const bar of bars)assert.equal(bar.length,score.limit);
+  first.add(bars[0][0]);
+  assert.deepEqual(bars.flat().sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i));
+  assert.deepEqual(score.phrase(route,4),bars[0]);
+  assert.notEqual(score.phrase(route,0),bars[0]);
+ }
+ assert.equal(first.size,6);
+});

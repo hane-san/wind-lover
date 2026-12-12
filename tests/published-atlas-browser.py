@@ -65,7 +65,10 @@ with sync_playwright()as p:
   page.locator('#btnMenu').click();page.locator('#featuredTrips2 [data-journey-route="'+route+'"]').click(timeout=120000)
   page.wait_for_function("id=>__wl.realm==='central'&&__wl.featured===id&&__wl.P.grounded&&__wl.P.hull===3&&__wlMusic.state.status==='playing'",arg=route,timeout=60000)
   distance=page.evaluate('__wl.P.dist');page.wait_for_function('d=>__wl.P.dist>d+1',arg=distance,timeout=60000)
+  if route=='lake':
+   assert page.evaluate("typeof WindPanorama?.weave==='function'&&__wl.scene.children.filter(o=>o.visible&&o.userData.surface==='issyk-kul').length===1")
   central.append(route)
+ assert page.evaluate("Number.isFinite(__wl.archery.wind)&&new Set(['desert','mountain','lake','silk','astana','charyn'].map(r=>WindPatrolScore.phrase(r)[0])).size===6")
  assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
  culture_sites=page.evaluate("__wl.culturalStops.map(s=>({id:s.id,kind:s.kind,x:s.x,y:s.y,z:s.z,yaw:s.yaw}))")
  assert len(culture_sites)>=6 and len({s['kind'] for s in culture_sites})==5

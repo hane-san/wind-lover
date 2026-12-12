@@ -58,6 +58,10 @@ The fiction is a world after civilisation, with autonomous machinery still guard
 - Release validates the last displayed target identity. If it has gone, shoot along the last visible aim; do not silently choose a different enemy at pointer-up. Pointer cancellation, menu, blur, death and travel clear gesture/reservation state.
 - One arrow destroys a standard target. Release air/string snap, a legible short trail and a strong body/fracture impact make each shot satisfying. Pooled destruction can be emphatic while the gallop and camera remain comfortable.
 
+A mounted Central rider can earn **風返し** by grazing during combat at 14m/s or more. Two gold feathers shorten over 2.4 seconds. A further graze refreshes the window. The next actual release spends it, including a free shot. A cancelled draw leaves the window running. A hit, injury immunity, cover in a tunnel, leaving combat, opening the menu or travelling clears the opportunity.
+
+The returning arrow travels at 1,080 game units/s against the ordinary 760, under the same lock, range, recovery and hit rules. Its impact briefly checks the surviving formation's launch clock for 0.65s. Committed rounds, the interceptor and the horse keep moving. Gilt ink, a short diamond at contact and a rising fifth identify the return.
+
 ## Encounters and enemy roles
 
 The normal loop is scenic travel with an easy unarmed scout pair, a 2.6s warning, an engagement, a 4.5s release and regional scenic rest. An engagement lasts up to 32s, less at low health or after victory. An unreadable approach delays a warning; sharp turns suppress new fire. Roofs, attack-off, death and travel cancel threats appropriately.
@@ -67,6 +71,8 @@ Central Asian rests currently divide the regional value by 1.22 with a 9s minimu
 One armed patrol has six or seven bodies, including a single crossing/diving interceptor and, where the site is safe, a ground sentry. Six Central Asian silhouettes have distinct slow manoeuvres: echelon, opening crescent, depth-pulsing chevron, travelling stair, opposing split wings and rolling high arc. Regions start at different profiles; the warning freezes the manoeuvre clock. Unsafe ground sites use an aerial alternative.
 
 Patrols approach from ahead along the road, initially around 690m away. Twelve geometric physical-missile figures, lofted/cruising trajectories, ground launchers and the committed interceptor create variation within the same readable rules.
+
+The opening figure on horseback follows the road beneath the rider. The railway starts with a lattice, the pass with ridges, Issyk-Kul with twin waves, the caravan road with a woven zigzag, Charyn with steps and Astana with a hexagon. Roaming branches inherit their parent road. Four successive patrols on a route schedule all twelve figures. Destroying a formation early can prevent later figures from launching.
 
 | Situation | Current rule |
 | --- | --- |
@@ -85,7 +91,7 @@ Invisible sources cannot spend salvos or produce empty warnings. Removing the la
 
 - Central cut-and-fill reserves every eligible road footprint and its terrain-grid shoulder, considering overlapping roads. Coarse ground and distant railway use a live mask of published detail chunks, including unloads.
 - Tunnel walls/ceilings follow shared road endpoints and slopes. Continuous joins omit internal caps; width transitions cap only exposed overhangs. Solid cover bounds enclose every span corner. Metric concrete detail needs no image UVs and fades fine patterns with screen footprint; test both WebGL 1 and 2.
-- Five Central regional palette families and analytic wisps/billows blend in the existing sky pass. Fog follows the horizon colour. The lake's travel-led sunset/night has priority; night clouds darken and soften stars behind them. Preserve the sampler's distinct regional treatment.
+- Five Central palette families colour layered clouds in the existing sky pass. Roads, clouds and ripples share one periodic mipmapped texture. Issyk-Kul spans near and far terrain in one surface with a moving path of sunlight or moonlight. The pass and the city use the physical terrain field for spurs and the boulevard plain. Fog follows the horizon colour. The lake's travel-led sunset/night has priority; night clouds darken and soften stars behind them. Preserve the sampler's distinct regional treatment.
 - Music has 38 original tracks, including quiet and brave arrangements. Default-on playback starts with the departure gesture; explicit off/manual selection and volume persist.
 - A playing track continues while the next is prepared. Central rotation respects phrases and quiet intervals, currently using 2.4s fades. Sampler boundaries use their stable-region/dwell policy and roughly 3s fades. One audio context, two music voices/buffers and bounded SFX scheduling prevent gratuitous restarts or build-up.
 - Keep attack, wind, hooves and music distinct in the mix. Visible particle counts, shader detail, draw calls and streaming work must fit the actual scene; software-renderer timings do not establish phone performance.

@@ -27,7 +27,7 @@ The tests use Python Playwright and Chromium. Recorded-output checks also need N
 | Bow/input/target identity | `world/horse-archery.js`; core pointer routing, `bowTargets`, `updateArchery`, bow drawing and arrows. |
 | Encounter cadence, formations, attacks | `world/encounter-director.js`, `patrol-score.js`, `sweeper.js`, `projectile-cover.js`, `missiles.js`; core spawn/update/volley code. |
 | Camera | `world/travel-camera.js`; core presets, `applyLens`, `updateVisuals` and obstruction protection. |
-| Tunnels, seasons and sky | `world/tunnel-lining.js`, `central-sky.js`, `journey-climate.js`; core builders, sky shader and `updatePalette`. |
+| Tunnels, seasons and sky | `world/tunnel-lining.js`, `central-sky.js`, `central-panorama.js`, `journey-climate.js`; core builders, sky shader and `updatePalette`. |
 | Optional atlas | `world/monsoon-world.js`, `monsoon-atlas.js`, `regional-atmosphere.js`; core portal, skin and shared input integration. |
 | Music and effects | `music/game-music.mjs`, `journey-music.mjs`, related playlist/score modules, `assets/music/quiet/`, `world/weapon-audio.js` and core `sfx`. |
 
@@ -68,6 +68,8 @@ node --test --test-isolation=none tests/*.test.mjs
 Examples of focused browser runs:
 
 ```sh
+python tests/central-journey-browser.py --suite wind --three /absolute/path/three.min.js
+python tests/weapon-audio-browser.py
 python tests/bow-response-browser.py --browser /usr/bin/chromium --three /absolute/path/three.min.js
 python tests/tunnel-sky-patrol-browser.py --three /absolute/path/three.min.js
 python tests/tunnel-sky-patrol-browser.py --webgl1 --three /absolute/path/three.min.js

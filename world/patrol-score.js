@@ -34,6 +34,20 @@
   }
   // Three separated readings overlap the bow, with clear recovery between permissions.
   const salvoGap=1.3,cueTime=.62,limit=3;
+  // Each road has an opening motif. Over four encounters the rider sees all twelve
+  // figures, with a different silhouette and a different gap on each beat.
+  const motifs={
+    desert:[0,1,5], mountain:[9,5,3], lake:[10,2,4],
+    silk:[8,6,1], charyn:[11,3,9], astana:[7,4,6]
+  };
+  const sequence=[0,1,5,10,2,4,9,11,3,8,6,7];
+  function phrase(route,cycle=0){
+    const opening=motifs[route]||motifs.desert;
+    // Retain the authored order of the opening, then deal the remaining figures.
+    const bar=cycle%4;
+    if(!bar)return opening.slice();
+    return sequence.filter(id=>!opening.includes(id)).slice((bar-1)*limit,bar*limit);
+  }
   function loft(flight,ground=false,index=0,scale=1){
     const height=(ground?120:70+(index%3)*16)*scale;
     return {lift:4*height/flight,gravity:-8*height/(flight*flight)};
@@ -54,5 +68,5 @@
     if(pattern===11)for(let row=0;row<3;row++)for(let k=-6;k<=6;k++)add(k*6.6,Math.abs(k%3)*2,row*.30+(k+6)*.008);
     return points;
   }
-  globalThis.WindPatrolScore=Object.freeze({plan,slot,loft,cruise,flourish,mayLaunch,gap,tailFade,salvoGap,cueTime,limit});
+  globalThis.WindPatrolScore=Object.freeze({plan,slot,loft,cruise,flourish,phrase,mayLaunch,gap,tailFade,salvoGap,cueTime,limit});
 })();

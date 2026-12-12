@@ -71,8 +71,30 @@ try:
     for(const clock of [0,95,190]){q.time=clock;q.updatePalette(0,true);q.updateVisuals(0);q.renderer.render(w.scene,q.camera);samples.push({clock,top:q.skyMat.uniforms.top.value.toArray(),horizon:q.skyMat.uniforms.hor.value.toArray(),cover:q.skyMat.uniforms.cloudCover.value,form:q.skyMat.uniforms.cloudForm.value,stars:q.skyMat.uniforms.stars.value});}
     if(samples.some(s=>s.cover<.1||s.cover>.65||s.stars>0))throw Error('Invalid daytime departure sky');q.time=95;q.updatePalette(0,true);q.updateVisuals(0);q.renderer.render(w.scene,q.camera);return samples;
    }''',route);report['skies'].append({'route':route,'samples':samples});page.screenshot(path=str(args.out/(route+'-sky.png')))
-  report['lakeNight']=page.evaluate('''()=>{const w=__wl,q=__liningQA;w.travelFeatured('lake');w.lakeJourney.evening=1;q.updatePalette(0,true);q.updateVisuals(0);q.renderer.render(w.scene,q.camera);const stars=q.skyMat.uniforms.stars.value,cloud=q.skyMat.uniforms.cloudColour.value.toArray();if(stars<.99||Math.max(...cloud)>.25)throw Error('Night clouds override the lake stars');return {stars,cloud};}''')
-  page.screenshot(path=str(args.out/'lake-stars.png'))
+  report['shore']=[]
+  for phase,name in [(0,'morning'),(.47,'sunset'),(1,'stars')]:
+   row=page.evaluate('''phase=>{
+    const w=__wl,q=__liningQA;
+    if(!phase){
+     w.travelFeatured('lake');const path=w.tours.paths.find(p=>p.id==='lake'),a=w.tours.at(path,path.length*.09);
+     w.P.pos.set(a.x,a.y+1.14,a.z);w.rebuildAll();w.placeAt(a.x,a.z,Math.atan2(a.tx,a.tz),31);
+     for(let i=0;i<90;i++)q.updateVisuals(1/60);
+    }
+    w.lakeJourney.evening=phase;q.updatePalette(0,true);q.updateVisuals(0);
+    const water=w.scene.children.filter(o=>o.visible&&o.userData.surface==='issyk-kul');
+    if(water.length!==1)throw Error('Expected a single continuous lake surface');
+    for(const key of ['clock','hor','sunDir','evening','night','grain']){
+     if(water[0].material.uniforms[key]!==q.skyMat.uniforms[key])throw Error('Sky and lake lost synchronisation '+key);
+    }
+    const u=q.skyMat.uniforms,stars=u.stars.value,cloud=u.cloudColour.value.toArray();
+    if(phase===1&&(stars<.99||Math.max(...cloud)>.25))throw Error('Night clouds override the lake stars');
+    if(phase===.47&&(u.evening.value<.9||u.night.value>.01))throw Error('Sunset missing at the westward shore');
+    q.renderer.render(w.scene,q.camera);
+    if(q.renderer.info.programs.some(p=>p.diagnostics?.runnable===false))throw Error('Broken sky or lake shader');
+    return {phase,stars,cloud,evening:u.evening.value,night:u.night.value};
+   }''',phase)
+   report['shore'].append(row);page.screenshot(path=str(args.out/('lake-'+name+'.png')))
+  report['lakeNight']=report['shore'][-1]
   report['profiles']=[]
   for width,height in [(390,844),(844,390),(320,568)]:
    page.set_viewport_size({'width':width,'height':height})

@@ -62,10 +62,10 @@
         const key=x+','+z;if(!grid.has(key))grid.set(key,[]);const entries=grid.get(key);if(!entries.includes(seg))entries.push(seg);
       }
   }
-  function nearest(x,z,preferred=null,radius=170,roamingOnly=false,landscapeOnly=false) {
+  function nearest(x,z,preferred=null,radius=170,roamingOnly=false,landscapeOnly=false,pathId=null) {
     const candidates=grid.get(Math.floor(x/CELL)+','+Math.floor(z/CELL));if(!candidates)return null;
     let best=null,d2=Infinity,u0=0,score=Infinity;
-    for(const seg of candidates){if(roamingOnly&&!seg.path.roaming||landscapeOnly&&!seg.path.landscape)continue;const u=clamp(((x-seg.a.x)*seg.dx+(z-seg.a.z)*seg.dz)/(seg.length*seg.length),0,1),dx=x-seg.a.x-seg.dx*u,dz=z-seg.a.z-seg.dz*u,q=dx*dx+dz*dz;
+    for(const seg of candidates){if(roamingOnly&&!seg.path.roaming||landscapeOnly&&!seg.path.landscape||pathId&&seg.path.id!==pathId)continue;const u=clamp(((x-seg.a.x)*seg.dx+(z-seg.a.z)*seg.dz)/(seg.length*seg.length),0,1),dx=x-seg.a.x-seg.dx*u,dz=z-seg.a.z-seg.dz*u,q=dx*dx+dz*dz;
       const rank=preferred?Math.sqrt(q)-(seg.path.id===preferred?1.5:0):q;if(rank<score){score=rank;d2=q;best=seg;u0=u;}}
     if(!best||d2>radius*radius)return null;
     const cx=lerp(best.a.x,best.b.x,u0),cz=lerp(best.a.z,best.b.z,u0);
@@ -124,7 +124,10 @@
   function canyonHeight(r,x,z){
     const side=(x-r.cx)*r.nx+(z-r.cz)*r.nz,d=Math.abs(side);
     // Wide traversable floor, a small side river and stepped sandstone banks, never a road obstacle.
-    return r.y+3+145*smooth(210,600,d)+48*smooth(510,800,d)-8*(1-smooth(18,45,Math.abs(side-160)));
+    const fold=Math.sin(x/95+z/157)*.56+Math.sin(z/81-x/212)*.44;
+    const bluff=d+smooth(205,350,d)*(fold*55+16*Math.sin(z/21+x/34));
+    return r.y+3+64*smooth(210,410,bluff)+82*smooth(390,505,bluff)+
+      (54+38*fold)*smooth(505,780,bluff)-8*(1-smooth(18,45,Math.abs(side-160)));
   }
   const junctions=[];
   const shelterHeight=26;
