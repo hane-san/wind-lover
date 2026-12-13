@@ -1,5 +1,5 @@
-import { createJourneyMusic, TRACKS } from './journey-music.mjs?v=20261030-atmosphere';
-import { createRoutePlaylist } from './route-playlist.mjs?v=20261030-atmosphere';
+import { createJourneyMusic, TRACKS } from './journey-music.mjs?v=20261213-ridge';
+import { createRoutePlaylist } from './route-playlist.mjs?v=20261213-ridge';
 
 const settings = document.querySelector('#musicSettings');
 const toggle = document.querySelector('#musicToggle');

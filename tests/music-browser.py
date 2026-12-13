@@ -44,7 +44,7 @@ try:
     page.wait_for_function('window.__wl && window.__wlMusic',timeout=120000)
     assert page.evaluate('__wlMusic.state.enabled && audioProbe.contexts.length===0')
     assert len(requests)==0,'Default-on BGM must wait for a user gesture'
-    assert page.locator('#musicTrack option').count()==39
+    assert page.locator('#musicTrack option').count()==42
     page.route('**/assets/music/quiet/*.ogg',lambda r:r.fulfill(body=b'invalid codec',content_type='audio/ogg') if any(id in r.request.url for id in ['rust-horizon']) else r.continue_())
     page.locator('#btnGo').click(timeout=120000)
     page.wait_for_function('__wl.P.dist>2',timeout=60000)
@@ -82,7 +82,7 @@ try:
     page.evaluate('''()=>{const chunks=[];const r=new MediaRecorder(audioProbe.contexts[0].capture.stream,{mimeType:'audio/webm;codecs=opus'});r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};window.musicRecording={r,chunks,stopped:new Promise(resolve=>r.onstop=resolve)};r.start();}''')
     page.wait_for_timeout(600)
     page.evaluate('''()=>{const end=performance.now()+1600;while(performance.now()<end){};}''')
-    for track in ['turquoise-cavalcade','pass-of-thunder','steppe-signal','seven-red-cliffs','cities-in-the-wind','saffron-riders','blue-viaduct','rust-horizon']:
+    for track in ['white-saddle','sunken-bells','copper-swallow','turquoise-cavalcade','pass-of-thunder','steppe-signal','seven-red-cliffs','cities-in-the-wind','saffron-riders','blue-viaduct','rust-horizon']:
       page.select_option('#musicTrack',track)
       page.wait_for_function('(id)=>__wlMusic.inspect().playingTrack===id',arg=track,timeout=60000)
       page.wait_for_timeout(1100)

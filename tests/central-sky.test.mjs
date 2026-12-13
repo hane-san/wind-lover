@@ -44,7 +44,8 @@ test('road profiles separate the travelled lane from the riding margin even on d
  for(const id of ['lake','mountain','astana','silk','charyn','desert']){
   const [width,style,earth]=profile({id});
   assert.equal(style,id==='astana'?2:['lake','mountain'].includes(id)?0:1);
-  assert.ok(width>=4&&width<=(id==='astana'?15:8)&&Number.isInteger(earth));
+  assert.equal(width,({lake:4.4,mountain:4.15,astana:11.2,silk:3.7,charyn:3.1,desert:3.35})[id]);
+  assert.ok(Number.isInteger(earth));
   assert.deepEqual(profile({id:id+'-roam',parent:id}),profile({id}));
  }
  assert.equal(profile({id:'pass-line',region:'desert'})[1],1);

@@ -1,4 +1,4 @@
-import { TRACKS, buildScore } from './quiet-score.mjs?v=20261030-atmosphere';
+import { TRACKS, buildScore } from './quiet-score.mjs?v=20261213-ridge';
 import { buildScore as buildArchiveScore } from './scores.mjs?v=20261022';
 export { TRACKS, buildScore };
 
@@ -44,7 +44,7 @@ function drum(context, destination, event, at, noise) {
 function note(context, destination, event, at, secondsPerBeat) {
   if (['reed','bowed','lute','drone','zither','wood'].includes(event.voice)) return quietNote(context,destination,event,at,secondsPerBeat);
   const pad = event.voice === 'pad', bass = event.voice === 'bass', pluck = ['glass','pluck','keys'].includes(event.voice);
-  const duration = event.duration * secondsPerBeat, attack = event.voice==='horn'?.09:pad ? 0.65 : pluck ? 0.008 : 0.045, release = pad ? 1.6 : bass ? 0.095 : pluck ? 0.75 : 0.35;
+  const duration = event.duration * secondsPerBeat, attack = event.voice==='fiddle'?.054:event.voice==='brass'?.065:event.voice==='horn'?.09:pad ? 0.65 : pluck ? 0.008 : 0.045, release = pad ? 1.6 : bass ? 0.095 : pluck ? 0.75 : 0.35;
   const env = envelope(context, at, duration, attack, release, event.velocity, pluck);
   const filter = context.createBiquadFilter(); filter.type = 'lowpass';
   filter.frequency.value = event.voice==='horn'?1800:pad ? 1600 : bass ? 500 : event.voice === 'pluck' ? 3300 : 6500;
@@ -59,7 +59,21 @@ function note(context, destination, event, at, secondsPerBeat) {
     gain.gain.value = level; osc.connect(gain); gain.connect(filter);
     osc.start(at); osc.stop(env.end + 0.02); return osc;
   };
-  if(event.voice==='horn'){oscillator('triangle',1,.65,-3);oscillator('sawtooth',1,.14,3);oscillator('sine',2,.09);}
+  if(event.voice==='fiddle'||event.voice==='brass'){
+    const string=event.voice==='fiddle',vibrato=context.createOscillator(),depth=context.createGain();
+    vibrato.frequency.value=string?5.15:4.35;
+    depth.gain.setValueAtTime(0,at);depth.gain.linearRampToValueAtTime(string?12:4,at+Math.min(.35,duration));
+    vibrato.connect(depth);vibrato.start(at);vibrato.stop(env.end+.02);
+    filter.frequency.setValueAtTime(780,at);
+    filter.frequency.linearRampToValueAtTime(string?3350:2100,at+Math.min(.15,duration));
+    filter.frequency.exponentialRampToValueAtTime(1050,env.end);
+    for(const [type,ratio,level,cents] of [['triangle',1,.64,-3],['sawtooth',1,string?.25:.16,4],['sine',2,string?.094:.22,-1],['sine',3,.061,2]]){
+      const osc=oscillator(type,ratio,level,cents);
+      osc.detune.setValueAtTime(cents-(string?24:12),at);osc.detune.linearRampToValueAtTime(cents,at+.051);
+      depth.connect(osc.detune);
+    }
+  }
+  else if(event.voice==='horn'){oscillator('triangle',1,.65,-3);oscillator('sawtooth',1,.14,3);oscillator('sine',2,.09);}
   else if (pad) { oscillator('triangle', 1, 0.42, -7); oscillator('triangle', 1, 0.42, 7); oscillator('sine', 2, 0.08); }
   else if (bass) { oscillator('sine', 1, 0.78); oscillator('triangle', 1, 0.22); }
   else if (event.voice === 'keys' || event.voice === 'glass') {

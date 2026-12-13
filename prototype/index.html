@@ -370,7 +370,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../world/regional-culture.js?v=20261213-scale"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
-<script src="../world/central-panorama.js?v=20261213-ground"></script>
+<script src="../world/central-panorama.js?v=20261213-ridge"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
@@ -1798,31 +1798,78 @@ function buildChunkRailway(ch) {
     addCollider(tower.x, tower.z, 0, 4, 4, base, base + h + 6);
     const sign = new THREE.Mesh(planeGeo, stationSign(s));
     sign.applyMatrix4(B.clone().multiply(M(29 * side, 5.2, -41, 0, 12, 3, 1))); ch.group.add(sign);
-    // Only two settlements retain a lit window. Most of the line has been left to the wind.
-    const loop = LOOPS.find((l) => l.station === s), vz = loopZ(loop, s.x), vy = loopY(loop, s.x);
-    for (const [i, along] of [-80, 0, 80].entries()) {
-      const xx = s.x + along, zz = vz + side * 30, yy = Math.max(vy, heightAt(xx, zz)), roof = i % 2 ? 0x637e7d : 0x8e7161;
-      if(tourReserved(xx,zz,30))continue;
-      structure.add(G.box, M(xx, yy + 3, zz, 0, 22, 6, 16), plaster);
-      structure.add(G.box, M(xx - 4, yy + 6.3, zz, 0, 17, 0.6, 19), shade(roof, 0.75));
-      for (const win of [-5, 4]) structure.add(G.box, M(xx + win, yy + 3.5, zz - side * 8.05, 0, 3.5, 2.2, 0.1), 0x303732);
-      if (lived && i === 1) glow.add(G.box, M(xx + 4, yy + 3.5, zz - side * 8.1, 0, 3.5, 2.2, 0.1), 0xdcb984);
-      addCollider(xx, zz, 0, 11, 8, yy - 10, yy + 6.7);
-    }
-    // Empty carriages on an old siding, clear of the main bed and the service loop.
-    if (hash(s.x, 0, 620) > 0.25) {
-      const c = pos(-46 * side, 0), floor = Math.max(heightAt(c.x, c.z), WATER + 1), WB = M(c.x, floor, c.z, yaw);
-      for (const across of [-2.3, 2.3]) structure.part(WB, G.box, across, 0.18, 0, 0.12, 0.22, 112, 0x776455);
-      for (const along of [-26, 24]) {
-        structure.part(WB, G.box, 0, 1.8, along, 7, 2.6, 38, 0x745b4d);
-        for (const across of [-3.45, 3.45]) for (const window of [-14, -6, 2, 10, 16]) {
-          structure.part(WB, G.box, across, 3.65, along + window, 0.18, 1.5, 3.8, 0x2d3430);
-          structure.part(WB, G.box, across, 4.45, along + window, 0.22, 0.18, 4.2, rust);
-        }
-        for (const roof of [-14, 0, 14]) if (hash(s.x, along + roof, 621) > 0.36) structure.part(WB, G.box, 0, 4.8, along + roof, 7.5, 0.35, 9, 0x827160);
-        for (const axle of [-12, 12]) for (const across of [-3, 3]) structure.part(WB, G.cyl, across, 0.55, along + axle, 0.65, 0.35, 0.65, 0x34352f, 0, 0, Math.PI / 2);
-        addCollider(c.x + Math.sin(yaw) * along, c.z + Math.cos(yaw) * along, yaw, 3.8, 19, floor - 1, floor + 5);
+    // A single lit station window carries the memory even at hillside
+    // stops without a safe foundation for the workers' houses.
+    if(lived)glow.part(B,G.box,46.32*side,4.76,-11.86,.04,.87,1.61,0xdcb984);
+    const loop=LOOPS.find(l=>l.station===s);
+    for(const [i,along]of [-80,0,80].entries()){
+      // A row of railway workers' homes, parallel to the service loop.
+      // Its elevated track is not the ground level at the front door.
+      const xx=s.x+along,zz=loopZ(loop,xx)+side*36;
+      if(tourReserved(xx,zz,26)||highway(xx,zz).d<HW_HALF+16||roadDist(xx,zz)<15)continue;
+      const slope=(loopZ(loop,xx+2)-loopZ(loop,xx-2))/4;
+      const angle=-Math.atan(slope)+(side>0?Math.PI:0),cs=Math.cos(angle),sn=Math.sin(angle);
+      const w=10.6+i*.76,d=7.3;
+      const footing=(u,v)=>terrainRoot(ch,xx+u*cs+v*sn,zz-u*sn+v*cs);
+      const heights=[footing(0,0),footing(0,d/2),footing(-w/2,-d/2),footing(-w/2,d/2),footing(w/2,-d/2),footing(w/2,d/2)];
+      const low=Math.min(...heights),high=Math.max(...heights);
+      if(low<WATER+1||high-low>1.1||high-footing(0,d/2)>.5)continue;
+      const yy=high+.09,base=low-yy-.34,roof=i%2?0x637e7d:0x8e7161;
+      const house=M(xx,yy,zz,angle);
+      const part=(u,v,k,sx,sy,sz,tint)=>structure.part(house,G.box,u,v,k,sx,sy,sz,tint);
+      part(0,base/2,0,w+.14,-base,d+.14,0x857866);
+      part(0,1.54,0,w,3.08,d,plaster);
+      part(0,3.14,0,w+.73,.25,d+.65,shade(roof,.78));
+      part(0,3.31,0,w+.23,.14,d+.2,roof);
+      part(0,1.07,d/2+.045,1.1,2.14,.14,0x524539);
+      part(0,2.31,d/2+.37,1.68,.14,.87,roof);
+      const drop=yy-footing(0,d/2);
+      for(let j=0;j<3;j++)part(0,-drop*(j+3)/6-.11,d/2+.2+.31*j,1.52,drop*(1-j/3)+.22,.38,0x918674);
+      for(const sideWall of [-1,1]){
+        part(sideWall*(w/2+.035),1.53,0,.11,1.36,1.22,roof);
+        part(sideWall*(w/2+.11),1.53,0,.048,1.18,1.05,0x374549);
+        part(sideWall*(w/2+.14),1.53,0,.046,1.18,.054,0xd0bf9e);
       }
+      for(const sign of [-1,1])for(const u of [-.34,-.16,.16,.34]){
+        const face=sign*d/2;
+        part(u*w,1.56,face,1.38,1.49,.16,roof);
+        const light=lived&&i===1&&sign>0&&u===.16;
+        (light?glow:structure).part(house,G.box,u*w,1.56,face+sign*.105,1.2,1.31,.06,light?0xdcb984:0x303732);
+        part(u*w,1.56,face+sign*.14,.066,1.33,.05,0xc8bca3);
+        part(u*w,1.84,face+sign*.14,1.24,.062,.05,0xc8bca3);
+      }
+      addCollider(xx,zz,angle,w/2,d/2,yy+base,yy+3.38);
+    }
+    // Twin rails at 1.52 m centres. Seat each abandoned coach on its own
+    // short bed so the valley floor cannot leave an entire train floating.
+    if(hash(s.x,0,620)>.25)for(const along of [-13,13]){
+      const c=pos(-46*side,along),cs=Math.cos(yaw),sn=Math.sin(yaw);
+      const at=(u,v)=>terrainRoot(ch,c.x+cs*u+sn*v,c.z-sn*u+cs*v);
+      const band=[-12,-6,0,6,12].flatMap(v=>[-1.6,0,1.6].map(u=>at(u,v)));
+      const low=Math.min(...band),floor=Math.max(...band)+.045;
+      if(low<WATER+1||floor-low>.92||tourReserved(c.x,c.z,16)||roadDist(c.x,c.z)<18)continue;
+      const WB=M(c.x,floor,c.z,yaw);
+      const part=(u,v,k,sx,sy,sz,tint)=>structure.part(WB,G.box,u,v,k,sx,sy,sz,tint);
+      part(0,(low-floor-.3)/2,0,3.53,floor-low+.3,25.96,0x847763);
+      for(let j=-12;j<=12;j++)part(0,.055,j,2.41,.112,.21,0x4f463b);
+      for(const across of [-.76,.76])part(across,.14,0,.09,.12,25.96,0x776455);
+      part(0,.9,0,2.84,.38,23.9,0x352f2a);
+      part(0,2.41,0,3.08,2.7,23.9,0x725949);
+      part(0,3.83,0,3.17,.21,24.05,0x827160);
+      part(0,3.99,0,2.76,.14,23.7,0x726557);
+      for(const sign of [-1,1]){
+        part(sign*1.55,2.13,0,.047,.13,23.86,0xc5a675);
+        for(let k=-4;k<=4;k++){
+          part(sign*1.56,2.84,k*2.13,.073,1.03,1.46,0x273839);
+          if(hash(s.x,k,622)>.48)part(sign*1.61,3.02,k*2.13,.047,.079,1.47,rust);
+        }
+        for(const end of [-1,1]){
+          part(sign*1.56,2.19,end*10.61,.07,2.21,1.04,0x49534e);
+          part(sign*1.61,2.79,end*10.61,.04,.77,.68,0x232c2c);
+          for(const j of [7.6,9.34])structure.part(WB,G.cyl,sign*.79,.615,end*j,.417,.21,.417,0x34352f,0,0,Math.PI/2);
+        }
+      }
+      addCollider(c.x,c.z,yaw,1.6,12,low-.3,floor+4.06);
     }
     const memory = new V3(s.x, y + 1.7, z);
     addFind('station:' + s.x, memory, [s.name + 'の古い乗車券', '行き先はかすれている。ここからも、誰かが遠くへ出かけた。']);
@@ -2538,54 +2585,96 @@ function buildHamlet(ch,m){
   for(const {x,z,yaw,tint,route} of hamlets.get(ch.key)||[]){
     if(!scenicClear(x,z,13))continue;
     const silk=route==='silk',alpine=route==='mountain';
-    const w=(silk?11:9.8)+3.8*tint,d=alpine?7.4:8.1,h=3.54+.48*tint,cs=Math.cos(yaw),sn=Math.sin(yaw);
+    const variant=hash(Math.floor(x),Math.floor(z),483);
+    const w=(silk?10.4:alpine?7.9:8.7)+3.1*variant,d=(alpine?6.1:7.1)+1.2*tint;
+    const cs=Math.cos(yaw),sn=Math.sin(yaw);
     let lo=Infinity,hi=-Infinity;
     for(const i of [-w/2,0,w/2])for(const j of [-d/2,0,d/2]){
       const px=x+i*cs+j*sn,pz=z-i*sn+j*cs;
       const floor=heightAt(px,pz),land=terrainRoot(ch,px,pz);
       lo=Math.min(lo,floor,land);hi=Math.max(hi,floor,land);
     }
-    if(hi-lo>1.62||lo<WATER+1)continue;
-    const y=(lo+hi)/2,base=lo-y-1,B=M(x,y,z,yaw);
+    if(hi-lo>1.5||lo<WATER+1)continue;
+    const apron=terrainRoot(ch,x+sn*(d/2+.41),z+cs*(d/2+.41));
+    // Raise the plinth to the uphill corner and step down to the path.
+    const y=Math.max(apron+.16,hi-.045),base=lo-y-.38,B=M(x,y,z,yaw);
+    if(y-apron>1.12)continue;
+    const h=(alpine?2.81:silk?3.01:2.89)+.23*variant;
     const roof=silk?0x906949:tint<.3?0x914e3f:tint<.72?0x466869:0x69777c;
     const wall=silk?0xd3ae7b:tint<.5?0xefe0c0:0xd7cbb6,trim=silk?0x237e81:0x416779;
     const box=(a,b,c,u,v,w,col,rx=0)=>m.part(B,G.box,a,b,c,u,v,w,col,0,rx);
+    // Keep small joinery in the existing near-field crop batch.
+    const detail=(a,b,c,u,v,w,col,rx=0)=>ground.plants.part(B,G.box,a,b,c,u,v,w,col,0,rx);
+    const frame=silk?0x387e80:tint>.62?0x467b80:0xe4d7ba;
+    const pane=variant<.3?0x374549:0x4c636a;
     box(0,(h+base)/2,0,w,h-base,d,wall);
-    box(0,(base+.52)/2,0,w+.12,.52-base,d+.12,0x827363);
-    box(0,h-.18,0,w+.1,.36,d+.1,shade(wall,.65));
+    box(0,(base+.09)/2,0,w+.12,.09-base,d+.12,0x827363);
+    box(0,h-.09,0,w+.1,.18,d+.1,shade(wall,.62));
+    box(0,h-.24,0,w+.04,.15,d+.04,shade(wall,.84));
     box(0,h,0,w+.86,.22,d+.94,0x5c4636);
-    const pitch=silk?0:(alpine?.49:.34),edge=d/2+.46,peak=h+.21+Math.tan(pitch)*edge;
+    const pitch=silk?0:(alpine?.47:.35),edge=d/2+.46,peak=h+.21+Math.tan(pitch)*edge;
     for(const side of [-1,1]){
       const span=edge/Math.cos(pitch);
       box(0,(h+.21+peak)/2,side*edge/2,w+1,.22,span+.06,roof,pitch*side);
       if(!silk){
-        for(let j=-5;j<=5;j++){
-          box(j*w/10,(h+.21+peak)/2+.115,side*edge/2,.048,.054,span,shade(roof,.76),pitch*side);
+        for(let j=-7;j<=7;j++){
+          detail(j*w/14,(h+.21+peak)/2+.115,side*edge/2,.048,.054,span,shade(roof,.76),pitch*side);
         }
       }
-      for(const a of [-.33,0,.33]){
-        const door=a===0&&side===1,front=side*(d/2+.08);
-        if(door){
-          const sill=terrainRoot(ch,x+sn*d/2,z+cs*d/2)-y;
-          box(0,sill+1.28,front,1.68,2.56,.18,trim);
-          box(0,sill+1.16,front+side*.105,1.36,2.32,.09,0x614730);
-          box(.44,sill+1.11,front+side*.19,.1,.16,.09,0xbd9763);
+      const front=side*(d/2+.054);
+      for(const a of [-.32,0,.32]){
+        if(a===0&&side===1){
+          const timber=alpine?0x694a35:silk?0x285459:0x51473e;
+          box(0,1.10,front,1.21,2.2,.16,trim);
+          box(0,1.03,front+.10,1.0,2.06,.07,timber);
+          detail(.34,1.02,front+.18,.059,.18,.08,0xe0ac59);
+          for(const height of [.6,1.53]){
+            detail(0,height,front+.15,.78,.72,.035,shade(timber,1.29));
+            detail(0,height,front+.17,.66,.60,.022,shade(timber,.92));
+          }
+          const steps=Math.ceil((y-apron)/.185);
+          for(let j=0;j<steps;j++){
+            const height=(steps-j)*(y-apron)/steps;
+            const reach=front+.26+j*.31;
+            const foot=terrainRoot(ch,x+sn*(reach+.19),z+cs*(reach+.19))-y-.11;
+            const top=apron-y+height;
+            if(top>foot)box(0,(foot+top)*.5,reach,1.54,top-foot,.46,0xa39987);
+          }
+          const canopy=silk?3.8:1.91;
+          box(0,2.35,front+.4,canopy,.11,1.04,silk?0x856341:roof,.16);
+          for(const sign of [-1,1]){
+            detail(sign*(canopy/2-.17),2.18,front+.22,.088,.10,.76,0x63493b,-.48);
+          }
+          if(silk){
+            for(let i=-4;i<=4;i++)detail(i*.375,2.45,front+.4,.091,.09,1.11,0x684336,.16);
+            detail(0,2.64,front+.025,w,.13,.08,trim);
+          }
         }else{
-          box(a*w,1.94,front,1.74,1.74,.18,trim);
-          box(a*w,1.94,front+side*.11,1.41,1.46,.09,0x38494f);
-          box(a*w,1.94,front+side*.19,.08,1.49,.09,0xd1c1a0);
-          box(a*w,2.2,front+side*.18,1.44,.08,.08,0xd1c1a0);
-          box(a*w,1.07,front+side*.12,1.92,.13,.31,0xb8ac91);
+          const u=a*w,mid=1.51,glass=side*.10;
+          box(u,mid,front,1.39,1.49,.145,trim);
+          box(u,mid,front+glass,1.21,1.29,.065,pane);
+          box(u,mid,front+side*.151,.063,1.34,.054,frame);
+          box(u,1.82,front+side*.156,1.25,.067,.053,frame);
+          box(u,.774,front+side*.093,1.54,.1,.25,shade(wall,.76));
+          detail(u,2.003,front+side*.141,1.18,.29,.014,shade(pane,1.38));
+          detail(u,2.284,front+side*.046,1.55,.109,.18,frame);
+          if(!silk&&side>0&&tint<.59)for(const sign of [-1,1]){
+            detail(u+sign*.96,mid,front,.48,1.42,.10,shade(trim,.88));
+            for(const v of [1.03,1.99])detail(u+sign*.96,v,front+.063,.47,.076,.044,frame);
+          }
         }
       }
-      for(const b of [-1.85,1.85]){
-        box(side*(w/2+.07),1.94,b,.16,1.69,1.61,trim);
-        box(side*(w/2+.17),1.94,b,.09,1.42,1.3,0x38474a);
-        box(side*(w/2+.24),1.94,b,.07,1.46,.09,0xd1c1a0);
+      for(const b of [-d*.24,d*.24]){
+        box(side*(w/2+.045),1.5,b,.129,1.4,1.26,trim);
+        box(side*(w/2+.125),1.5,b,.055,1.22,1.07,pane);
+        box(side*(w/2+.17),1.5,b,.053,1.25,.061,frame);
+        detail(side*(w/2+.167),1.81,b,.064,.064,1.12,frame);
       }
       if(!silk){
         const point=(b,c)=>new V3(side*w/2,b,c).applyMatrix4(B);
-        m.tri(point(h,-side*edge),point(peak,0),point(h,side*edge),shade(wall,.82));
+        m.tri(point(h,-side*edge),point(peak+.13,0),point(h,side*edge),shade(wall,.82));
+        detail(side*(w/2+.04),h+.53,0,.083,.44,.62,0x4a4034);
+        for(let j=-1;j<=1;j++)detail(side*(w/2+.1),h+.53+j*.135,0,.06,.037,.62,frame);
       }
     }
     if(silk){
@@ -5420,41 +5509,126 @@ function updateEngine(dt) {
 
 // ---------------------------------------------------------------- an abandoned defence network: geometric batteries, gunships and missile carriers
 const DRONE_MAX = 62, BULLET_SPD = 40; // m/s: about 223 km/h and 144 km/h over the ground
-const droneGeo = (() => {
-  const m = new Merger(), IRON = 0x4d4a44, RUSTY = 0x7a5034;
-  m.add(G.cyl, M(0, 0, 0, 0, 0.62, 0.55, 0.62), IRON); m.add(G.cyl, M(0, 0.32, 0, 0, 0.4, 0.12, 0.4), RUSTY);
-  for (let k = 0; k < 4; k++) {
-    const a = k * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 1.25, z = Math.sin(a) * 1.25;
-    m.add(G.box, M(x / 2, 0.05, z / 2, -a, 1.25, 0.1, 0.16), IRON);
-    const t = new THREE.TorusGeometry(0.5, 0.06, 4, 14); m.add(t, M(x, 0.08, z, 0, 1, 1, 1, Math.PI / 2), RUSTY); t.dispose();
+// A common, sun-bleached enamel and oxidised copper livery ties the
+// surviving machines together. Keep all panels in the existing instances.
+const enamel=0xcec6a5,oxide=0xa65532,petrol=0x3e6666,basalt=0x23313b,brass=0xd09c58;
+const droneGeo=(()=>{
+  const m=new Merger();
+  m.add(G.ico,M(0,0,0,0,.72,.43,.83),basalt);
+  m.add(G.ico,M(0,.19,-.07,0,.61,.34,.74),enamel);
+  m.add(G.box,M(0,.415,0,0,.14,.105,.62),oxide);
+  m.add(G.ico,M(0,-.18,.58,0,.37,.33,.34),petrol);
+  m.add(G.box,M(0,-.16,.804,0,.61,.24,.09),basalt);
+  // Open faceted rings stay legible against both cloud and rock. Each
+  // ring uses fewer triangles than the old torus, including the vane.
+  const ring=new THREE.TorusGeometry(.455,.091,4,10),vanes=[];
+  for(const side of [-1,1]){
+    m.add(G.box,M(side*.42,.26,-.57,side*.34,.085,.48,.37,.21,-side*.32),petrol);
+    for(const end of [-1,1]){
+      const x=side*.91,z=end*.83;
+      m.add(G.box,M(x*.49,.03,z*.49,-side*end*.74,1.22,.156,.207),basalt);
+      m.add(ring,M(x,.06,z,0,1,1,1,Math.PI/2),end===1?oxide:petrol);
+      m.add(G.ico,M(x,.065,z,0,.149,.14,.149),brass);
+      const start=m.p.length;
+      m.add(G.box,M(x,.065,z,side*end*.55,.78,.048,.098),enamel);
+      for(let i=start;i<m.p.length;i+=3)vanes.push([i,x,z,side*end]);
+    }
   }
-  m.add(G.box, M(0, -0.42, 0.2, 0, 0.3, 0.3, 0.5), IRON);
-  return m.build();
+  ring.dispose();
+  const geo=m.build(),axes=new Float32Array(m.p.length);
+  for(const [i,x,z,sign]of vanes)axes.set([x,z,sign],i);
+  geo.setAttribute('vane',new THREE.BufferAttribute(axes,3));
+  return geo;
 })();
 const MAXD = 240;
 const droneMesh = new THREE.InstancedMesh(droneGeo, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 18 }), MAXD);
-const eyeMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXD);
+// Animate just the vanes in local space. No per-frame buffers, extra
+// meshes or timers. The simulation clock stops with the pause menu.
+droneMesh.material.onBeforeCompile=shader=>{
+  shader.uniforms.patrolClock=skyMat.uniforms.clock;
+  shader.vertexShader='attribute vec3 vane;uniform float patrolClock;\n'+shader.vertexShader
+    .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+      float spin=patrolClock*vane.z*17.;
+      mat2 turn=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
+      objectNormal.xz=turn*objectNormal.xz;`)
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+      transformed.xz=vane.xy+turn*(position.xz-vane.xy);`);
+};
+const opticMaterial=new THREE.MeshBasicMaterial({color:0xffffff});
+// The bright glass centre keeps the warning colour, with a dark socket
+// and a tiny reflection that moves as the rider passes the machine.
+opticMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.centralOptic=centralSurfaces;
+  shader.vertexShader='varying vec3 lensNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nlensNormal=normalMatrix*mat3(instanceMatrix)*normal;');
+  shader.fragmentShader='varying vec3 lensNormal;uniform float centralOptic;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    if(centralOptic>.5){
+      vec3 n=normalize(lensNormal);
+      float rim=1.-smoothstep(.55,.78,n.z);
+      float glint=1.-smoothstep(.04,.21,distance(n.xy,vec2(-.27,.29)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.1,.055),rim*.72)+.74*glint;
+    }`);
+};
+const eyeMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.2,10,7),opticMaterial,MAXD);
 // The surviving roadside network: low tracked chassis, raised launch boxes, one amber optic.
 const sentryGeo=(()=>{const m=new Merger();
   m.add(G.box,M(0,-1.5,0,0,3.9,.8,3.1),0x5a6159);
-  for(const side of [-1,1])m.add(G.box,M(side*1.85,-1.8,0,0,.75,.85,3.6),0x303b3b);
-  m.add(G.cyl,M(0,-.6,0,0,1.1,1.3,1.1),0x686a59);
-  for(const side of [-1,1])m.add(G.box,M(side*.95,.15,.1,0,1.2,1.1,3.1,-.28),0x424c4d);
-  m.add(G.box,M(0,.4,1.5,0,.65,.55,.4),0xb99a65);return m.build();})();
+  for(const side of [-1,1]){
+    m.add(G.box,M(side*1.85,-1.82,0,0,.75,.96,3.6),basalt);
+    for(let i=-2;i<=2;i++){
+      m.add(G.cyl,M(side*2.21,-1.85,i*.67,0,.289,.12,.289,0,Math.PI/2),petrol);
+      m.add(G.box,M(side*2.28,-1.85,i*.67,0,.093,.19,.19),0x827563);
+    }
+    m.add(G.box,M(side*1.82,-1.285,0,0,.95,.17,3.5),0x75725b);
+    m.add(G.box,M(side*.92,.15,0,0,1.25,1.02,2.67,-.16),petrol);
+    m.add(G.box,M(side*.92,.67,-.1,0,1.34,.19,2.5,-.16),enamel);
+    m.add(G.box,M(side*.92,.765,.64,0,1.35,.19,.29,-.16),oxide);
+    for(const h of [-.19,.11,.41])m.add(G.box,M(side*.91,.32+h,1.36,0,1,.138,.16),basalt);
+  }
+  m.add(G.cyl,M(0,-.6,0,0,1.12,1.3,1.12),0x686a59);
+  m.add(G.box,M(0,.37,1.53,0,.92,.84,.49),basalt);
+  m.add(G.box,M(0,.8,1.68,0,1.01,.13,.52),brass);
+  return m.build();
+})();
 const sentryMesh=new THREE.InstancedMesh(sentryGeo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:12}),8);
 sentryMesh.count=0;sentryMesh.frustumCulled=false;scene.add(sentryMesh);
 const EYE_HOSTILE = new THREE.Color(0xffb050), EYE_PEACE = new THREE.Color(0xa8f0e8), EYE_ASSAULT = new THREE.Color(0xff4444), EYE_CLOSE = new THREE.Color(0xff8844);
 const EYE_SHOT=new THREE.Color(0xfff0b4),EYE_LOCK=new THREE.Color(0xffce7d);
 for (let i = 0; i < MAXD; i++) eyeMesh.setColorAt(i, EYE_HOSTILE);
 for (const im of [droneMesh, eyeMesh]) { im.count = 0; im.frustumCulled = false; scene.add(im); }
-const sweeperGeo=(()=>{const m=new Merger();m.add(G.box,M(0,0,0,0,.85,.42,3.6),0x434b4b);
-  for(const side of [-1,1]){m.add(G.box,M(side*1.55,0,-.25,side*.48,3.5,.14,1.15),0x788078);m.add(G.box,M(side*2.9,.01,-.9,side*.48,.65,.17,.8),0x343d40);}
-  m.add(G.box,M(0,.16,-1.45,0,.35,.65,.65),0x8b6446);m.add(G.box,M(0,0,1.9,0,.35,.24,.6),0xc4ad74);return m.build();})();
+const sweeperGeo=(()=>{
+  const m=new Merger();
+  m.add(G.ico,M(0,0,0,0,.66,.45,2.23),basalt);
+  m.add(G.ico,M(0,.16,.32,0,.55,.34,1.56),petrol);
+  m.add(G.ico,M(0,.325,.58,0,.31,.22,.72),brass);
+  for(const side of [-1,1]){
+    // Cut the leading edges and upturned tips from a single swept profile.
+    const section=(x,y,z,chord,rise)=>[new V3(side*x,y,z),new V3(side*x,y+rise,z-chord*.41),
+      new V3(side*x,y,z-chord),new V3(side*x,y-rise,z-chord*.41)];
+    let inner=section(.17,0,1.27,2.85,.24);
+    for(const [x,y,z,chord,h,col]of [[1.68,.04,.39,1.67,.13,enamel],[1.95,.04,.23,1.52,.11,oxide],
+      [2.66,.08,-.22,1.16,.086,petrol],[3.06,.52,-.72,.62,.042,brass]]){
+      const outer=section(x,y,z,chord,h);
+      for(let k=0;k<4;k++){
+        const j=(k+1)%4,c=k>1?shade(col,.71):col;
+        const a=side>0?inner:outer,b=side>0?outer:inner;
+        m.tri(a[k],b[k],a[j],c);m.tri(b[k],b[j],a[j],c);
+      }
+      inner=outer;
+    }
+    m.tri(inner[0],inner[side>0?3:1],inner[2],brass);
+    m.tri(inner[2],inner[side>0?1:3],inner[0],brass);
+    m.add(G.box,M(side*.43,.34,-1.34,side*.16,.13,.88,.73,-.32,-side*.47),oxide);
+  }
+  return m.build();
+})();
 const sweeperMesh=new THREE.InstancedMesh(sweeperGeo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:24}),8);sweeperMesh.count=0;sweeperMesh.frustumCulled=false;scene.add(sweeperMesh);
 // Alternative shells share every formation, hit box, warning and attack clock.
 const monsoonDroneGeo=(()=>{const m=new Merger();m.add(G.ico,M(0,0,0,0,1.8,1.25,2),0x34455b);
  for(const side of [-1,1]){m.add(G.box,M(side*2.1,0,-.3,side*.65,3,.22,3.8),0xd4d0b8);m.add(G.box,M(side*1.3,.6,.7,side*.3,2.8,.20,1.1),0xa65f52);}
  m.add(G.box,M(0,0,2,0,1.2,.6,.3),0xd5af69);return m.build();})();
+monsoonDroneGeo.setAttribute('vane',new THREE.BufferAttribute(new Float32Array(monsoonDroneGeo.attributes.position.count*3),3));
 const monsoonWingGeo=(()=>{const m=new Merger();m.add(G.taper8,M(0,0,0,0,.7,.5,4),0x34455b);
  for(const side of [-1,1]){m.add(G.box,M(side*1.9,0,-.2,side*.65,5,.18,1.7),0xd4d0b8);m.add(G.box,M(side*3.5,0,-1.3,side*.65,1.8,.2,.8),0xa65f52);}return m.build();})();
 const monsoonSentryGeo=(()=>{const m=new Merger();m.add(G.cyl,M(0,-.1,0,0,1.2,4,1.2),0x34455b);m.add(G.taper8,M(0,1.8,0,0,1.9,.7,1.9),0xb59965);
@@ -5536,6 +5710,7 @@ function graze(x, y, z) {
   // Dense curtains reward every close pass, whilst the feedback has a bounded cost.
   if (t - grazeFxT > 0.055) { grazeFxT = t; sparks(tmp.set(x, y, z), 0, 0, 4); sfx.graze(grazeRun); }
 }
+const opticAnchor=new V3();
 const forms = [], _dm = new THREE.Object3D(), _f = new V3(), _r = new V3(), _u = new V3();
 const VOLLEY_COLS = [[1, 0.5, 0.16], [0.95, 0.36, 0.58], [0.3, 0.68, 1], [1, 0.78, 0.22]];
 function shapeSlot(type, n, t, i, out) {
@@ -5872,22 +6047,30 @@ function updateDrones(dt, previous = P.pos) {
       const dp=f.drones[j];slotOf(f,dp.slot??j,tmp2,f.cue?.clock??f.t); const tx = f.pos.x + _r.x * tmp2.x + _u.x * tmp2.y + _f.x * tmp2.z, ty = f.pos.y + _r.y * tmp2.x + _u.y * tmp2.y + _f.y * tmp2.z, tz = f.pos.z + _r.z * tmp2.x + _u.z * tmp2.y + _f.z * tmp2.z;
       const kk=1-Math.exp(-(f.cue?18:8)*dt);if(!dp.sentry&&!dp.sweeper){dp.addScaledVector(f.vel,dt);dp.x += (tx - dp.x) * kk; dp.y += (ty - dp.y) * kk; dp.z += (tz - dp.z) * kk;}
       if(!f.peace&&!dp.sentry&&!dp.sweeper)clearEnemyBody(dp);
-      // More dynamic drone animations
+      // Keep each optic on its own hull as the patrol banks and closes.
       _dm.position.copy(dp); 
-      _dm.rotation.set(Math.sin(t * 3 + j * 0.5) * 0.07, Math.atan2(_f.x, _f.z), Math.cos(t * 2.6 + j * 0.3) * 0.07);
+      const centralPatrol=realm==='central';
+      const facing=centralPatrol&&!f.peace?Math.atan2(P.pos.x-dp.x,P.pos.z-dp.z):Math.atan2(_f.x,_f.z);
+      const motion=t*2.8+(dp.slot??j)*.57;
+      if(centralPatrol)_dm.rotation.set(.058*Math.sin(motion)+(f.cue ? .095 : 0),facing,.085*Math.cos(motion*.89),'YXZ');
+      else _dm.rotation.set(Math.sin(t*3+j*.5)*.07,facing,Math.cos(t*2.6+j*.3)*.07,'XYZ');
       _dm.scale.setScalar(f.mode==='assault'?3.8:2.6);
+      if(realm==='central')opticAnchor.set(0,-.163,.865).multiplyScalar(_dm.scale.x).applyQuaternion(_dm.quaternion);
       if(dp.sweeper){const s=dp.sweeper,v=dp.flightVelocity,bank=s.phase==='cross'?WindSweeper.cross(s,sweeperLocal).bank:0;
         const direction=s.phase==='windup'?tmp.set(s.tx-dp.x,s.ty-dp.y,s.tz-dp.z):v;
         _dm.rotation.set(-Math.atan2(direction.y,Math.hypot(direction.x,direction.z)),Math.atan2(direction.x,direction.z),bank);_dm.scale.set(s.phase==='windup'?3.8:3.2,3.2,3.2);_dm.updateMatrix();
+        opticAnchor.set(0,0,1.98).multiply(_dm.scale).applyQuaternion(_dm.quaternion);
         if(sweeperCount<8)sweeperMesh.setMatrixAt(sweeperCount++,_dm.matrix);_dm.scale.setScalar(0);
       }
       if(dp.sentry){
         _dm.rotation.set(0,dp.yaw,0);_dm.scale.setScalar(1.5);_dm.updateMatrix();
+        opticAnchor.set(0,.37,1.81).multiplyScalar(1.5).applyQuaternion(_dm.quaternion);
         if(groundCount<8)sentryMesh.setMatrixAt(groundCount++,_dm.matrix);_dm.scale.setScalar(0);
       }
       _dm.updateMatrix();
       droneMesh.setMatrixAt(k, _dm.matrix);
-      _dm.position.addScaledVector(_f, dp.sentry?-1.8:1.2); _dm.position.y += dp.sentry?.6:-1.0;
+      if(realm==='central')_dm.position.add(opticAnchor);
+      else{_dm.position.addScaledVector(_f,dp.sentry?-1.8:1.2);_dm.position.y+=dp.sentry?.6:-1.0;}
       _dm.scale.setScalar(dp.sweeper?.phase==='windup'?4.8+Math.sin(dp.sweeper.age*25)*.7:f.flash>0?5.8:f.cue?4.2+Math.sin(f.t*24)*.5:f.mode==='assault'?3.0:2.0);
       _dm.updateMatrix(); 
       eyeMesh.setMatrixAt(k, _dm.matrix); 
@@ -7360,6 +7543,6 @@ window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lak
 window.__wlAudio = { getContext() { sfx.init(); return sfx.context; }, getDestination() { sfx.init(); return sfx.output; }, get soundOn() { return sfx.on; } };
 })();
 </script>
-<script type="module" src="../music/game-music.mjs?v=20261030-atmosphere" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
+<script type="module" src="../music/game-music.mjs?v=20261213-ridge" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
 </body>
 </html>

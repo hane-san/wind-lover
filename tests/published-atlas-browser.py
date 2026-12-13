@@ -39,7 +39,7 @@ with sync_playwright()as p:
  page.locator('#realmWarp').click(timeout=120000)
  page.wait_for_function("__wl.realm==='monsoon'&&__wlMusic.state.status==='playing'",timeout=60000)
  assert page.evaluate('__wl.S.maxSpeed===38&&__wl.S.cruise===22&&__wl.combat.hitRadius===.32&&__wl.monsoon.path.length>9400&&__wl.monsoon.plots.length===84&&__wl.monsoon.path.segments[0].half===34')
- assert page.locator('#musicTrack option').count()==39
+ assert page.locator('#musicTrack option').count()==42
  visited=[]
  for zone in page.evaluate('__wl.monsoon.zones.map(z=>z.id)'):
   page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(e)=>e.open=true')

@@ -229,8 +229,8 @@
   // Width of the travelled strip, independent of the wider dodgeable deck.
   // Codes distinguish asphalt, earthen tracks and the city boulevard.
   const profiles={
-    lake:[6.2,0,0xafa17b],mountain:[6.6,0,0x819053],astana:[13.4,2,0xa69f82],
-    silk:[5.6,1,0xc39e69],charyn:[5.1,1,0xa68455],desert:[4.8,1,0xcfb58a]
+    lake:[4.4,0,0xafa17b],mountain:[4.15,0,0x819053],astana:[11.2,2,0xa69f82],
+    silk:[3.7,1,0xc39e69],charyn:[3.1,1,0xa68455],desert:[3.35,1,0xcfb58a]
   };
   function profile(path){return profiles[path.parent||path.id]||profiles[path.region]||profiles.mountain;}
   function carriageway(material,grain){
@@ -252,11 +252,23 @@
         vec3 wash=texture2D(grain,paving/121.).rgb;
         float flow=texture2D(grain,vec2(routeCoord.x*.075,along*.008)).r;
         float age=.52*flow+.35*wash.r+.13*grit.b;
-        float edge=d-width+(age-.5)*mix(1.1,5.,track)+.35*(grit.b-.5);
+        float edge=d-width+(age-.5)*mix(.84,3.,track)+.27*(grit.b-.5);
         vec3 asphalt=diffuseColor.rgb*(.81+.25*age+.10*grit.g+.05*grit.b);
-        float rut=abs(abs(d-width*.48)-.94+(flow-.5)*(.27+track*.48));
+        float lane=mix(width*.46,1.76+3.5*floor(d/3.5),city);
+        float rut=abs(abs(d-lane)-.82+(flow-.5)*(.22+track*.53));
+        // The old road has been patched in strips. Worn joins and gravel
+        // share the deck's metre coordinates and dissolve before aliasing.
+        vec2 bay=vec2(routeCoord.x*.55,along*.14);
+        vec2 tile=floor(bay);
+        float repair=texture2D(grain,(tile+.5)/64.).r;
+        vec2 seam=abs(fract(bay+.022*(grit.rb-.5))-.5);
+        float tar=smoothstep(.62,.79,repair)*(1.-track)*nearView;
+        asphalt*=1.+tar*(.135-.24*smoothstep(.432,.5,max(seam.x,seam.y)));
+        float stone=texture2D(grain,paving/4.9).g;
+        asphalt*=1.+nearView*(.14*(stone-.5)+track*.14*(grit.g-.5));
         asphalt*=1.-(.062+.083*track)*(.25+.75*nearView)*(1.-smoothstep(.08,.60,rut))*(.15+1.2*age);
         vec3 gravel=mix(ballast,asphalt,.42)*(.67+.34*wash.b+.32*grit.g+.12*grit.r);
+        gravel*=1.+nearView*.44*(stone-.5);
         vec3 verge=ballast*(.62+.45*wash.r+.12*flow+.19*grit.b);
         vec3 surface=mix(asphalt,gravel,smoothstep(-.3-track,1.+track,edge));
         surface=mix(surface,verge,smoothstep(1.,6.5,edge+3.*(wash.b-.5)));
@@ -276,12 +288,13 @@
         // Paint belongs to the surface. Fade narrow marks before they can shimmer.
         float dash=1.-smoothstep(1.65,1.92,abs(mod(along,11.)-5.5));
         float blur=.00145*max(eyeDepth,0.);
-        float paint=max(1.-smoothstep(.045,.14+blur,abs(d-width+.48)),dash*(1.-smoothstep(.05,.16+blur,d)));
+        float paint=max(1.-smoothstep(.037,.095+blur,abs(d-width+.52)),dash*(1.-smoothstep(.036,.10+blur,d)));
         if(city>.5){
-          paint=max(paint,max(1.-smoothstep(.06,.15,abs(d-.27)),dash*(1.-smoothstep(.05,.13,abs(mod(d+1.9,4.2)-2.1)))*step(d,12.)));
+          float lines=min(abs(d-3.5),abs(d-7.));
+          paint=max(1.-smoothstep(.04,.1+blur,abs(d-.16)),max(1.-smoothstep(.04,.11+blur,abs(d-10.5)),dash*(1.-smoothstep(.04,.1+blur,lines))));
           surface=mix(surface,vec3(.48,.50,.45)*(.8+.34*grit.r),smoothstep(2.,2.4,edge)*(1.-smoothstep(6.,6.4,edge)));
         }
-        float intact=smoothstep(.24,.55,age+.22*(grit.b-.5));
+        float intact=smoothstep(.24,.55,age+.22*(grit.b-.5)+.3*(stone-.5));
         diffuseColor.rgb=mix(surface,vec3(.91,.87,.70),paint*(.24+.76*intact)*nearView*(1.-track)*.81);
       `);
     };

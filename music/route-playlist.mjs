@@ -1,12 +1,12 @@
-import { RIDING_TRACKS } from './quiet-score.mjs?v=20261030-atmosphere';
+import { RIDING_TRACKS } from './quiet-score.mjs?v=20261213-ridge';
 const brave=new Set(RIDING_TRACKS.filter(t=>t.energy==='brave').map(t=>t.id));
 // Visits and complete musical phrases choose songs; menus and boundary noise never churn playback.
 export const ROUTE_POOLS = Object.freeze({
-  desert: ['rust-horizon','last-caravan','copper-mirage','forgotten-siding','dune-riders','railbound-heart','saffron-riders','seven-red-cliffs','steppe-signal'],
-  mountain: ['blue-viaduct','last-caravan','tian-shan-pass','snowlight','tian-shan-charge','dune-riders','pass-of-thunder','seven-red-cliffs','turquoise-cavalcade'],
-  lake: ['glass-current','blue-viaduct','issyk-dawn','shoreline-afterglow','skyward-current','tian-shan-charge','turquoise-cavalcade','seven-red-cliffs','cities-in-the-wind'],
-  steppe: ['last-caravan','blue-viaduct','jailoo-wind','felt-and-stars','dune-riders','tian-shan-charge','steppe-signal','saffron-riders','pass-of-thunder'],
-  city: ['rust-horizon','glass-current','forgotten-siding','shoreline-afterglow','railbound-heart','skyward-current','cities-in-the-wind','steppe-signal','turquoise-cavalcade'],
+  desert: ['copper-swallow','rust-horizon','last-caravan','copper-mirage','forgotten-siding','dune-riders','railbound-heart','saffron-riders','seven-red-cliffs','steppe-signal'],
+  mountain: ['white-saddle','blue-viaduct','last-caravan','tian-shan-pass','snowlight','tian-shan-charge','dune-riders','pass-of-thunder','seven-red-cliffs','turquoise-cavalcade'],
+  lake: ['sunken-bells','glass-current','blue-viaduct','issyk-dawn','shoreline-afterglow','skyward-current','tian-shan-charge','turquoise-cavalcade','seven-red-cliffs','cities-in-the-wind'],
+  steppe: ['white-saddle','last-caravan','blue-viaduct','jailoo-wind','felt-and-stars','dune-riders','tian-shan-charge','steppe-signal','saffron-riders','pass-of-thunder'],
+  city: ['sunken-bells','rust-horizon','glass-current','forgotten-siding','shoreline-afterglow','railbound-heart','skyward-current','cities-in-the-wind','steppe-signal','turquoise-cavalcade'],
   'monsoon-bay':['bay-glass','rain-on-lattice','reef-after-rain','runway-swallow','skyward-current','glass-current'],
   'monsoon-edo':['crows-at-dusk','sunset-reins','rain-on-lattice','birch-lake','vermillion-tide','indigo-gorge'],
   'monsoon-angkor':['stone-and-rain','lotus-stone','roots-of-the-sky','birch-lake','straits-tide','river-neon'],
@@ -37,10 +37,15 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
     const pool=ROUTE_POOLS[region]||ROUTE_POOLS.steppe;
     // Inside a district, alternate its two local arrangements rather than importing an unrelated scene.
     if(region?.startsWith('monsoon-')){const id=pool.slice(0,2).find(id=>id!==music.state.track)||pool[0];history.push(id);if(history.length>4)history.shift();return id;}
+    // Establish a regional gallop before the first stretch of quieter music.
+    // On a return visit avoid the saved song and let the normal rotation take over.
+    if(history.length===1&&pool[0]!==music.state.track){
+      history.push(pool[0]);return pool[0];
+    }
     const recent=new Set(history.slice(-3).concat(music.state.track));
     let choices=pool.filter(id=>!recent.has(id));
     const lastBrave=brave.has(music.state.track),quietPair=history.length>=2&&history.slice(-2).every(id=>!brave.has(id));
-    const balanced=choices.filter(id=>(lastBrave||history.length===1)?!brave.has(id):quietPair?brave.has(id):true);
+    const balanced=choices.filter(id=>lastBrave?!brave.has(id):quietPair?brave.has(id):true);
     if(balanced.length)choices=balanced;
     const id=choices.length?choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))]:chooseRouteTrack(region,music.state.track,random);
     history.push(id);if(history.length>4)history.shift();return id;
