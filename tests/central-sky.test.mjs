@@ -38,3 +38,14 @@ test('one repeatable mipmap source and a whole-tile surface span the lake',()=>{
  }
  assert.ok(!contains(24,0)&&!contains(67,-7));
 });
+
+test('road profiles separate the travelled lane from the riding margin even on detours',()=>{
+ const {profile}=globalThis.WindPanorama;
+ for(const id of ['lake','mountain','astana','silk','charyn','desert']){
+  const [width,style,earth]=profile({id});
+  assert.equal(style,id==='astana'?2:['lake','mountain'].includes(id)?0:1);
+  assert.ok(width>=4&&width<=(id==='astana'?15:8)&&Number.isInteger(earth));
+  assert.deepEqual(profile({id:id+'-roam',parent:id}),profile({id}));
+ }
+ assert.equal(profile({id:'pass-line',region:'desert'})[1],1);
+});

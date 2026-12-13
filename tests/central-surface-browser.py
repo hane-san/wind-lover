@@ -30,18 +30,54 @@ try:
    page.wait_for_function('window.__wl',timeout=120000)
    page.locator('#featuredTrips [data-journey-route="desert"]').click(timeout=120000)
    page.evaluate('window.__surfaceFreeze=true')
-   sites=[('mountain',2682.20),('charyn',29095.05),('lake',13600),('lake-pass',9000),('desert-roam',1200),('silk',1200),('astana',1200)]
+   sites=[('lake',3230),('mountain',2682.20),('charyn',29095.05),('lake',13600),('lake-pass',9000),('desert-roam',1200),('silk',1200),('astana',1200)]
    for route,s in sites:
     row=page.evaluate('''({route,s})=>{
      const w=__wl,q=__surfaceQA,p=w.tours.at(route,s),path=w.tours.paths.find(p=>p.id===route);
      w.P.pos.set(p.x,p.y+1,p.z);w.rebuildAll();w.placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),24);q.updatePalette(0,true);q.updateVisuals(0);w.scene.updateMatrixWorld(true);document.querySelector('#hint').hidden=true;document.querySelector('#toast').classList.remove('on');
      const roads=[],terrain=[];w.scene.traverse(o=>{if(o.userData.surface==='featured-road')roads.push(o);if(o.userData.surface==='terrain')terrain.push(o)});
+     const decks=[],gardens=[];
+     for(const ch of w.chunks.values())for(const mesh of ch.group.children){
+      const tag=mesh.userData.surface;
+      if(tag==='road-structure')decks.push(mesh);
+      if(tag==='farmyard')gardens.push(mesh);
+      if(['wayside','crops','farmyard','road-structure','featured-road'].includes(tag)){
+       const attrs=mesh.geometry.attributes;
+       for(const attr of Object.values(attrs))if(attr.count!==attrs.position.count||!attr.array.every(Number.isFinite))throw Error('Invalid '+tag+' vertex data');
+      }
+     }
      const seg=path.segments.find(v=>p.s>=v.s&&p.s<=v.s+v.length),clearances=[];
      for(const off of [-seg.half+.5,-seg.half*.5,0,seg.half*.5,seg.half-.5]){
       const x=p.x-p.tz*off,z=p.z+p.tx*off,ray=new THREE.Raycaster(new THREE.Vector3(x,p.y+200,z),new THREE.Vector3(0,-1,0),0,500);
       const road=ray.intersectObjects(roads,false).filter(h=>Math.abs(h.point.y-p.y)<3)[0],ground=ray.intersectObjects(terrain,false)[0];
       if(!road||!ground)throw Error('Missing rendered surface '+JSON.stringify({route,s,off}));
       const clearance=road.point.y-ground.point.y;if(clearance<.10)throw Error('Terrain protrudes through road '+JSON.stringify({route,s,off,clearance}));clearances.push(clearance);
+     }
+     const [width,kind]=WindPanorama.profile(path);
+     if(!(width<seg.half-4))throw Error('No visible riding margin');
+     const ray=new THREE.Raycaster(new THREE.Vector3(p.x,p.y+3,p.z),new THREE.Vector3(0,-1,0),0,6);
+     const surface=ray.intersectObjects(roads,false).find(h=>Math.abs(h.point.y-p.y-.14)<.2);
+     if(!surface)throw Error('No centre surface');
+     const {course,boundary}=surface.object.geometry.attributes,index=surface.face.a;
+     if(Math.abs(course.getZ(index)-width)>.001||course.getW(index)!==kind||
+       boundary.getX(index)!==Math.abs(course.getX(index)))throw Error('Incorrect road material '+route);
+     if(route==='lake'&&s===3230){
+      // The deck was invisible from the shoreline below. Verify the same
+      // curved triangles from underneath on both detail grids.
+      if(Math.min(...clearances)<20)throw Error('No longer sampling a high span');
+      ray.ray.origin.y=p.y-5;ray.ray.direction.y=1;
+      const underside=ray.intersectObjects(decks,false)[0];
+      if(!underside||Math.abs(surface.point.y-underside.point.y-1.65)>.02)throw Error('Open deck from below');
+      let count=0;
+      for(const mesh of gardens){
+       const pos=mesh.geometry.attributes.position;
+       for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),z=pos.getZ(i);
+        if(Math.abs(w.heightAt(x,z)-pos.getY(i))>.03)throw Error('Floating plot');
+        count++;
+       }
+      }
+      if(!count)throw Error('Missing cultivated plots in the lake village');
      }
      for(const key of w.chunks.keys()){const [x,z]=key.split(',').map(Number);if(!q.detailFootprint.footprint.contains((x+.5)*480,(z+.5)*480))throw Error('Unmasked published chunk '+key);}
      q.camera.position.set(p.x-p.tx*35,p.y+15,p.z-p.tz*35);q.camera.lookAt(p.x+p.tx*140,p.y+8,p.z+p.tz*140);q.renderer.render(w.scene,q.camera);

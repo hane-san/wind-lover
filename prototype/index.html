@@ -370,7 +370,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../world/regional-culture.js?v=20261213-scale"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
-<script src="../world/central-panorama.js?v=20261213-scale"></script>
+<script src="../world/central-panorama.js?v=20261213-ground"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
@@ -1348,6 +1348,12 @@ function texMerge(matrices) {
   return g;
 }
 const roadMat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const yardMat=roadMat.clone();
+yardMat.polygonOffsetFactor=-1;yardMat.polygonOffsetUnits=-1;
+yardMat.transparent=true;yardMat.depthWrite=false;
+WindPanorama.garden(yardMat,skyMat.uniforms.grain);
+const routeMat=roadMat.clone();
+WindPanorama.carriageway(routeMat,skyMat.uniforms.grain);
 const centralRoadColours={
   mountain:[0x565b5c,0x837e71],lake:[0x515d64,0x958f83],silk:[0x806b55,0xab906b],
   charyn:[0x7c5542,0xb77750],astana:[0x515961,0x747676]
@@ -1356,7 +1362,7 @@ const centralSurfaces={value:0};
 WindPanorama.weather(propMat,skyMat.uniforms.grain,centralSurfaces);
 WindPanorama.terrain(terrainMat,skyMat.uniforms.grain,centralSurfaces);
 WindPanorama.road(roadMat,skyMat.uniforms.grain,centralSurfaces);
-const SHARED = new Set([terrainMat, waterMat, waterGeo, propMat, softMat, ringMat, ringGeo, planeGeo, roadMat, fenceMat, ...mosaicMats]);
+const SHARED = new Set([terrainMat, waterMat, waterGeo, propMat, softMat, ringMat, ringGeo, planeGeo, roadMat, routeMat, yardMat, fenceMat, ...mosaicMats]);
 function addMosaic(B, x, y, z, ry, w, h, kind) {
   const m = new THREE.Mesh(planeGeo, mosaicMats[kind]);
   m.applyMatrix4(B.clone().multiply(M(x, y, z, ry, w, h, 1)));
@@ -1444,13 +1450,45 @@ function pickSpot(rng, ch, flat = 0.9, avoid = 14) {
 }
 const countOf = (rng, d) => Math.floor(d) + (rng() < d % 1 ? 1 : 0);
 
+// Share the local palette with road edges, including at chunk boundaries.
+function landColourSampler(){
+  const w = newW(), c = [0, 0, 0], hi = [0, 0, 0], rk = [0, 0, 0], sh = [0, 0, 0];
+  return (col,v,x,y,z,slope)=>{
+    biomeW(x, z, w);
+    let amp = 0, off = 0; c.fill(0); hi.fill(0); rk.fill(0); sh.fill(0);
+    for (let b = 0; b < NB; b++) {
+      if (!w[b]) continue; const t = BIOMES[BKEYS[b]].terrain, p = PAL[b];
+      amp += w[b] * t.amp; off += w[b] * t.off;
+      for (let k = 0; k < 3; k++) { c[k] += w[b] * p.low[k]; hi[k] += w[b] * p.high[k]; rk[k] += w[b] * p.rock[k]; sh[k] += w[b] * p.shore[k]; }
+    }
+    const nn = vnoise(x * 0.02, z * 0.02, 99);
+    const th = clamp((y - off + amp * 0.3) / (amp * 1.6) + (nn - 0.5) * 0.35, 0, 1);
+    const tr = clamp((slope - 0.12) * 3.2, 0, 1), ts = y < WATER + 2.5 ? clamp((WATER + 2.5 - y) / 2.5, 0, 1) : 0;
+    let shadeK = 0.92 + nn * 0.16;
+    let fw = 0; for (let b = 0; b < NB; b++) if (w[b] && PAL[b].fields) fw += w[b] * PAL[b].fields;
+    if (fw > 0.02 && y > WATER + 1.5) {
+      // rotated strip fields: cotton, wheat, green rows, ploughed earth
+      const ca = 0.5, fx = x * Math.cos(ca) + z * Math.sin(ca), fz = -x * Math.sin(ca) + z * Math.cos(ca);
+      const id = hash(Math.floor(fx / 80), Math.floor(fz / 34), 31), F = FIELD_COLS[id * FIELD_COLS.length | 0];
+      const kf = fw * 0.82 * (1 - tr);
+      for (let k = 0; k < 3; k++) { c[k] = lerp(c[k], F[k], kf); hi[k] = lerp(hi[k], F[k], kf); }
+      if ((Math.floor(fz / 2.2) & 1) && id > 0.5) shadeK *= 1 - 0.08 * kf; // furrows
+    }
+    for (let k = 0; k < 3; k++) {
+      let v2 = lerp(c[k], hi[k], th); v2 = lerp(v2, rk[k], tr); v2 = lerp(v2, sh[k], ts);
+      col[v * 3 + k] = v2 * shadeK;
+    }
+    tintLand(col,v*3,x,z,w,y,slope);
+    ageLand(col, v * 3);
+  };
+}
 function buildChunkTerrain(ch) { drain(terrainSteps(ch)); }
 function* terrainSteps(ch) {
   const n = SEGS, step = CH / n, x0 = ch.x0, z0 = ch.z0, W = n + 3;
   const hs = new Float32Array(W * W);
   for (let j = 0; j < W; j++) { for (let i = 0; i < W; i++) hs[j * W + i] = heightAt(x0 + (i - 1) * step, z0 + (j - 1) * step); yield; }
   const nv = (n + 1) * (n + 1), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-  const w = newW(), c = [0, 0, 0], hi = [0, 0, 0], rk = [0, 0, 0], sh = [0, 0, 0]; let minH = Infinity;
+  const colour=landColourSampler(); let minH = Infinity;
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
       const v = j * (n + 1) + i, x = x0 + i * step, z = z0 + j * step, y = hs[(j + 1) * W + i + 1];
@@ -1460,32 +1498,7 @@ function* terrainSteps(ch) {
       const nx = -hx, ny = 2 * step, nz = -hz, nl = Math.hypot(nx, ny, nz);
       nor[v * 3] = nx / nl; nor[v * 3 + 1] = ny / nl; nor[v * 3 + 2] = nz / nl;
       uv[v * 2] = i / n; uv[v * 2 + 1] = j / n;
-      biomeW(x, z, w);
-      let amp = 0, off = 0; c.fill(0); hi.fill(0); rk.fill(0); sh.fill(0);
-      for (let b = 0; b < NB; b++) {
-        if (!w[b]) continue; const t = BIOMES[BKEYS[b]].terrain, p = PAL[b];
-        amp += w[b] * t.amp; off += w[b] * t.off;
-        for (let k = 0; k < 3; k++) { c[k] += w[b] * p.low[k]; hi[k] += w[b] * p.high[k]; rk[k] += w[b] * p.rock[k]; sh[k] += w[b] * p.shore[k]; }
-      }
-      const slope = 1 - ny / nl, nn = vnoise(x * 0.02, z * 0.02, 99);
-      const th = clamp((y - off + amp * 0.3) / (amp * 1.6) + (nn - 0.5) * 0.35, 0, 1);
-      const tr = clamp((slope - 0.12) * 3.2, 0, 1), ts = y < WATER + 2.5 ? clamp((WATER + 2.5 - y) / 2.5, 0, 1) : 0;
-      let shadeK = 0.92 + nn * 0.16;
-      let fw = 0; for (let b = 0; b < NB; b++) if (w[b] && PAL[b].fields) fw += w[b] * PAL[b].fields;
-      if (fw > 0.02 && y > WATER + 1.5) {
-        // rotated strip fields: cotton, wheat, green rows, ploughed earth
-        const ca = 0.5, fx = x * Math.cos(ca) + z * Math.sin(ca), fz = -x * Math.sin(ca) + z * Math.cos(ca);
-        const id = hash(Math.floor(fx / 80), Math.floor(fz / 34), 31), F = FIELD_COLS[id * FIELD_COLS.length | 0];
-        const kf = fw * 0.82 * (1 - tr);
-        for (let k = 0; k < 3; k++) { c[k] = lerp(c[k], F[k], kf); hi[k] = lerp(hi[k], F[k], kf); }
-        if ((Math.floor(fz / 2.2) & 1) && id > 0.5) shadeK *= 1 - 0.08 * kf; // furrows
-      }
-      for (let k = 0; k < 3; k++) {
-        let v2 = lerp(c[k], hi[k], th); v2 = lerp(v2, rk[k], tr); v2 = lerp(v2, sh[k], ts);
-        col[v * 3 + k] = v2 * shadeK;
-      }
-      tintLand(col,v*3,x,z,w,y,slope);
-      ageLand(col, v * 3);
+      colour(col,v,x,y,z,1-ny/nl);
     }
     yield;
   }
@@ -1659,13 +1672,13 @@ function buildChunkRailway(ch) {
     for (const track of [-4, 4]) {
       for (const side of [-0.76, 0.76]) strip(a, b, track + side, 0.085, 0.27, RUST);
       // Flush sleepers follow the very same sloping bed as the rails.
-      for(const along of [2,6,10,14]){
+      for(let along=.5;along<16;along++){
         const wear=hash(x+along,track,613);
-        if(wear<.17)continue;
+        if(wear<.22)continue;
         const centre=point(a,track,.185).lerp(point(b,track,.185),along/16);
-        const cross=1.4+wear*.26;
+        const cross=1.29+wear*.14;
         const side=new V3(a.nx,0,a.nz).multiplyScalar(cross);
-        const fore=new V3(b.x-a.x,b.y-a.y,b.z-a.z).normalize().multiplyScalar(.24);
+        const fore=new V3(b.x-a.x,b.y-a.y,b.z-a.z).normalize().multiplyScalar(.14);
         const p=centre.clone().add(side),q=centre.clone().sub(side);
         const r=p.clone().add(fore),s=q.clone().add(fore);
         p.sub(fore);q.sub(fore);
@@ -1688,8 +1701,11 @@ function buildChunkRailway(ch) {
     if (x % 32 === 0) for (const offset of [-18, 18]) {
       const p = point(a, offset), k = hash(x, offset, 614);
       p.y=heightAt(p.x,p.z);if(p.y<WATER||Math.abs(a.y-p.y)>4)continue;
-      structure.add(G.cone, M(p.x, p.y + 0.35, p.z, k * TAU, 0.65 + k, 0.65 + k * 0.5, 0.45), 0x777b57);
-      if(k>.42)structure.add(G.cone,M(p.x+.75,p.y+.26,p.z-.85,k*TAU,.42,.72,.45),0x9e955f);
+      if(tourReserved(p.x,p.z,3)||highway(p.x,p.z).d<HW_HALF+3)continue;
+      for(let i=-3;i<=3;i++){
+        const px=p.x+i*.61,pz=p.z+Math.sin(i*2.1+k),py=terrainRoot(ch,px,pz);
+        if(py>WATER)tussock(structure,px,py,pz,.28+.53*hash(x,i,497),i%2?0xb79b57:0x858557,i+k);
+      }
     }
     // Old catenary masts establish a vanishing point without fences across the rideable bed.
     if (x % 96 === 0) {
@@ -1824,6 +1840,7 @@ function* propSteps(ch, rng) {
     }
   };
   const panel = (s) => {
+    if(biomeMode==='journey'&&WindJourneyClimate.mountain(s.x,s.z,s.y).snow>.16)return;
     const yaw = rng() * TAU, B = M(s.x, s.y - 1, s.z, yaw);
     const floors = 5 + (rng() * 8 | 0), fh = 3, w = 18 + rng() * 14, d = 10, H = floors * fh + 1;
     const col = shade(T.concrete, 0.9 + rng() * 0.15);
@@ -1979,6 +1996,7 @@ function* propSteps(ch, rng) {
   };
   const PASTEL = [0xa9bccb, 0xe2d5a6, 0xd9b2a4, 0xb5cdbe, 0xc4b8cf, 0xd8c9b0];
   const sovblock = (s) => {
+    if(biomeMode==='journey'&&WindJourneyClimate.mountain(s.x,s.z,s.y).snow>.16)return;
     const yaw = rng() * TAU, B = M(s.x, s.y - 1, s.z, yaw);
     const floors = [5, 9, 9, 12, 16][rng() * 5 | 0], fh = 2.8, secs = 3 + (rng() * 4 | 0), w = secs * 12, d = 12, H = floors * fh + 0.8;
     const body = [0xe9e3d6, 0xd8dad4, 0xe8d7c9, 0xe2e0c9, 0xd2ddd8, 0xdcd3cd][rng() * 6 | 0];
@@ -2328,10 +2346,12 @@ function* propSteps(ch, rng) {
     if (i % 8 === 0) yield;
     const x = ch.x0 + rng() * CH, z = ch.z0 + rng() * CH, y = heightAt(x, z);
     if (y < WATER + 0.3 || highway(x, z).d < HW_HALF + 3 || lineReserved(x, z) || tourReserved(x, z, 12)) continue;
-    if (rng() < 0.35) solid.add(G.ico, M(x, y, z, rng() * TAU, 0.5 + rng() * 1.2, 0.3 + rng() * 0.5, 0.5 + rng() * 1.2), shade(PAL_ROCK(), 0.9 + rng() * 0.2));
+    const foot=terrainRoot(ch,x,z);
+    if (rng() < 0.35) solid.add(G.ico, M(x, foot-.03, z, rng() * TAU, 0.24 + rng() * .68, 0.14 + rng() * 0.29, 0.24 + rng() * .68), shade(PAL_ROCK(), 0.9 + rng() * 0.2));
     else {
       const tuft=toRGB(T.tuft);tintLand(tuft,0,x,z,biomeW(x,z,newW()));
-      solid.add(G.cone, M(x, y + 0.35, z, rng() * TAU, 0.35, 0.8 + rng() * 0.6, 0.35), new THREE.Color().setRGB(...tuft).multiplyScalar(.85+rng()*.3));
+      const angle=rng()*TAU,h=.32+rng()*.41,colour=new THREE.Color().setRGB(...tuft).multiplyScalar(.85+rng()*.3).getHex();
+      if(WindJourneyClimate.mountain(x,z,foot).snow<.52&&foot>WATER)tussock(solid,x,foot,z,h,colour,angle);
     }
   }
   yield;
@@ -2401,7 +2421,13 @@ function indexHamlets(){
 }
 function terrainRoot(ch,x,z){
   const u=(x-ch.x0)*SEGS/CH,v=(z-ch.z0)*SEGS/CH;
-  if(u<0||v<0||u>=SEGS||v>=SEGS)return heightAt(x,z);
+  if(u<0||v<0||u>=SEGS||v>=SEGS){
+    // A trunk, doorstep or footing can extend into a not-yet-loaded tile.
+    // Match its future grid instead of sampling the finer analytical field.
+    const step=CH/SEGS,i=Math.floor(x/step),j=Math.floor(z/step);
+    const r=x/step-i,t=z/step-j,h=(di,dj)=>Math.fround(heightAt((i+di)*step,(j+dj)*step));
+    return r+t<=1?h(0,0)*(1-r-t)+h(1,0)*r+h(0,1)*t:h(1,0)*(1-t)+h(0,1)*(1-r)+h(1,1)*(r+t-1);
+  }
   const heights=ch.land.attributes.position.array,stride=SEGS+1;
   const i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,k=3*(j*stride+i)+1;
   const a=heights[k],b=heights[k+3],c=heights[k+stride*3],d=heights[k+stride*3+3];
@@ -2433,7 +2459,63 @@ function shadeFootings(ch){
   for(const c of ch.colliders)if(c.hamlet||c.grove||c.outcrop)stamp(c);
   for(const c of HOME.colliders)if(c.footing)stamp(c);
 }
+// Project the yard onto the actual ground triangles, even when a cottage
+// straddles a tile boundary. No flat rectangles or additional collision floor.
+function garden(ch,m,x,z,yaw,d,route,tint){
+  const c=Math.cos(yaw),s=Math.sin(yaw),step=CH/SEGS;
+  const at=(u,v)=>[x+c*u+s*v,z-s*u+c*v];
+  const local=(px,pz)=>[(px-x)*c-(pz-z)*s,(px-x)*s+(pz-z)*c];
+  const root=(u,v)=>terrainRoot(ch,...at(u,v));
+  const colour=route==='silk'?0xca9a62:route==='lake'?0xc4b084:0xb09b72;
+  const seed=Math.floor(x),row=tint>.5?-1:1;
+  const centre=root(0,0);
+  const valid=(u,v)=>{
+    const [px,pz]=at(u,v),py=terrainRoot(ch,px,pz);
+    if(Math.abs(py-root(u,v+1))>.21||Math.abs(py-root(u+1,v))>.21||Math.abs(py-root(u-1,v))>.21)return false;
+    return py>WATER+1&&!tourReserved(px,pz,3)&&highway(px,pz).d>HW_HALF+3&&
+      !lineReserved(px,pz,1)&&roadDist(px,pz)>8&&Math.abs(py-centre)<2.1;
+  };
+  const beds=[-1,1].filter(side=>[5,9,14].every(v=>[2,6,10].every(u=>valid(side*u,v)))&&
+    (side===row||hash(seed,side,22)>.43));
+  let length=d/2+1;
+  for(let v=length+1;v<=18+tint*9&&valid(0,v);v++)length=v;
+  const patch=(u,v,hw,hd,kind,tone)=>{
+    const [px,pz]=at(u,v),radius=Math.hypot(hw,hd);
+    const startX=Math.floor((px-radius)/step),endX=Math.ceil((px+radius)/step);
+    const startZ=Math.floor((pz-radius)/step),endZ=Math.ceil((pz+radius)/step);
+    const point=(i,j)=>{
+      const a=Math.fround(i*step),b=Math.fround(j*step),[du,dv]=local(a,b);
+      return [a,terrainRoot(ch,i*step,j*step),b,(du-u)/hw,(dv-v)/hd];
+    };
+    const col=toRGB(tone);
+    const emit=p=>{m.p.push(p[0],p[1],p[2]);m.c.push(...col);m.plot.push(p[3],p[4],kind,tint);};
+    for(let i=startX;i<endX;i++)for(let j=startZ;j<endZ;j++){
+      const a=point(i,j),b=point(i+1,j),f=point(i,j+1),g=point(i+1,j+1);
+      for(const p of [a,f,b,b,f,g])emit(p);
+    }
+  };
+  if(length>d/2+2)patch(0,(length+d/2)/2,1.42,(length-d/2)/2+.3,0,colour);
+  for(const side of beds){
+    const crop=side===row?0x546e33:route==='silk'?0x906640:0xa79750;
+    patch(side*6,9.5,4,4.5,1,route==='silk'?0x896143:0x816444);
+    for(let i=0;i<6;i++)for(let j=0;j<9;j++){
+      const k=hash(seed+side*41+i,j,345),u=side*6+(i-2.5)*1.2,v=6.2+j*.81+k*.4;
+      if(k<(side===row?.14:.43))continue;
+      const [a,b]=at(u,v),h=.18+k*.3;
+      const y=root(u,v);
+      if(side===row&&j%2===0)m.plants.add(G.ico,M(a,y+.03,b,k*TAU,.24+k*.12,h*.63,.32),shade(crop,.79+k*.32));
+      tussock(m.plants,a,y,b,.22+h*.85,crop,i+j+k);
+    }
+  }
+  for(let i=0;i<4;i++){
+    const u=.16*Math.sin(4*i),v=d/2+.53+i*.69;
+    if(v>=length||!valid(u,v))break;
+    const [a,b]=at(u,v);
+    m.plants.add(G.box,M(a,root(u,v)-.08,b,yaw+.13*Math.sin(i),1.22,.26,.54),shade(0xa6977d,.91+i*.045));
+  }
+}
 function buildHamlet(ch,m){
+  const ground=new Merger();ground.plot=[];ground.plants=new Merger();
   if(!hamlets.size)indexHamlets();
   for(const {x,z,yaw,tint,route} of hamlets.get(ch.key)||[]){
     if(!scenicClear(x,z,13))continue;
@@ -2500,6 +2582,7 @@ function buildHamlet(ch,m){
     }
     addCollider(x,z,yaw,w/2,d/2,y+base,y+h+(silk?.72:.32));
     ch.colliders.at(-1).hamlet=route;
+    garden(ch,ground,x,z,yaw,d,route,tint);
     // Low scrub collects by the sheltered corners, away from the entrance.
     for(const side of [-1,1]){
       for(let j=0;j<5;j++){
@@ -2515,6 +2598,16 @@ function buildHamlet(ch,m){
       const k=side*edge/2;
       addRamp(x+sn*k,z+cs*k,yaw,w/2+.5,Math.abs(k),y+h+.32,peak-h-.21,-side);
     }
+  }
+  if(ground.plants.p.length){
+    ch.crops=new THREE.Mesh(ground.plants.build(),propMat);
+    ch.crops.userData.surface='crops';ch.group.add(ch.crops);
+  }
+  if(ground.p.length){
+    const geo=ground.build();
+    geo.setAttribute('plot',new THREE.Float32BufferAttribute(ground.plot,4));
+    const yard=new THREE.Mesh(geo,yardMat);
+    yard.userData.surface='farmyard';ch.group.add(yard);
   }
 }
 // Columnar windbreaks and low spreading orchard crowns share one merged draw.
@@ -2611,37 +2704,65 @@ function buildScenicJourney(ch){
   buildHamlet(ch,solid);
   for(const [m,mat]of [[solid,propMat],[leaves,propMat]])if(m.p.length){const mesh=new THREE.Mesh(m.build(),mat);mesh.userData.scenicJourney={count,styles:[...new Set(scenicJourney.at(ch.cx,ch.cz).map(s=>s.style))]};ch.group.add(mesh);}
 }
-// Root small sprays directly in the same terrain triangles the rider sees.
-function buildWayside(ch){
+// A group of short blades shares a root, not a row of upright cones.
+function tussock(m,x,y,z,h,colour,angle,seedHead=false){
+  const a=new V3(),b=new V3(),tip=new V3();
+  for(let i=0;i<6;i++){
+    const dir=angle+2.4*i,u=Math.cos(dir)*h,v=Math.sin(dir)*h;
+    const k=.68+.15*Math.sin(dir+angle)+.05*i;
+    a.set(x+u*.10-v*.082,y-.055,z+v*.10+u*.082);
+    b.set(x+u*.10+v*.082,y-.055,z+v*.10-u*.082);
+    tip.set(x+u*.55+h*.32,y+h*k,z+v*.49);
+    const tint=shade(colour,.74+.09*i);
+    m.tri(a,b,tip,tint);m.tri(b,a,tip,tint);
+    if(seedHead&&i===5)m.add(G.ico,M(tip.x,tip.y,tip.z,angle,.065,.085,.06),seedHead);
+  }
+}
+function* waysideSteps(ch){
   const m=new Merger(),rng=mulberry(seedOf(ch.cx,ch.cz,542)),root=(x,z)=>terrainRoot(ch,x,z);
-  for(let i=0;i<150;i++){
-    const x=ch.x0+8+rng()*(CH-16),z=ch.z0+8+rng()*(CH-16);
+  const gravel=(x,y,z,r,colour)=>{
+    m.add(G.ico,M(x,y-.03,z,rng()*TAU,r,r*.44,r*.74),shade(colour,.78+.37*rng()));
+  };
+  // Group plants around moisture, shelter and the edge of open ground.
+  // Scatter in small batches so a whole shoreline never blocks one frame.
+  for(let i=0;i<(LOWQ?208:276);i++){
+    if(i%24===0)yield;
+    const x=ch.x0+6+rng()*(CH-12),z=ch.z0+6+rng()*(CH-12),y=root(x,z);
+    if(y<WATER+.12)continue;
+    const lake=lakeE(x,z)<2.1,pass=WindJourneyClimate.mountain(x,z,y);
     const road=tourAt(x,z);
-    if(!road||road.d<road.half+10||road.d>130||!['lake','mountain'].includes(road.path.id))continue;
-    if(lineReserved(x,z,9)||highway(x,z).d<HW_HALF+10||roadDist(x,z)<11||
-      TOURS.candidates(x,z).some(r=>r.d<r.half+10))continue;
-    const y=root(x,z),pass=road.path.id==='mountain';
-    if(y<WATER+.5||Math.abs(y-road.y)>45||Math.abs(root(x+2,z)-y)>1.1)continue;
-    const ice=pass?WindJourneyClimate.mountain(x,z,y).snow:0;
-    if(ice>.65){
-      const r=.55+rng()*1.45;
-      m.add(G.ico,M(x,y-.12,z,rng()*TAU,r,r*.54,r*.74),0x596475);
-      m.add(G.ico,M(x,y+r*.26,z,rng(),r*.88,r*.3,r*.68),0xdceaf3);
-      continue;
-    }
-    const straw=rng()<.37;
-    const petal=!straw&&rng()<.28?(pass?0xa591bc:0xe1bb56):null;
-    for(let k=0;k<9;k++){
-      const px=x+8*rng()-4,pz=z+5*rng()-2.5,py=root(px,pz)-.10;
-      const height=.52+rng()*1.18,lean=.35+rng()*.55;
-      const angle=k*2.4,dx=.25*Math.sin(angle),dz=.25*Math.cos(angle);
-      const a=new V3(px-dx,py,pz-dz),b=new V3(px+dx,py,pz+dz),c=new V3(px+lean,py+height,pz);
-      if(petal&&k%3===0)m.add(G.ico,M(c.x,c.y,c.z,angle,.23,.15,.24),petal);
-      const tint=shade(straw?0xc2a564:0x78853e,.82+.32*rng());
-      m.tri(a,b,c,tint);m.tri(b,a,c,tint);
+    const type=road?.path.parent||road?.path.id;
+    const strand=lake&&y<WATER+4,red=type==='charyn',dry=type==='desert'||x>70500&&x<86500;
+    const railVerge=dry&&railway(x,z).d<97;
+    const meadow=pass.region>.25||lake,margin=road&&road.d<road.half+50;
+    if(!strand&&!railVerge&&!margin&&(!road||rng()>.36)&&(!meadow||rng()>.16))continue;
+    if(road&&road.d<road.half+6||railway(x,z).d<21||highway(x,z).d<HW_HALF+6||roadDist(x,z)<12)continue;
+    if(road&&TOURS.candidates(x,z).some(r=>r.d<r.half+6))continue;
+    if(ch.colliders.some(c=>c.hamlet&&Math.hypot(c.x-x,c.z-z)<21))continue;
+    const slope=Math.max(Math.abs(root(x+2,z)-y),Math.abs(root(x,z+2)-y));
+    if(slope>1.25)continue;
+    const moisture=vnoise(x/65,z/46,276),ice=pass.snow;
+    const stone=ice>.6||slope>.72||rng()<(strand?.47:red?.56:dry?.29:.13);
+    const hue=red?0xb76943:dry?0xb59c7b:strand?0xab9a83:0x747574;
+    const plant=strand?0x9c984c:dry||red?0x9d9059:type==='astana'?0xc2ad67:moisture>.48?0x738339:0xb59b54;
+    const flower=meadow&&!strand&&ice<.24&&moisture>.57&&rng()<.38?(lake?0xf7c350:0xb1a5e1):false;
+    const count=stone?3:dry?4:strand?9:6;
+    for(let j=0;j<count;j++){
+      const px=x+(rng()-.5)*7,pz=z+(rng()-.5)*4,py=root(px,pz);
+      if(py<WATER+.05)continue;
+      if(stone){
+        const radius=.14+rng()*(strand?.27:red?.61:.49);
+        gravel(px,py,pz,radius,hue);
+        if(ice>.6)m.add(G.ico,M(px,py+radius*.22,pz,0,radius*.8,radius*.27,radius*.62),0xe1eaf1);
+      }else{
+        const h=(.27+.52*rng())*(strand?1.42:dry?.7:1);
+        tussock(m,px,py,pz,h,plant,rng()*TAU,flower);
+      }
     }
   }
-  if(m.p.length){const verge=new THREE.Mesh(m.build(),propMat);verge.userData.surface='wayside';ch.group.add(verge);}
+  if(m.p.length){
+    ch.verge=new THREE.Mesh(m.build(),propMat);ch.verge.userData.surface='wayside';ch.group.add(ch.verge);
+  }
 }
 // Seed groves by road distance once. Each trunk belongs to the chunk at its foot,
 // including when the road itself lies across a streaming boundary.
@@ -2667,7 +2788,6 @@ function indexHighlandGroves(){
 }
 function buildHighlandGroves(ch){
   if(ch.x0<5800||ch.x0>49000||(ch.x0>24800&&ch.x0<31200))return;
-  buildWayside(ch);
   if(!highlandGroves.size)indexHighlandGroves();
   const sites=highlandGroves.get(ch.key);if(!sites)return;
   const m=new Merger();
@@ -2749,6 +2869,7 @@ function buildCanyon(ch){
 function buildFeaturedRoad(ch) {
   if (biomeMode !== 'journey') return;
   const road = new Merger(), stone = new Merger(), lining = new Merger(), paint = new THREE.Color(0xcfc6ad), asphalt = new THREE.Color(0x646461),snowRoad=new THREE.Color(0xb0b9bd),roadStart=new THREE.Color(),roadEnd=new THREE.Color(),roadMix=new THREE.Color(),vergeStart=new THREE.Color(),vergeEnd=new THREE.Color(),roadSavedStart=new THREE.Color(),roadSavedEnd=new THREE.Color();
+  const course=[],shoulder=[],concrete=new Merger(),boundary=[],earthTint=[],colour=landColourSampler();
   const vertex=(p,side,up=.14)=>{const x=p.x+p.nx*side,z=p.z+p.nz*side,y=p.rawY!==undefined?MON.atlas.mergeHeight(x,z,p.rawY):p.y;return new V3(x,y+up,z);};
   for (const path of TOURS.paths) for (const seg of path.segments) {
     const a = seg.a, b = seg.b, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
@@ -2760,7 +2881,7 @@ function buildFeaturedRoad(ch) {
       if(gradient){const A=verge?vergeStart:roadStart,B=verge?vergeEnd:roadEnd;for(const [v,c]of [[p,A],[r,B],[q,A],[q,A],[r,B],[s,B]]){road.p.push(v.x,v.y,v.z);road.c.push(c.r*gradient,c.g*gradient,c.b*gradient);}}
       else {road.tri(p,r,q,colour);road.tri(q,r,s,colour);}
     };
-    const ice=path.id==='mountain'?WindJourneyClimate.mountain(x,z,y).snow:0;
+    const high=y-heightAt(x,z);
     const sampler=path.realm==='monsoon'?MON.stage(x,z):null;
     let startTrack=h,endTrack=h;
     if(sampler){const start=MON.stage(a.x,a.z),end=MON.stage(b.x,b.z);startTrack=lerp(start.previous.track,start.track,start.blend);endTrack=lerp(end.previous.track,end.track,end.blend);roadStart.setHex(start.previous.road).lerp(roadMix.setHex(start.road),start.blend);roadEnd.setHex(end.previous.road).lerp(roadMix.setHex(end.road),end.blend);vergeStart.setHex(start.previous.verge).lerp(roadMix.setHex(start.verge),start.blend);vergeEnd.setHex(end.previous.verge).lerp(roadMix.setHex(end.verge),end.blend);}
@@ -2772,22 +2893,76 @@ function buildFeaturedRoad(ch) {
         strip(centre*startTrack,width*startTrack,.14,asphalt,1,false,centre*endTrack,width*endTrack);
       }roadStart.copy(A);roadEnd.copy(B);
     }else{
-      // Warm stone, cold slate and oxidised shoulders meet on common edges.
-      const surface=centralRoadColours[path.parent||path.id]||centralRoadColours.mountain;
-      asphalt.setHex(surface[0]).lerp(snowRoad,ice*.26);
-      roadMix.setHex(surface[1]).lerp(snowRoad,ice*.66);
-      strip(0,h*.88,.14,asphalt);
-      for(const side of [-1,1])strip(side*h*.94,h*.06,.14,roadMix);
+      // One continuous surface, including the paint. Keep common edges at
+      // variable-width roaming joins, even across independently built chunks.
+      const [width,kind,earth]=WindPanorama.profile(path);
+      const [pave,aggregate]=centralRoadColours[path.parent||path.id]||centralRoadColours.mountain;
+      const edge=(p,index,s)=>{
+        const half=(h+(path.segments[index]?.half??h))*.5;
+        const ice=(path.parent||path.id)==='mountain'?WindJourneyClimate.mountain(p.x,p.z,p.y).snow:0;
+        const onSpan=smooth(4,12,p.y-heightAt(p.x,p.z));
+        const pavement=asphalt.setHex(pave).lerp(snowRoad,ice*.31).toArray();
+        const margin=roadMix.setHex(earth).lerp(vergeStart.setHex(aggregate),onSpan*.89).lerp(snowRoad,ice*.94).toArray();
+        const verge=side=>{
+          const v=vertex(p,side),tint=[];
+          colour(tint,0,v.x,p.y,v.z,0);
+          return {v,tint};
+        };
+        const left=verge(half),right=verge(-half);
+        return {half,s,pavement,margin,onSpan,ice,left:left.v,right:right.v,leftTint:left.tint,rightTint:right.tint};
+      };
+      const A=edge(a,seg.index-1,seg.s),B=edge(b,seg.index+1,seg.s+seg.length);
+      function emit(row,side){
+        const v=side===1?row.left:row.right;
+        road.p.push(v.x,v.y,v.z);road.c.push(...row.pavement);
+        course.push(side*row.half,row.s,width,kind);shoulder.push(...row.margin);
+        boundary.push(row.half,row.onSpan);
+        earthTint.push(...(side===1?row.leftTint:row.rightTint));
+      }
+      emit(A,1);emit(B,1);emit(A,-1);emit(A,-1);emit(B,1);emit(B,-1);
+      // Close both verges right down to the embankment. Keep the soffit
+      // underneath the very same triangles, including curved, widening spans.
+      const down=v=>new V3(v.x,v.y-1.65,v.z);
+      const al=down(A.left),ar=down(A.right),bl=down(B.left),br=down(B.right);
+      const rim=high>6?0x91897e:aggregate;
+      concrete.tri(A.left,al,B.left,rim);concrete.tri(al,bl,B.left,rim);
+      concrete.tri(A.right,B.right,ar,rim);concrete.tri(ar,B.right,br,rim);
+      concrete.tri(al,ar,bl,0x5d5954);concrete.tri(ar,br,bl,0x5d5954);
+      // Low plants follow the actual two deck triangles. Skip bridges,
+      // junctions, urban paving and gallery entrances.
+      if(!mode&&kind!==2&&high<2&&Math.max(A.onSpan,B.onSpan,A.ice,B.ice)<.36){
+        const local=mulberry(seedOf(Math.floor(x),Math.floor(z),861));
+        for(const side of [-1,1]){
+          if(local()<.38)continue;
+          const u=.15+local()*.7;
+          for(let i=0;i<5;i++){
+            const t=u+(local()-.5)*.16,v=Math.min(t,1-t,.025+local()*.13);
+            const start=side>0?A.left:A.right,end=side>0?B.left:B.right,other=side>0?A.right:B.left;
+            const point=start.clone().lerp(end,t).addScaledVector(other.clone().sub(side>0?start:end),v);
+            if(lineReserved(point.x,point.z,2)||highway(point.x,point.z).d<HW_HALF+3||
+              TOURS.candidates(point.x,point.z).some(r=>r.path!==path&&r.d<r.half+2))continue;
+            tussock(concrete,point.x,point.y,point.z,.19+.34*local(),kind===1?0xa08249:0x7e884c,i+u);
+          }
+        }
+      }
     }
-    if(sampler)for(const side of [-1,1])strip(side*(startTrack+(h-startTrack)/2),(h-startTrack)/2,.14,asphalt,1,true,side*(endTrack+(h-endTrack)/2),(h-endTrack)/2);
-    if(!sampler||['bay','khaosan','donmueang'].includes(sampler.id))for(const off of [-h+1,h-1])strip(off,.11,.17,paint);
-    if((!sampler||['bay','khaosan','donmueang'].includes(sampler.id))&&Math.floor(seg.s/24)%2===0) strip(0,.12,.17,paint);
+    if(sampler){
+      for(const side of [-1,1])strip(side*(startTrack+(h-startTrack)/2),(h-startTrack)/2,.14,asphalt,1,true,side*(endTrack+(h-endTrack)/2),(h-endTrack)/2);
+      if(['bay','khaosan','donmueang'].includes(sampler.id)){
+        for(const off of [-h+1,h-1])strip(off,.11,.17,paint);
+        if(Math.floor(seg.s/24)%2===0)strip(0,.12,.17,paint);
+      }
+    }
     const prev = path.segments[Math.max(0,seg.index-1)];
     for(const side of [-1,1]) {
       // Weathered verge markers give speed parallax without walls through a dodge corridor.
       if(Math.floor(seg.s/24)%3===0 && !mode && (!sampler||['bay','khaosan','donmueang'].includes(sampler.id))) {
-        const px=x-seg.tz*side*(h+1.8),pz=z+seg.tx*side*(h+1.8);
-        stone.add(G.box,M(px,y+.7,pz,yaw,.22,1.4,.22),0xa9a597);
+        const inset=!sampler&&high>6?-.26:1.8,off=side*(h+inset);
+        const px=x-seg.tz*off,pz=z+seg.tx*off,base=sampler?y:high>6?y:terrainRoot(ch,px,pz)-.12;
+        if(sampler||Math.abs(base-y)<2&&!TOURS.candidates(px,pz).some(r=>r.path!==path&&r.d<r.half+2)){
+          stone.add(G.box,M(px,base+(sampler?.7:.65),pz,yaw,sampler?.22:.18,sampler?1.4:1.3,sampler?.22:.18),0xa9a597);
+          if(!sampler)stone.add(G.box,M(px,base+1.07,pz,yaw,.19,.24,.19),0x433d34);
+        }
       }
       if(mode && (mode==='tunnel'||side<0||Math.floor(seg.s/24)%3===0)) {
         const px=x-seg.tz*side*(h+3),pz=z+seg.tx*side*(h+3);
@@ -2815,14 +2990,28 @@ function buildFeaturedRoad(ch) {
         for(const side of [-1,1]) stone.add(G.box,M(x-seg.tz*side*(h+3),y+roofY/2,z+seg.tx*side*(h+3),yaw,1.4,roofY,3),0xa29d90);
       }
     }
-    const floor=heightAt(x,z), high=y-floor;
-    if(high>6) {
-      for(const side of [-1,1]) {
-        const p=vertex(a,side*h,-1.2),q=vertex(b,side*h,-1.2),r=vertex(a,side*h,.05),s=vertex(b,side*h,.05);stone.tri(p,q,r,0x9a978a);stone.tri(r,q,s,0x9a978a);
+    if(high>6&&sampler){
+      for(const side of [-1,1]){
+        const p=vertex(a,side*h,-1.2),q=vertex(b,side*h,-1.2),r=vertex(a,side*h,.05),s=vertex(b,side*h,.05);
+        stone.tri(p,q,r,0x9a978a);stone.tri(r,q,s,0x9a978a);
       }
-      if(Math.floor(seg.s/24)%4===0 && !lineReserved(x,z,45) && highway(x,z).d>HW_HALF+30) {
-        const foot=Math.max(rawHeight(x,z),WATER-3),height=y-foot-1.3;
-        if(height>2) for(const side of [-h-2,h+2]) {const px=x-seg.tz*side,pz=z+seg.tx*side;if(tourReserved(px,pz,1))continue;stone.add(G.box,M(px,foot+height/2,pz,yaw,2.5,height,4),0x9f9b90);addCollider(px,pz,yaw,1.25,2,foot,foot+height);}
+    }
+    if(high>6&&Math.floor(seg.s/24)%4===0&&!lineReserved(x,z,45)&&highway(x,z).d>HW_HALF+30){
+      for(const side of [-1,1]){
+        const px=x-seg.tz*side*(h+2),pz=z+seg.tx*side*(h+2);
+        if(tourReserved(px,pz,1))continue;
+        const foot=sampler?Math.max(rawHeight(x,z),WATER-3):Math.min(heightAt(px,pz),terrainRoot(ch,px,pz))-.65,top=y-1.3;
+        if(top-foot<=2||!sampler&&(heightAt(px,pz)>top-4.2||roadDist(px,pz)<13||
+          TOURS.candidates(px,pz).some(r=>r.path!==path&&r.d<r.half+7)))continue;
+        stone.add(G.box,M(px,(foot+top)/2,pz,yaw,2.5,top-foot,4),0x9f9b90);
+        addCollider(px,pz,yaw,1.25,2,foot,top);
+        if(!sampler){
+          // Each corbel ties an outboard pier into the deck. Its underside
+          // clears lower crossings and leaves the full route open above.
+          const offset=side*(h-.55);
+          stone.add(G.box,M(x-seg.tz*offset,top-.61,z+seg.tx*offset,yaw,8,1.38,4.5),0x827968);
+          addCollider(x-seg.tz*offset,z+seg.tx*offset,yaw,4,2.25,top-1.3,top+.08);
+        }
       }
     }
   }
@@ -2839,7 +3028,20 @@ function buildFeaturedRoad(ch) {
     sign.applyMatrix4(M(point.x,y+3.5,point.z,yaw,8.5,1.6,1));ch.group.add(sign);
     addCollider(point.x,point.z,yaw,.2,.2,y,y+4.3);
   }
-  if(road.p.length) {const mesh=new THREE.Mesh(road.build(),roadMat);mesh.userData.surface='featured-road';ch.group.add(mesh);}
+  if(road.p.length){
+    const geo=road.build();
+    if(course.length){
+      geo.setAttribute('course',new THREE.Float32BufferAttribute(course,4));
+      geo.setAttribute('earthTint',new THREE.Float32BufferAttribute(earthTint,3));
+      geo.setAttribute('boundary',new THREE.Float32BufferAttribute(boundary,2));
+      geo.setAttribute('shoulder',new THREE.Float32BufferAttribute(shoulder,3));
+    }
+    const mesh=new THREE.Mesh(geo,course.length?routeMat:roadMat);
+    mesh.userData.surface='featured-road';ch.group.add(mesh);
+  }
+  if(concrete.p.length){
+    const deck=new THREE.Mesh(concrete.build(),propMat);deck.userData.surface='road-structure';ch.group.add(deck);
+  }
   if(stone.p.length) ch.group.add(new THREE.Mesh(stone.build(),shelterMat));
   if(lining.p.length){const mesh=new THREE.Mesh(lining.build(),tunnelLiningMat);mesh.userData.surface='tunnel-lining';ch.group.add(mesh);}
 }
@@ -3185,7 +3387,7 @@ function* chunkSteps(ch, rng) {
   buildScenicJourney(ch); yield;
   buildChunkRailway(ch); yield;
   yield* propSteps(ch, rng);
-  if(biomeMode==='journey'){buildHighlandGroves(ch);yield;}
+  if(biomeMode==='journey'){buildHighlandGroves(ch);yield;yield* waysideSteps(ch);}
   if(biomeMode==='journey')shadeFootings(ch);
   buildChunkWinds(ch, rng); yield;
   if (rng() < 0.34 && (ch.cx || ch.cz)) {
@@ -6373,6 +6575,16 @@ function updateVisuals(dt) {
   dashPunch = Math.max(0, dashPunch - dt * 2.2);
   const fov = clamp((portrait ? 66 : 52) + S.camFov + (started ? sf * (vehKey==='horse'?3.2:2) * S.fovKick + dashPunch * 0.8 : 0),30,120);
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-6 * cameraDt)); applyLens(); }
+  // Beyond two hundred metres the low plants occupy less than a pixel
+  // on a phone. Keep the terrain tint and tilled rows at all distances.
+  for(const ch of chunks.values()){
+    if(!ch.verge&&!ch.crops)continue;
+    const dx=Math.max(0,Math.abs(camera.position.x-ch.x0-CH/2)-CH/2);
+    const dz=Math.max(0,Math.abs(camera.position.z-ch.z0-CH/2)-CH/2);
+    const near=dx*dx+dz*dz<(LOWQ?220*220:360*360);
+    if(ch.verge)ch.verge.visible=near;
+    if(ch.crops)ch.crops.visible=near;
+  }
   sky.position.copy(camera.position);
   regionalBirds.update(realm==='monsoon'?MON.stage(P.pos.x,P.pos.z):null,t,realm==='monsoon');
 

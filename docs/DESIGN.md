@@ -1,6 +1,6 @@
 # Wind Lover — current design
 
-Updated 11 December 2026. This is the playable baseline after the cultural-detour and repeated-control pass, consolidated for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience; [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
+Updated 13 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
 
 **A melancholy, beautiful riding journey: read incoming missile geometry, dodge with the reins, draw a forgiving bow, land a satisfying hit and carry the gallop into the next landscape.**
 
@@ -91,6 +91,8 @@ Invisible sources cannot spend salvos or produce empty warnings. Removing the la
 ## Surface, sky and audio quality
 
 - Central cut-and-fill reserves every eligible road footprint and its terrain-grid shoulder, considering overlapping roads. Coarse ground and distant railway use a live mask of published detail chunks, including unloads.
+- The visible carriageway is 12.4 m wide at Issyk-Kul and 13.2 m on the Osh road. Gravel, grass and snow shoulders preserve the full 42 m and 56 m available for dodges. Astana has a broad boulevard, while Charyn and the caravan route have unpainted earth and wheel marks. Wear and faded paint share one continuous surface. Bridge undersides follow the deck triangles 1.65 m below the surface. Each pier meets the ground at its own position.
+- Cultivated plots and worn footpaths follow the terrain grid at both resolutions. Steep ground shortens a path or rules out a bed. Small rocks, tussocks, cultivated rows and railway sleepers stay low and decorative. Only nearby tiles render individual crops and wayside plants. Furrows and soil colours keep plots visible further away.
 - Tunnel walls/ceilings follow shared road endpoints and slopes. Continuous joins omit internal caps; width transitions cap only exposed overhangs. Solid cover bounds enclose every span corner. Metric concrete detail needs no image UVs and fades fine patterns with screen footprint; test both WebGL 1 and 2.
 - Five Central palette families colour layered clouds in the existing sky pass. Roads, clouds and ripples share one periodic mipmapped texture. Issyk-Kul spans near and far terrain in one surface with a moving path of sunlight or moonlight. The pass and the city use the physical terrain field for spurs and the boulevard plain. Fog follows the horizon colour. The lake's travel-led sunset/night has priority; night clouds darken and soften stars behind them. Preserve the sampler's distinct regional treatment.
 - Issyk-Kul has turquoise shallows, a broken foam line, poplar groves and a dry meadow verge. The Osh pass has layered spruce, snow-capped stones and rock cut through the snow on steeper slopes. Both terrain resolutions share world-space shading. The atmospheric tint on the distant Tian Shan follows the horizon. Seeded trunks have physical bounds and preserve at least 16 m beyond each featured road edge. Small vegetation follows the actual terrain triangles.

@@ -104,53 +104,67 @@
   }
   // The same noise follows the ground through chunk swaps. Rock seams follow height
   // and dip across the slope, while low meadows stay clear of the snow treatment.
+  const groundCover=`
+    vec3 groundCover(vec3 land,float grade,vec3 albedo){
+      // Large pools of light continue across valley, steppe and desert.
+      // A sheared second projection keeps steep rock faces from smearing.
+      vec2 aspect=vec2(land.x+.53*land.z,land.z-.49*land.x)+land.y*vec2(.36,-1.07);
+      vec3 fold=texture2D(grain,aspect/650.).rgb;
+      float light=texture2D(grain,land.xz/4730.+.042*fold.rb).r;
+      albedo*=mix(vec3(.75,.81,.92),vec3(1.09,1.06,1.),smoothstep(.16,.8,light+.22*(fold.r-.5)));
+      albedo*=.91+.18*fold.b;
+      // Mineral fans and wind-scoured strips on the drier ground.
+      vec3 soil=texture2D(grain,aspect/41.).rgb;
+      float sand=smoothstep(.045,.21,albedo.r-albedo.b)*(1.-smoothstep(.08,.35,grade));
+      float wind=texture2D(grain,vec2(land.x+.4*land.z,land.z-.4*land.x)/vec2(89.,13.)+fold.r*.34).r;
+      albedo*=1.+sand*(.16*(wind-.5)+.25*(soil.r-.5)+.12*(soil.g-.5));
+      if((land.x>5500.&&land.x<26000.&&land.z< -1700.&&land.z> -9600.)||(land.x>31600.&&land.x<49100.)){
+        float pass=smoothstep(31600.,33000.,land.x)*(1.-smoothstep(47300.,49100.,land.x));
+        pass*=1.-smoothstep(1600.,2600.,land.z);
+        float lake=smoothstep(5500.,7900.,land.x)*(1.-smoothstep(23500.,26000.,land.x))
+          *smoothstep(-9600.,-7400.,land.z)*(1.-smoothstep(-3100.,-1700.,land.z));
+        vec2 uv=land.xz+vec2(.33,.7)*land.y;
+        float mist=texture2D(grain,uv/2240.).r;
+        float tuft=texture2D(grain,uv/365.).r;
+        float grit=texture2D(grain,uv/55.).b;
+        vec2 fleck=texture2D(grain,uv/28.).gb;
+        float shadow=smoothstep(.36,.68,mist+.29*(tuft-.5));
+        vec3 base=albedo;
+        vec3 grass=mix(vec3(.46,.58,.27),vec3(.85,.69,.37),smoothstep(.27,.76,tuft+.2*(grit-.5)));
+        float swale=smoothstep(.38,.73,.54*fold.r+.31*mist+.15*grit);
+        vec3 fields=mix(base,grass,.46);
+        fields=mix(fields,vec3(.24,.43,.23),swale*.48);
+        fields*=mix(vec3(.78,.87,.87),vec3(1.12,1.06,.98),smoothstep(.16,.75,light));
+        float coast=1.-smoothstep(-17.,-9.,land.y+tuft*3.);
+        float beach=lake*coast;
+        float wet=1.-smoothstep(-17.95,-16.8,land.y+.5*(grit-.5));
+        vec3 sandbank=mix(vec3(.94,.82,.63),vec3(.52,.48,.39),wet)*(.76+.35*grit);
+        fields=mix(fields,sandbank,beach);
+        fields*=1.+(.14+.18*beach)*(soil.r-.5)+.09*(soil.g-.5);
+        float band=land.y*.14+land.z*.034-land.x*.026+tuft*7.+fold.r*5.;
+        vec3 rock=mix(vec3(.28,.33,.40),vec3(.64,.56,.46),.35+.15*sin(band)+.33*(grit-.5)+.37*fold.b);
+        float ice=smoothstep(350.,570.,land.y+100.*(mist-.5));
+        vec3 snow=mix(vec3(.58,.72,.87),vec3(1.07,1.08,1.05),.38+.55*tuft+.16*grit);
+        vec3 alpine=mix(fields,snow,ice);
+        float cliff=smoothstep(.078,.34,grade+.16*(tuft-.5)+.15*(fold.b-.5));
+        alpine=mix(alpine,rock*(.76+.44*fold.r),cliff);
+        fields=mix(fields,rock,cliff*.78);
+        vec3 cover=mix(fields,alpine,pass);
+        cover*=mix(vec3(.77,.84,.94),vec3(1.06,1.04,.99),shadow)*(.92+.13*grit);
+        cover*=.87+.14*fleck.x+.12*fleck.y;
+        albedo=mix(base,cover,max(pass,lake));
+      }
+      return albedo;
+    }`;
   function terrain(material,grain,enabled){
     material.onBeforeCompile=shader=>{
       shader.uniforms.grain=grain;shader.uniforms.fieldLight=enabled;
       shader.vertexShader='varying vec3 land;varying float grade;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nland=position;grade=1.0-normal.y;');
-      shader.fragmentShader='varying vec3 land;varying float grade;uniform sampler2D grain;uniform float fieldLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      shader.fragmentShader='varying vec3 land;varying float grade;uniform sampler2D grain;uniform float fieldLight;\n'+groundCover+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         if(fieldLight>.5){
-          // Large pools of light continue across valley, steppe and desert.
-          // A sheared second projection keeps steep rock faces from smearing.
-          vec2 aspect=vec2(land.x+.53*land.z,land.z-.49*land.x)+land.y*vec2(.36,-1.07);
-          vec3 fold=texture2D(grain,aspect/650.).rgb;
-          float light=texture2D(grain,land.xz/4730.+.042*fold.rb).r;
-          diffuseColor.rgb*=mix(vec3(.75,.81,.92),vec3(1.09,1.06,1.),smoothstep(.16,.8,light+.22*(fold.r-.5)));
-          diffuseColor.rgb*=.91+.18*fold.b;
-          if((land.x>5500.&&land.x<26000.&&land.z< -1700.&&land.z> -9600.)||(land.x>31600.&&land.x<49100.)){
-            float pass=smoothstep(31600.,33000.,land.x)*(1.-smoothstep(47300.,49100.,land.x));
-            pass*=1.-smoothstep(1600.,2600.,land.z);
-            float lake=smoothstep(5500.,7900.,land.x)*(1.-smoothstep(23500.,26000.,land.x))
-              *smoothstep(-9600.,-7400.,land.z)*(1.-smoothstep(-3100.,-1700.,land.z));
-            vec2 uv=land.xz+vec2(.33,.7)*land.y;
-            float mist=texture2D(grain,uv/2240.).r;
-            float tuft=texture2D(grain,uv/365.).r;
-            float grit=texture2D(grain,uv/55.).b;
-            vec2 fleck=texture2D(grain,uv/28.).gb;
-            float shadow=smoothstep(.36,.68,mist+.29*(tuft-.5));
-            vec3 base=diffuseColor.rgb;
-            vec3 grass=mix(vec3(.46,.58,.27),vec3(.85,.69,.37),smoothstep(.27,.76,tuft+.2*(grit-.5)));
-            float swale=smoothstep(.38,.73,.54*fold.r+.31*mist+.15*grit);
-            vec3 fields=mix(base,grass,.46);
-            fields=mix(fields,vec3(.24,.43,.23),swale*.48);
-            fields*=mix(vec3(.78,.87,.87),vec3(1.12,1.06,.98),smoothstep(.16,.75,light));
-            float coast=1.-smoothstep(-17.,-9.,land.y+tuft*3.);
-            fields=mix(fields,vec3(.94,.82,.63)*(.76+.35*grit),coast*lake);
-            float band=land.y*.14+land.z*.034-land.x*.026+tuft*7.+fold.r*5.;
-            vec3 rock=mix(vec3(.28,.33,.40),vec3(.64,.56,.46),.35+.15*sin(band)+.33*(grit-.5)+.37*fold.b);
-            float ice=smoothstep(350.,570.,land.y+100.*(mist-.5));
-            vec3 snow=mix(vec3(.58,.72,.87),vec3(1.07,1.08,1.05),.38+.55*tuft+.16*grit);
-            vec3 alpine=mix(fields,snow,ice);
-            float cliff=smoothstep(.078,.34,grade+.16*(tuft-.5)+.15*(fold.b-.5));
-            alpine=mix(alpine,rock*(.76+.44*fold.r),cliff);
-            fields=mix(fields,rock,cliff*.78);
-            vec3 cover=mix(fields,alpine,pass);
-            cover*=mix(vec3(.77,.84,.94),vec3(1.06,1.04,.99),shadow)*(.92+.13*grit);
-            cover*=.87+.14*fleck.x+.12*fleck.y;
-            diffuseColor.rgb=mix(base,cover,max(pass,lake));
-          }
+          diffuseColor.rgb = groundCover(land,grade,diffuseColor.rgb);
         }`);
     };
   }
@@ -192,5 +206,82 @@
         }`);
     };
   }
-  globalThis.WindPanorama=Object.freeze({texture,weave,lake,contains,nearLake,terrain,weather,road});
+  function garden(material,grain){
+    material.customProgramCacheKey=()=>'journey-garden';
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.grain=grain;
+      shader.vertexShader='attribute vec4 plot;varying vec4 yard;varying vec2 soil;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nyard=plot;soil=position.xz;');
+      shader.fragmentShader='varying vec4 yard;varying vec2 soil;uniform sampler2D grain;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 grainMask=texture2D(grain,soil/9.).rgb;
+        float row=abs(fract(yard.x*3.333+.5)-.5);
+        float path=abs(yard.x+.16*sin(yard.y*4.+yard.w*8.))+.31*pow(max(0.,yard.y),2.);
+        float limit=max(abs(yard.y),mix(path,abs(yard.x),yard.z));
+        float ragged=limit+.37*(.5-grainMask.r)+.12*(.5-grainMask.g);
+        diffuseColor.a=(1.-smoothstep(.62,1.02,ragged))*mix(.82*(1.-smoothstep(.41,1.,yard.y)),.89,yard.z);
+        if(diffuseColor.a<.01)discard;
+        float ridge=.86+.23*smoothstep(.08,.39,row);
+        diffuseColor.rgb*=mix(1.,ridge,yard.z)*(.73+.36*grainMask.r+.18*grainMask.g);
+      `);
+    };
+  }
+  // Width of the travelled strip, independent of the wider dodgeable deck.
+  // Codes distinguish asphalt, earthen tracks and the city boulevard.
+  const profiles={
+    lake:[6.2,0,0xafa17b],mountain:[6.6,0,0x819053],astana:[13.4,2,0xa69f82],
+    silk:[5.6,1,0xc39e69],charyn:[5.1,1,0xa68455],desert:[4.8,1,0xcfb58a]
+  };
+  function profile(path){return profiles[path.parent||path.id]||profiles[path.region]||profiles.mountain;}
+  function carriageway(material,grain){
+    material.customProgramCacheKey=()=>'journey-carriageway';
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.grain=grain;
+      shader.vertexShader='attribute vec4 course;attribute vec3 shoulder;attribute vec2 boundary;attribute vec3 earthTint;varying vec3 adjoining;varying float eyeDepth;varying vec2 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nadjoining=earthTint;eyeDepth=-(modelViewMatrix*vec4(position,1.)).z;limits=boundary;routeCoord=course;ballast=shoulder;roadPoint=position;');
+      shader.fragmentShader='varying float eyeDepth;varying vec2 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;varying vec3 adjoining;uniform sampler2D grain;\n'+groundCover+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 paving=roadPoint.xz;
+        float d=abs(routeCoord.x),along=routeCoord.y,width=routeCoord.z;
+        float track=1.-step(.45,abs(routeCoord.w-1.)),city=step(1.5,routeCoord.w);
+        float nearView=1.-smoothstep(65.,220.,eyeDepth);
+        vec3 grit=texture2D(grain,paving/14.).rgb;
+        vec3 wash=texture2D(grain,paving/121.).rgb;
+        float flow=texture2D(grain,vec2(routeCoord.x*.075,along*.008)).r;
+        float age=.52*flow+.35*wash.r+.13*grit.b;
+        float edge=d-width+(age-.5)*mix(1.1,5.,track)+.35*(grit.b-.5);
+        vec3 asphalt=diffuseColor.rgb*(.81+.25*age+.10*grit.g+.05*grit.b);
+        float rut=abs(abs(d-width*.48)-.94+(flow-.5)*(.27+track*.48));
+        asphalt*=1.-(.062+.083*track)*(.25+.75*nearView)*(1.-smoothstep(.08,.60,rut))*(.15+1.2*age);
+        vec3 gravel=mix(ballast,asphalt,.42)*(.67+.34*wash.b+.32*grit.g+.12*grit.r);
+        vec3 verge=ballast*(.62+.45*wash.r+.12*flow+.19*grit.b);
+        vec3 surface=mix(asphalt,gravel,smoothstep(-.3-track,1.+track,edge));
+        surface=mix(surface,verge,smoothstep(1.,6.5,edge+3.*(wash.b-.5)));
+        float border=limits.x-d;
+        // A weathered rim and expansion joints give the elevated stretches
+        // depth cues. Feather open shoulders back into the surrounding soil.
+        float bridge=limits.y;
+        float joint=1.-smoothstep(.05,.15,abs(mod(along,24.)-12.));
+        float lip=1.-smoothstep(.27,.46,border);
+        float strip=1.-smoothstep(.035,.105,abs(border-1.25));
+        surface*=1.+bridge*(.17*lip+.14*strip-.095*joint*nearView);
+        // Borrow the adjacent land's palette and the same patches of
+        // shade at the outer edge. Keep the inner shoulder and deck distinct.
+        float blend=(1.-smoothstep(.7,12.,border+(wash.b-.5)*min(border,5.)))*(1.-bridge);
+        blend*=smoothstep(1.,5.,edge)*(1.-city);
+        if(blend>0.)surface=mix(surface,groundCover(roadPoint,0.,adjoining*.98),blend);
+        // Paint belongs to the surface. Fade narrow marks before they can shimmer.
+        float dash=1.-smoothstep(1.65,1.92,abs(mod(along,11.)-5.5));
+        float blur=.00145*max(eyeDepth,0.);
+        float paint=max(1.-smoothstep(.045,.14+blur,abs(d-width+.48)),dash*(1.-smoothstep(.05,.16+blur,d)));
+        if(city>.5){
+          paint=max(paint,max(1.-smoothstep(.06,.15,abs(d-.27)),dash*(1.-smoothstep(.05,.13,abs(mod(d+1.9,4.2)-2.1)))*step(d,12.)));
+          surface=mix(surface,vec3(.48,.50,.45)*(.8+.34*grit.r),smoothstep(2.,2.4,edge)*(1.-smoothstep(6.,6.4,edge)));
+        }
+        float intact=smoothstep(.24,.55,age+.22*(grit.b-.5));
+        diffuseColor.rgb=mix(surface,vec3(.91,.87,.70),paint*(.24+.76*intact)*nearView*(1.-track)*.81);
+      `);
+    };
+  }
+  globalThis.WindPanorama=Object.freeze({texture,weave,lake,contains,nearLake,terrain,weather,road,profile,carriageway,garden});
 })();
