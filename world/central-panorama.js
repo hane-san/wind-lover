@@ -154,6 +154,30 @@
         }`);
     };
   }
+  // Merged props keep world coordinates. Use the same mipmaps as the pasture,
+  // with a finer pattern on foliage and long rain streaks on mineral surfaces.
+  function weather(material,grain,enabled){
+    material.customProgramCacheKey=()=>'central-weathering';
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.grain=grain;shader.uniforms.fieldLight=enabled;
+      shader.vertexShader='varying vec3 site;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nsite=position;');
+      shader.fragmentShader='varying vec3 site;uniform sampler2D grain;uniform float fieldLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        if(fieldLight>.5){
+          vec2 uv=vec2(site.x+.71*site.z,site.y+.36*site.z-.26*site.x);
+          vec2 crossGrain=vec2(site.z-.53*site.x,site.y+.29*site.x);
+          vec3 pores=.56*texture2D(grain,uv/3.7).rgb+.44*texture2D(grain,crossGrain/2.1).rgb;
+          float stain=texture2D(grain,uv/vec2(9.,43.)).r;
+          vec3 col=diffuseColor.rgb;
+          float leaf=smoothstep(.014,.085,col.g-max(col.b,col.r));
+          vec3 plaster=col*(.82+.22*stain+.14*pores.b);
+          vec3 crown=col*(.63+.55*pores.r+.19*pores.b)
+            +vec3(.064,.056,.01)*smoothstep(.51,.86,pores.r);
+          diffuseColor.rgb=mix(plaster,crown,leaf);
+        }`);
+    };
+  }
   function road(material,grain,enabled){
     material.onBeforeCompile=shader=>{
       shader.uniforms.grain=grain;shader.uniforms.wornRoad=enabled;
@@ -168,5 +192,5 @@
         }`);
     };
   }
-  globalThis.WindPanorama=Object.freeze({texture,weave,lake,contains,nearLake,terrain,road});
+  globalThis.WindPanorama=Object.freeze({texture,weave,lake,contains,nearLake,terrain,weather,road});
 })();

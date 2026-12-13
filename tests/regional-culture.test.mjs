@@ -64,3 +64,16 @@ test('individual foundations follow sloping terrain without closing the lanes',(
     }
   }
 });
+
+test('summer pasture shelters match the size of the nearby felt camps and avoid cliffs',()=>{
+  const huts=C.vista('jailoo').filter(p=>p.solid&&p.shape==='cyl');
+  assert.equal(huts.length,5);
+  for(const hut of huts){
+    assert.ok(hut.w>=3.5&&hut.w<=4.6);
+    assert.ok(C.bounds(hut).top<3);
+  }
+  assert.equal(C.vista('jailoo',()=>.5,(x,z)=>.7*z).length,0);
+  const blocks=C.vista('city',()=>.99).filter(p=>p.solid&&p.h>15);
+  assert.equal(blocks.length,7);
+  assert.ok(blocks.every(p=>C.bounds(p).top<36));
+});

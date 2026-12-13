@@ -20,7 +20,7 @@
     const panel=(x,y,z,w,h,colour,ry=0)=>add('panel',x,y,z,w,h,1,colour,false,ry);
     if(style==='city'){
       for(let i=0;i<7;i++){
-        const h=35+noise(i)*80,z=Math.sin(i)*20,x=(i-3)*23;
+        const h=16+Math.floor(noise(i)*6)*3.5,z=Math.sin(i)*20,x=(i-3)*23;
         const {foot,y}=base(x,z,15,22),top=y+h;
         const plaster=[0xcec6ac,0xb2b5ad,0xc6ad95,0xb6b9b3][i%4],paint=[0x5a817f,0x9a6550,0x678199][i%3];
         add('box',x,(top+foot)/2,z,15,top-foot,22,plaster);
@@ -30,18 +30,29 @@
         for(const side of [-1,1]){
           const face=z+11.05*side,turn=side===1?0:Math.PI;
           panel(x-5,y+h*.5,face,2.6,h-4,paint,turn);
-          panel(x,y+2,z+11.1*side,3.2,4,0x393e3d,turn);
+          panel(x,y+1.4,z+11.1*side,2.1,2.8,0x393e3d,turn);
           panel(x+7.55*side,y+h*.5,z,4,h-4,paint,side*Math.PI/2);
-          for(let f=6;f<h-2;f+=5){
+          for(let f=4;f<h-1.5;f+=3.5){
             const t=noise(i*211+f);
             for(const a of [-5,-1.5,3.6]){
-              panel(x+a,y+f,z+11.16*side,a===3.6?5:1.9,2.8,
+              panel(x+a,y+f,z+11.16*side,a===3.6?5:1.9,1.92,
                 a===-5||t<.23?0x34404a:t<.7?0x50626b:0x73858b,turn);
             }
-            panel(x+3.6,y+f-1.2,z+11.25*side,5.3,1.15,t<.4?paint:0x908679,turn);
-            for(const a of [-6,0,6])panel(x+7.63*side,y+f,z+a,3,2.5,0x45535a,side*Math.PI/2);
+            panel(x+3.6,y+f-.86,z+11.25*side,5.3,.83,t<.4?paint:0x908679,turn);
+            for(const a of [-6,0,6])panel(x+7.63*side,y+f,z+a,2.75,1.9,0x45535a,side*Math.PI/2);
           }
         }
+      }
+    }else if(style==='jailoo'){
+      for(const [x,z,r] of [[-32,0,4],[-15,14,3.8],[2,4,4.3],[21,-13,4.5],[34,6,3.7]]){
+        const {foot,y}=base(x,z,r*2,r*2);
+        if(y-foot>3)continue;
+        const ground=floor(x,z),eave=ground+2.65;
+        add('cyl',x,(foot+eave)/2,z,r,eave-foot,r,0xded6c0);
+        add('cone',x,eave+.91,z,r+.22,1.84,r+.22,0xf0e8d5);
+        for(const dy of [.5,2.25])add('cyl',x,ground+dy,z,r+.05,.16,r+.05,0x974944,false);
+        add('cyl',x,eave+1.68,z,.67,.28,.67,0x57473b,false);
+        add('box',x,ground+1,z-r,1.31,2,.18,0x5e4132,false);
       }
     }else if(style==='station'){
       // Leave a broad entrance centred on -36. On a cross slope the rider

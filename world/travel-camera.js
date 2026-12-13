@@ -10,7 +10,7 @@
     // Readiness resets on input/danger, so glances never resume halfway through an avoidance.
     if(calm)s.clock+=dt;else s.clock=0;
     // The mounted view stays centred through long journeys and encounter transitions.
-    const k=1-Math.exp(-3*dt);
+    const k=1-Math.exp(-(blocked?5:3)*dt);
     s.focus+=(clamp(threat,0,1)-s.focus)*(1-Math.exp(-4*dt));
     s.bend+=(clamp(bend,-.08,.08)-s.bend)*(1-Math.exp(-1.8*dt));
     s.side+=(0-s.side)*k;s.pull+=(0-s.pull)*k;s.rise+=(0-s.rise)*k;

@@ -368,9 +368,9 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../world/regional-culture.js?v=20261212-foothills"></script>
+<script src="../world/regional-culture.js?v=20261213-scale"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
-<script src="../world/central-panorama.js?v=20261212-foothills"></script>
+<script src="../world/central-panorama.js?v=20261213-scale"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
@@ -381,12 +381,12 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/route-guidance.js?v=20261211-central"></script>
 <script src="../world/featured-routes.js?v=20261212-wind"></script>
 <script src="../world/horse-riding.js?v=20261030-reins"></script>
-<script src="../world/horse-gait.js?v=20261024-phrase"></script>
+<script src="../world/horse-gait.js?v=20261212-saddle"></script>
 <script src="../world/horse-sound.js?v=20261024-phrase"></script>
 <script src="../world/horse-wake.js?v=20261022-voyage"></script>
 <script src="../world/flow-effects.js?v=20261024-bow"></script>
 <script src="../world/journey-climate.js?v=20261022-voyage"></script>
-<script src="../world/travel-camera.js?v=20261029-voyage"></script>
+<script src="../world/travel-camera.js?v=20261213-seat"></script>
 <script src="../world/horse-archery.js?v=20261025-bow-response"></script>
 <script src="../world/encounter-director.js?v=20261211-sky-patrol"></script>
 <script src="../world/sweeper.js?v=20261025-fixed-grip"></script>
@@ -1353,6 +1353,7 @@ const centralRoadColours={
   charyn:[0x7c5542,0xb77750],astana:[0x515961,0x747676]
 };
 const centralSurfaces={value:0};
+WindPanorama.weather(propMat,skyMat.uniforms.grain,centralSurfaces);
 WindPanorama.terrain(terrainMat,skyMat.uniforms.grain,centralSurfaces);
 WindPanorama.road(roadMat,skyMat.uniforms.grain,centralSurfaces);
 const SHARED = new Set([terrainMat, waterMat, waterGeo, propMat, softMat, ringMat, ringGeo, planeGeo, roadMat, fenceMat, ...mosaicMats]);
@@ -1887,6 +1888,7 @@ function* propSteps(ch, rng) {
   };
   const yurt = (s) => {
     const yaw = rng() * TAU, B = M(s.x, s.y - 0.3, s.z, yaw);
+    if(WindJourneyClimate.mountain(s.x,s.z,s.y).snow>.48)return;
     solid.part(B, G.cyl, 0, 1.3, 0, 4, 2.6, 4, 0xece3cf);
     solid.part(B, G.cone, 0, 3.6, 0, 4.4, 2.2, 4.4, 0xe2d6bc);
     solid.part(B, G.box, 0, 0.9, 4, 1.2, 1.8, 0.3, 0xb13a2e);
@@ -1894,26 +1896,28 @@ function* propSteps(ch, rng) {
   };
   const birch = (x, z) => { if (highway(x, z).d < HW_HALF + 8 || lineReserved(x, z, 10) || tourReserved(x,z,16)) return;
     const y = heightAt(x, z); if (y < WATER + 0.8) return;
-    const h = 7 + rng() * 6, B = M(x, y - 0.3, z, rng() * TAU);
+    if(WindJourneyClimate.mountain(x,z,y).snow>.25)return;
+    const h = 7 + rng() * 6, B = M(x, terrainRoot(ch,x,z) - 0.3, z, rng() * TAU);
     solid.part(B, G.cyl, 0, h / 2, 0, 0.22, h, 0.22, 0xeeeae0);
     for (let i = 0; i < 3; i++) solid.part(B, G.ico, (rng() - 0.5) * 1.6, h * (0.6 + i * 0.14), (rng() - 0.5) * 1.6, 1.6 - i * 0.3, 1.9 - i * 0.3, 1.6 - i * 0.3, shade(T.leaf, 0.85 + rng() * 0.25));
   };
   const fir = (x, z) => { if (highway(x, z).d < HW_HALF + 8 || lineReserved(x, z, 10) || tourReserved(x,z,16)) return;
     const y = heightAt(x, z); if (y < WATER + 0.8) return;
-    const h = 8 + rng() * 8, B = M(x, terrainRoot(ch,x,z) - 0.3, z, rng() * TAU);
-    const frost=T===BIOMES.snow||WindJourneyClimate.mountain(x,z,y).snow>.45;
+    const snowCover=WindJourneyClimate.mountain(x,z,y).snow;
+    const h=(8+rng()*8)*(1-.45*snowCover),B=M(x,terrainRoot(ch,x,z)-.3,z,rng()*TAU);
+    const frost=T===BIOMES.snow||snowCover>.45;
     const branchShade=[.9+rng()*.2,.9+rng()*.2,1.1];
-    if(ch.colliders.some(c=>c.hamlet&&Math.hypot(x-c.x,z-c.z)<14))return;
+    if(snowCover>.88||ch.colliders.some(c=>c.hamlet&&Math.hypot(x-c.x,z-c.z)<14))return;
     (ch.firs??=[]).push({x,z,c:1,s:0,hw:0,hd:0,bottom:y-1,top:y+h});
     solid.part(B, G.cyl, 0, 1, 0, 0.35, 2, 0.35, 0x4a3628);
     for(let i=0;i<3;i++){
-      const r=(2.85-i*.63)*(.8+h*.018),lift=1.7+h*(.26+i*.215);
+      const r=(2.55-i*.59)*(.8+h*.018),lift=1.7+h*(.24+i*.211);
       const pine=shade([0x24453c,0x305341,0x426446][i],branchShade[i]);
       solid.part(B,G.cone,.14*i,lift,0,r,h*.52,r*.91,pine,i*1.7);
       // A broken skirt gives the spruce an uneven silhouette in profile.
       for(let j=0;j<(LOWQ?1:2);j++){
-        const a=j*Math.PI+i*1.9,f=.58+.18*Math.sin(i+j+x);
-        solid.part(B,G.branch,.14*i+r*f*Math.cos(a),lift-h*.105,r*f*Math.sin(a),r*.45,h*.31,r*.41,shade(pine,.85+.13*j),a);
+        const a=j*Math.PI+i*1.9,f=.72+.13*Math.sin(i+j+x);
+        solid.part(B,G.branch,.14*i+r*f*Math.cos(a),lift-h*.105,r*f*Math.sin(a),r*.37,h*.32,r*.39,shade(pine,.82+.18*j),a,-.26*Math.sin(a),.26*Math.cos(a));
       }
       if(frost)solid.part(B,G.cone,.14*i,lift+h*.075,0,r*.76,h*.4,r*.71,0xd6e3ed,i*1.7);
     }
@@ -2060,15 +2064,15 @@ function* propSteps(ch, rng) {
     for (let i = i0; i < Math.min(pts.length - 1, i0 + len); i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dl = Math.hypot(bx - ax, bz - az) || 1, x = ax + (-(bz - az) / dl) * sideK, z = az + ((bx - ax) / dl) * sideK, y = heightAt(x, z);
       if (y < WATER + 0.5) continue;
-      const h = 13 + rng() * 6,yaw=rng()*TAU,leafShade=.85+rng()*.3;
-      if(highway(x,z).d<HW_HALF+5||lineReserved(x,z,5)||tourReserved(x,z,7))continue;
+      const h = 11 + rng() * 6,yaw=rng()*TAU,leafShade=.85+rng()*.3;
+      if(!minorOn(x,z)||highway(x,z).d<HW_HALF+5||lineReserved(x,z,5)||tourReserved(x,z,7))continue;
       const B = M(x, terrainRoot(ch,x,z) - 0.3, z, yaw);
       solid.part(B, G.cyl, 0, 1.5, 0, 0.25, 3, 0.25, 0xd8d2c2);
-      solid.part(B, G.ico, 0, h * 0.58, 0, 1.3, h * 0.45, 1.3, shade(0x5b7a3e, leafShade));
+      poplarCrown(solid,B,h,shade(0x5b7a3e,leafShade),yaw);
     }
   };
   const apricot = (x, z) => { if (highway(x, z).d < HW_HALF + 8 || lineReserved(x, z, 10) || tourReserved(x,z,16)) return;
-    const y = heightAt(x, z); if (y < WATER + 0.8 || roadDist(x, z) < 8) return;
+    const y = terrainRoot(ch,x,z); if (y < WATER + 0.8 || roadDist(x,z)<8||WindJourneyClimate.mountain(x,z,y).snow>.15)return;
     const B = M(x, y - 0.2, z, rng() * TAU);
     solid.part(B, G.cyl, 0, 1.2, 0, 0.25, 2.4, 0.25, 0x5e4a36);
     solid.part(B, G.ico, 0, 3.6, 0, 2.6, 2.0, 2.6, shade(T.leaf, 0.85 + rng() * 0.3));
@@ -2257,16 +2261,21 @@ function* propSteps(ch, rng) {
   for (const pts of ch.roads || []) {
     if (rng() > 0.45) continue;
     const i = 4 + (rng() * Math.max(1, pts.length - 9) | 0), [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-    if (!inChunk(ax, az) || lineReserved(ax, az, 25) || highway(ax, az).d < HW_HALF + 25 || tourReserved(ax, az, 30)) continue;
+    if (!inChunk(ax, az) || !minorOn(ax,az) || !minorOn(bx,bz) || lineReserved(ax, az, 25) || highway(ax, az).d < HW_HALF + 25 || tourReserved(ax, az, 30)) continue;
     const dl = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / dl, uz = (bz - az) / dl, yaw = Math.atan2(ux, uz), hd = 9, rise = 2.4 + rng() * 1.0;
     const y1 = surfaceAt(ax - ux * hd, az - uz * hd), y2 = surfaceAt(ax + ux * hd, az + uz * hd), top = Math.max(y1, y2) + rise;
+    if(Math.abs(y1-y2)>1.75||Math.abs((y1+y2)/2-heightAt(ax,az))>1)continue;
     slab(ax - ux * hd, az - uz * hd, yaw, 4.8, hd, y1 - 0.2, top - y1, 1);
     slab(ax + ux * hd, az + uz * hd, yaw, 4.8, hd, y2 - 0.2, top - y2, -1);
     for (let k = 0; k < 3; k++) solid.add(G.ico, M(ax + (rng() - 0.5) * 8, surfaceAt(ax, az) + 0.4, az + (rng() - 0.5) * 8, rng() * TAU, 1 + rng(), 0.6, 1 + rng()), 0x9a958a);
   }
   for (let i = countOf(rng, 0.7); i > 0; i--) {
     const sp = pickSpot(rng, ch, 0.88, 8); if (!sp) continue;
+    // A fallen deck belongs near a crossing or works. Leave the open
+    // pastures free of isolated slabs and their matching launch surfaces.
+    if(biomeMode==='journey'&&roadDist(sp.x,sp.z)>42&&highway(sp.x,sp.z).d>HW_HALF+80&&railway(sp.x,sp.z).d>85)continue;
     const yaw = rng() * TAU, hd = 10 + rng() * 4, rise = 2.8 + rng() * 1.4;
+    if([-1,1].some(side=>Math.abs(terrainRoot(ch,sp.x+side*Math.sin(yaw)*hd,sp.z+side*Math.cos(yaw)*hd)-sp.y)>1.25))continue;
     slab(sp.x, sp.z, yaw, 4 + rng() * 2, hd, sp.y - 0.3, rise, 1);
     const c = Math.cos(yaw), sn = Math.sin(yaw);
     for (let k = 0; k < 4; k++) solid.add(G.box, M(sp.x + sn * hd * 0.85 + (rng() - 0.5) * 4, sp.y + rise * 0.4, sp.z + c * hd * 0.85 + (rng() - 0.5) * 4, rng() * TAU, 1.5 + rng() * 2, rise * 0.8, 1.2 + rng()), 0x9e9a90);
@@ -2428,47 +2437,93 @@ function buildHamlet(ch,m){
   if(!hamlets.size)indexHamlets();
   for(const {x,z,yaw,tint,route} of hamlets.get(ch.key)||[]){
     if(!scenicClear(x,z,13))continue;
-    const w=14+5*tint,d=11,h=5.4+tint,cs=Math.cos(yaw),sn=Math.sin(yaw);
+    const silk=route==='silk',alpine=route==='mountain';
+    const w=(silk?11:9.8)+3.8*tint,d=alpine?7.4:8.1,h=3.54+.48*tint,cs=Math.cos(yaw),sn=Math.sin(yaw);
     let lo=Infinity,hi=-Infinity;
     for(const i of [-w/2,0,w/2])for(const j of [-d/2,0,d/2]){
       const px=x+i*cs+j*sn,pz=z-i*sn+j*cs;
       const floor=heightAt(px,pz),land=terrainRoot(ch,px,pz);
       lo=Math.min(lo,floor,land);hi=Math.max(hi,floor,land);
     }
-    if(hi-lo>3.2||lo<WATER+1)continue;
+    if(hi-lo>1.62||lo<WATER+1)continue;
     const y=(lo+hi)/2,base=lo-y-1,B=M(x,y,z,yaw);
-    const silk=route==='silk',roof=silk?0x906949:tint<.3?0x914e3f:tint<.72?0x466869:0x69777c;
+    const roof=silk?0x906949:tint<.3?0x914e3f:tint<.72?0x466869:0x69777c;
     const wall=silk?0xd3ae7b:tint<.5?0xefe0c0:0xd7cbb6,trim=silk?0x237e81:0x416779;
     const box=(a,b,c,u,v,w,col,rx=0)=>m.part(B,G.box,a,b,c,u,v,w,col,0,rx);
     box(0,(h+base)/2,0,w,h-base,d,wall);
-    box(0,(base+.95)/2,0,w+.12,.95-base,d+.12,0x827363);
-    box(0,h-.32,0,w+.1,.64,d+.1,shade(wall,.65));
-    box(0,h,0,w+1.1,.36,d+1.15,0x5c4636);
-    const pitch=silk?0:.41,peak=h+.33+Math.tan(pitch)*(d/2+.6);
+    box(0,(base+.52)/2,0,w+.12,.52-base,d+.12,0x827363);
+    box(0,h-.18,0,w+.1,.36,d+.1,shade(wall,.65));
+    box(0,h,0,w+.86,.22,d+.94,0x5c4636);
+    const pitch=silk?0:(alpine?.49:.34),edge=d/2+.46,peak=h+.21+Math.tan(pitch)*edge;
     for(const side of [-1,1]){
-      const edge=d/2+.6;
-      box(0,(h+.33+peak)/2,side*edge/2,w+1.35,.32,edge/Math.cos(pitch)+.06,roof,pitch*side);
-      for(const a of [-.34,0,.34]){
-        const door=a===0&&side===1;
-        box(a*w,door?2:2.95,side*(d/2+.12),2.65,door?4:2.6,.22,trim);
-        box(a*w,door?1.9:2.95,side*(d/2+.25),2.12,door?3.6:2.1,.12,door?0x62432e:0x303f41);
-        if(!door)box(a*w,2.95,side*(d/2+.34),.16,2.15,.12,0xd1c1a0);
+      const span=edge/Math.cos(pitch);
+      box(0,(h+.21+peak)/2,side*edge/2,w+1,.22,span+.06,roof,pitch*side);
+      if(!silk){
+        for(let j=-5;j<=5;j++){
+          box(j*w/10,(h+.21+peak)/2+.115,side*edge/2,.048,.054,span,shade(roof,.76),pitch*side);
+        }
       }
-      for(const b of [-2.6,2.6])box(side*(w/2+.08),2.9,b,.2,2.25,1.95,0x38474a);
+      for(const a of [-.33,0,.33]){
+        const door=a===0&&side===1,front=side*(d/2+.08);
+        if(door){
+          const sill=terrainRoot(ch,x+sn*d/2,z+cs*d/2)-y;
+          box(0,sill+1.28,front,1.68,2.56,.18,trim);
+          box(0,sill+1.16,front+side*.105,1.36,2.32,.09,0x614730);
+          box(.44,sill+1.11,front+side*.19,.1,.16,.09,0xbd9763);
+        }else{
+          box(a*w,1.94,front,1.74,1.74,.18,trim);
+          box(a*w,1.94,front+side*.11,1.41,1.46,.09,0x38494f);
+          box(a*w,1.94,front+side*.19,.08,1.49,.09,0xd1c1a0);
+          box(a*w,2.2,front+side*.18,1.44,.08,.08,0xd1c1a0);
+          box(a*w,1.07,front+side*.12,1.92,.13,.31,0xb8ac91);
+        }
+      }
+      for(const b of [-1.85,1.85]){
+        box(side*(w/2+.07),1.94,b,.16,1.69,1.61,trim);
+        box(side*(w/2+.17),1.94,b,.09,1.42,1.3,0x38474a);
+        box(side*(w/2+.24),1.94,b,.07,1.46,.09,0xd1c1a0);
+      }
       if(!silk){
         const point=(b,c)=>new V3(side*w/2,b,c).applyMatrix4(B);
         m.tri(point(h,-side*edge),point(peak,0),point(h,side*edge),shade(wall,.82));
       }
     }
-    box(0,peak+.14,0,w+1.4,.26,.47,shade(roof,.72));
-    if(!silk)box(-w*.29,peak-.18,-2,1.22,3.55,1.27,0x856655);
-    addCollider(x,z,yaw,w/2,d/2,y+base,y+h+.49);
+    if(silk){
+      for(const side of [-1,1]){
+        box(0,peak+.29,side*d/2,w,.43,.29,wall);
+        box(side*w/2,peak+.29,0,.29,.43,d,wall);
+      }
+    }else{
+      box(0,peak+.09,0,w+1.06,.19,.32,shade(roof,.72));
+      box(-w*.29,peak-.34,-1.46,.66,2.25,.68,0x856655);
+      box(-w*.29,peak+.8,-1.46,.78,.18,.79,0x634b3c);
+    }
+    addCollider(x,z,yaw,w/2,d/2,y+base,y+h+(silk?.72:.32));
     ch.colliders.at(-1).hamlet=route;
+    // Low scrub collects by the sheltered corners, away from the entrance.
+    for(const side of [-1,1]){
+      for(let j=0;j<5;j++){
+        const seed=hash(Math.floor(x),j+6*side,187);
+        const lx=side*(w*.5+.45+.52*seed),lz=d*(.4-j*.15);
+        const px=x+cs*lx+sn*lz,pz=z-sn*lx+cs*lz,r=.29+seed*.56;
+        m.add(G.ico,M(px,terrainRoot(ch,px,pz)+r*.33,pz,seed*TAU,r,r*.82,r*1.21),
+          shade(silk?0x9e945b:alpine?0x53673b:0x738235,.72+seed*.42));
+      }
+    }
     // Two sloping roof solids, matching the existing ramp convention.
     if(!silk)for(const side of [-1,1]){
-      const k=side*(d/2+.6)/2;
-      addRamp(x+sn*k,z+cs*k,yaw,w/2+.65,Math.abs(k),y+h+.49,peak-h-.33,-side);
+      const k=side*edge/2;
+      addRamp(x+sn*k,z+cs*k,yaw,w/2+.5,Math.abs(k),y+h+.32,peak-h-.21,-side);
     }
+  }
+}
+// Columnar windbreaks and low spreading orchard crowns share one merged draw.
+function poplarCrown(m,B,h,leaf,phase){
+  const r=h*.107;
+  for(let i=0;i<4;i++){
+    const a=phase+i*2.4,k=[.76,.86,.77,.54][i];
+    m.part(B,G.ico,Math.cos(a)*r*.25,h*(.34+.15*i),Math.sin(a)*r*.26,
+      r*k,h*(.216+.018*i),r*k,shade(leaf,.76+.12*i),a);
   }
 }
 function buildScenicJourney(ch){
@@ -2515,20 +2570,32 @@ function buildScenicJourney(ch){
       const desert=style==='saxaul';
       for(let k=0;k<5;k++){
         const px=x+Math.sin(yaw)*(k-2)*(desert?14:18),pz=z+Math.cos(yaw)*(k-2)*(desert?14:18);
-        if(!scenicClear(px,pz,desert?4:6))continue;const foot=heightAt(px,pz),h=desert?2.6+hash(seed,k,2301)*2.2:15+hash(seed,k,2301)*13;
+        if(!scenicClear(px,pz,desert?4:6))continue;const foot=terrainRoot(ch,px,pz),h=desert?1.7+hash(seed,k,2301)*1.65:11+hash(seed,k,2301)*9;
         if(!desert&&site.route==='mountain'&&WindJourneyClimate.mountain(px,pz,foot).snow>.84)continue;
         solid.add(G.cyl,M(px,foot+h*.36,pz,0,desert?.13:.45,h*.72,desert?.13:.45),desert?0x8a7960:0x736b57);addCollider(px,pz,0,desert?.13:.45,desert?.13:.45,foot,foot+h*.72);
         if(desert){for(let branch=0;branch<3;branch++)leaves.add(G.ico,M(px+Math.sin(branch*2.3)*1.3,foot+h*(.58+branch*.08),pz+Math.cos(branch*2.3)*1.3,yaw,1.5,.9,1.4),0x89916b);}
-        else for(let tier=0;tier<3;tier++)leaves.add(G.cone,M(px,foot+h*(.49+tier*.18),pz,0,4.1-tier*.9,h*(.57-tier*.08),4.1-tier*.9),snow>.55?0xb2c3bc:0x526e62);
+        else for(let tier=0;tier<3;tier++)leaves.add(G.cone,M(px,foot+h*(.49+tier*.18),pz,0,h*(.203-tier*.046),h*(.57-tier*.08),h*(.203-tier*.046)),snow>.55?0xb2c3bc:0x526e62);
         count++;
       }
     }else if(style==='poplars'||style==='orchard'){
       const orchard=style==='orchard';
       for(let k=0;k<5;k++){
         const dx=(k-2)*(orchard?12:19),px=x+Math.sin(yaw)*dx,pz=z+Math.cos(yaw)*dx;
-        if(!scenicClear(px,pz,orchard?6:5))continue;const foot=heightAt(px,pz),h=(orchard?7:19)+hash(seed,k,2020)*(orchard?4:11);
-        solid.add(G.cyl,M(px,foot+h*.37,pz,0,.45,h*.74,.45),0x756d58);addCollider(px,pz,0,.45,.45,foot,foot+h*.74);
-        leaves.add(G.ico,M(px,foot+h*.67,pz,0,orchard?4.4:3.1,h*.42,orchard?4.4:3.1),snow>.6?0xbfcac6:site.route==='desert'?0x788767:seed%3?0x71896a:0x92985f);count++;
+        if(!scenicClear(px,pz,orchard?6:5))continue;
+        const foot=terrainRoot(ch,px,pz);
+        if(site.route==='mountain'&&WindJourneyClimate.mountain(px,pz,foot).snow>.16)continue;
+        const t=hash(seed,k,2020),h=orchard?5.2+t*2.4:12+t*8;
+        const B=M(px,foot,pz,yaw),trunk=orchard?.21:.25;
+        solid.part(B,G.cyl,0,h*.26-.35,0,trunk,h*.52+.7,trunk,0x735943);
+        addCollider(px,pz,0,trunk,trunk,foot-.7,foot+h*.52);
+        if(orchard){
+          for(let j=0;j<4;j++){
+            const a=TAU*(j*.25+t);
+            leaves.part(B,G.ico,Math.sin(a)*1.48,h*(.58+j*.068),Math.cos(a)*1.48,
+              2.02,1.75,2.25,shade(site.route==='silk'?0x879846:0x758944,.8+j*.1),a);
+          }
+        }else poplarCrown(leaves,B,h,seed%3?0x658248:0x949957,t*TAU);
+        count++;
       }
     }else if(style==='memory'){
       if(!scenicClear(x,z,6))continue;const foot=heightAt(x,z),h=7+seed%5;
@@ -2593,7 +2660,7 @@ function indexHighlandGroves(){
         const x=p.x+p.tx*along-p.tz*off,z=p.z+p.tz*along+p.tx*off;
         const key=Math.floor(x/CH)+','+Math.floor(z/CH);
         if(!highlandGroves.has(key))highlandGroves.set(key,[]);
-        highlandGroves.get(key).push({x,z,pass,h:11+rng()*15,tint:rng()});
+        highlandGroves.get(key).push({x,z,pass,height:10+rng()*10,tint:rng()});
       }
     }
   }
@@ -2604,11 +2671,14 @@ function buildHighlandGroves(ch){
   if(!highlandGroves.size)indexHighlandGroves();
   const sites=highlandGroves.get(ch.key);if(!sites)return;
   const m=new Merger();
-  for(const {x,z,pass,h,tint} of sites){
+  for(const {x,z,pass,height,tint} of sites){
     if(!scenicClear(x,z,4))continue;
     const y=heightAt(x,z);
     if(Math.abs(heightAt(x+3,z)-y)>2||Math.abs(heightAt(x,z+3)-y)>2)continue;
     const ice=pass?WindJourneyClimate.mountain(x,z,y).snow:0;
+    // Sparse, stunted trees give way to an open saddle above the snow line.
+    if(ice>.93||ice>.62&&tint<ice*.83)continue;
+    const h=height*(1-.55*ice);
     const bottom=Math.min(y,terrainRoot(ch,x,z))-1;
     m.add(G.box,M(x,(y+h*.54+bottom)/2,z,tint,.68,y+h*.54-bottom,.68),0x564638);
     addCollider(x,z,tint,.34,.34,y-2,y+h*.54);
@@ -2620,9 +2690,7 @@ function buildHighlandGroves(ch){
         if(ice>.25)m.add(G.cone,M(x,top-depth*.35+.24,z,tint+i,r*.81,depth*.70,r*.81),shade(0xe4f1fa,.77+i*.07));
       }
     }else{
-      const leaf=tint>.74?0xb7a454:0x657f39;
-      m.add(G.ico,M(x,y+h*.57,z,tint,h*.146,h*.41,h*.15),shade(leaf,.8));
-      m.add(G.ico,M(x+.31,y+h*.78,z,2*tint,h*.096,h*.29,h*.102),shade(leaf,1.15));
+      poplarCrown(m,M(x,y,z,tint),h,tint>.82?0xa89b50:0x657f39,tint*TAU);
     }
   }
   if(m.p.length){const mesh=new THREE.Mesh(m.build(),propMat);mesh.userData.surface='highland-grove';ch.group.add(mesh);}
@@ -2640,8 +2708,13 @@ function buildMountainRiver(ch){
     for(let i=0;i<5;i++){
       const tx=x+(hash(seg.index,i,1994)-.5)*75,tz=z+(i%2?-1:1)*(70+hash(seg.index,i,1995)*130);
       if(tourReserved(tx,tz,28)||lineReserved(tx,tz,24)||highway(tx,tz).d<HW_HALF+24)continue;
-      const base=heightAt(tx,tz),h=13+hash(seg.index,i,1996)*13;
-      trees.add(G.cyl,M(tx,base+h*.35,tz,0,.55,h*.7,.55),0x766b55);trees.add(G.cone,M(tx,base+h*.6,tz,0,4.5,h*.9,4.5),0x4f6c60);
+      const base=terrainRoot(ch,tx,tz),ice=WindJourneyClimate.mountain(tx,tz,base).snow;
+      if(ice>.88)continue;
+      const h=(10+hash(seg.index,i,1996)*9)*(1-.48*ice);
+      trees.add(G.cyl,M(tx,base+h*.35,tz,0,.55,h*.7,.55),0x766b55);for(let tier=0;tier<3;tier++){
+        const radius=h*(.19-.041*tier);
+        trees.add(G.cone,M(tx,base+h*(.42+.19*tier),tz,tier,radius,h*(.52-.046*tier),radius),ice>.5&&tier===2?0xc5d2ce:0x4f6c60);
+      }
       addCollider(tx,tz,0,.55,.55,base,base+h*.7);
     }
   }
@@ -2795,6 +2868,7 @@ function buildFeaturedVista() {
     const y=heightAt(x,z);if(y<WATER+.5)return;const m=new Merger(),B=M(x,y,z,0,scale,scale,scale),wall=0xb5a28b;
     const detailed=WindRegionalCulture.vista(style,i=>hash(i,Math.round(x),933),
       (dx,dz)=>(heightAt(x+dx*scale,z+dz*scale)-y)/scale);
+    if(style==='jailoo'&&(!detailed.length||WindJourneyClimate.mountain(x,z,y).snow>.55))return;
     if(detailed){for(const p of detailed)m.part(B,G[p.shape],p.x,p.y,p.z,p.w,p.h,p.d,p.colour,p.ry||0,p.rx||0,p.rz||0);
     } else if(style==='bluegate') {
       for(const [xx,zz]of [[-58,0],[58,0],[0,40]]){
@@ -2808,13 +2882,6 @@ function buildFeaturedVista() {
       m.part(B,G.box,0,22,14,156,44,32,0xd4d4bc);m.part(B,G.box,0,46,-6,174,5,12,0xc4b794);
       for(let i=-5;i<=5;i++)m.part(B,G.cyl,i*14,20,-12,2.5,40,2.5,0xe2e1cd);
       m.part(B,G.half,0,48,12,29,25,24,0x9ba58a);
-    } else if(style==='jailoo') {
-      for(let i=0;i<5;i++) {
-        const xx=(i-2)*29,zz=Math.sin(i*2.1)*24,base=(heightAt(x+xx*scale,z+zz*scale)-y)/scale;
-        m.part(B,G.cyl,xx,base+4.5,zz,10,9,10,0xded6c0);m.part(B,G.cone,xx,base+12,zz,11,7,11,0xf0e8d5);
-        m.part(B,G.cyl,xx,base+7.8,zz,10.2,.8,10.2,0x9b4940);m.part(B,G.cyl,xx,base+15.7,zz,2,.6,2,0x4d5149);
-        m.part(B,G.box,xx,base+3.6,zz-10.1,3.8,7.2,.3,0x664437);
-      }
     } else if(style==='balbal') {
       m.part(B,G.cyl,0,22,0,7,44,7,0xa88d6e);m.part(B,G.cyl,0,45,0,8,2,8,0x7f796a);
       for(let i=0;i<11;i++){const xx=(i-5)*17,zz=33+Math.sin(i)*9;m.part(B,G.box,xx,4,zz,3,8,3,0x8b8d7c);m.part(B,G.half,xx,8,zz,2,3,2,0xb4aa91);}
@@ -2827,7 +2894,7 @@ function buildFeaturedVista() {
     } else {
       for(let i=0;i<7;i++){const h=35+hash(i,Math.round(x),933)*80;m.part(B,G.box,(i-3)*23,h/2,Math.sin(i)*20,15,h,22,0x9a9c91);for(let f=6;f<h;f+=7)m.part(B,G.box,(i-3)*23,f,-11+Math.sin(i)*20,15.1,1.4,.15,0x4e605f);}
     }
-    const mat=new THREE.MeshLambertMaterial({vertexColors:true}),mesh=new THREE.Mesh(m.build(),mat);mesh.userData.vista={x,y,z,style,scale};featuredVista.add(mesh);
+    const mesh=new THREE.Mesh(m.build(),propMat);mesh.userData.vista={x,y,z,style,scale};featuredVista.add(mesh);
     const block=(lx,lz,hw,hd,lo,hi)=>HOME.colliders.push({x:x+lx*scale,z:z+lz*scale,c:1,s:0,hw:hw*scale,hd:hd*scale,bottom:y+lo*scale,top:y+hi*scale});
     if(detailed){
       for(const p of detailed)if(p.solid){
@@ -2836,7 +2903,6 @@ function buildFeaturedVista() {
         if(p.shape==='box'&&p.h>15)HOME.colliders.at(-1).footing=true;
       }
     }
-    else if(style==='jailoo')for(let i=0;i<5;i++){const xx=(i-2)*29,zz=Math.sin(i*2.1)*24,base=(heightAt(x+xx*scale,z+zz*scale)-y)/scale;block(xx,zz,10,10,base,base+15.8);}
     else if(style==='balbal'){block(0,0,8,8,0,46);for(let i=0;i<11;i++)block((i-5)*17,33+Math.sin(i)*9,2,2,0,11);}
     else if(style==='caravan'){for(const side of [-1,1]){block(side*37,0,7,40,0,24);block(side*28,-40,5,5,0,34);}block(0,-40,32,6,23,31);block(0,40,42,6,0,27);}
     else if(style==='aqueduct')for(let i=0;i<10;i++){block((i-4.5)*24,0,2.5,3.5,0,34);if(i!==4&&i!==7)block((i-4.5)*24+12,0,12,4,33,37);}
@@ -2851,7 +2917,7 @@ function buildFeaturedVista() {
     return true;
   };
   for(const [x,side,style,scale] of [[76700,520,'station',1],[78600,-720,'dome',1.6],[81200,850,'city',1.1],[85000,-600,'dome',1.1]])addSite(x,railZ(x)+side,style,scale);
-  for(const [id,fraction,side,style,scale] of [['mountain',.18,380,'station',.8],['mountain',.5,-680,'city',1.1],['mountain',.8,520,'station',1.1],['lake',.08,-460,'city',1.3],['lake',.3,-420,'station',1],['lake',.68,-500,'dome',1],['lake',.87,-460,'city',1.2]]) {
+  for(const [id,fraction,side,style,scale] of [['mountain',.18,380,'station',.8],['mountain',.8,520,'station',1.1],['lake',.08,-460,'city',1],['lake',.3,-420,'station',1],['lake',.68,-500,'dome',1],['lake',.87,-460,'city',1]]) {
     const p=TOURS.at(id,TOURS.paths.find(p=>p.id===id).length*fraction);addSite(p.x-p.tz*side,p.z+p.tx*side,style,scale);
   }
   for(const [fraction,side,style,scale]of [[.08,300,'palace',1.2],[.18,-350,'caravan',1],[.42,420,'balbal',1],[.76,-320,'bluegate',1.3],[.88,350,'bluegate',1.5],[.95,-400,'dome',1.3]]){
@@ -4099,21 +4165,23 @@ function limb(parent, a, b, r, mat) {
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,mat);parent.add(mesh);return mesh;
   }
   function taper(parent,a,b,wide,narrow,mat){const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(narrow,wide,d.length(),10),mat);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(modelUp,d.normalize());parent.add(o);return o;}
-  const torso=loft([[1.57,-1.18,.17,.25],[1.54,-.90,.36,.43],[1.49,-.48,.42,.43],[1.47,.05,.41,.44],[1.58,.62,.36,.51],[1.68,.91,.24,.39],[1.71,1.05,.11,.23]],coat);
+  const torso=loft([[1.58,-1.23,.085,.14],[1.56,-1.14,.275,.335],[1.54,-.90,.36,.43],[1.49,-.48,.42,.43],[1.47,.05,.41,.44],[1.58,.62,.36,.51],[1.60,.91,.29,.421],[1.65,1.05,.16,.29],[1.67,1.10,.06,.12]],coat);
   const neck=new THREE.Group();neck.position.set(0,1.75,.80);body.add(neck);
-  loft([[.02,-.16,.25,.36],[.29,.04,.25,.40],[.57,.25,.20,.34],[.83,.43,.155,.26],[1.01,.55,.125,.17]],coat,neck);
-  loft([[1.00,.44,.11,.18],[.94,.60,.17,.21],[.80,.81,.15,.175],[.67,1.07,.13,.115],[.66,1.20,.12,.095]],coat,neck);
-  oval(0,.65,1.15,.145,.12,.14,muzzle,neck);
-  loft([[.11,-.27,.035,.15],[.49,-.09,.043,.18],[.87,.18,.034,.14],[1.09,.37,.025,.075]],dark,neck,8);
+  loft([[-.04,-.24,.245,.35],[.27,-.045,.255,.415],[.49,.12,.228,.394],[.71,.29,.192,.33],[.84,.43,.16,.27],[.95,.54,.144,.18]],coat,neck);
+  loft([[.94,.375,.105,.164],[.94,.51,.174,.246],[.915,.63,.187,.254],[.82,.765,.162,.208],[.706,.93,.122,.147],[.64,1.06,.128,.131],[.62,1.14,.103,.098]],coat,neck);
+  oval(0,.634,1.109,.144,.13,.143,muzzle,neck);
+  loft([[.13,-.25,.045,.175],[.6,-.07,.066,.23],[.942,.14,.059,.15],[1.064,.32,.054,.12],[1.107,.51,.036,.073]],dark,neck,8);
   for(const side of [-1,1]){
-    const ear=add(new THREE.ConeGeometry(.055,.29,7),coat,side*.12,1.23,.50,neck,.12,0,side*-.10);ear.scale.z=.58;
-    oval(side*.167,.965,.63,.018,.025,.043,dark,neck);
-    oval(side*.132,.68,1.22,.018,.025,.043,dark,neck);
-    limb(neck,[side*.17,1.03,.59],[side*.16,.68,1.12],.012,dark);
+    const ear=add(new THREE.ConeGeometry(.064,.224,7),coat,side*.11,1.211,.51,neck,.24,0,side*-.21);ear.scale.z=.73;
+    oval(side*.18,.959,.652,.018,.023,.033,dark,neck);
+    oval(side*.119,.653,1.18,.018,.025,.036,dark,neck);
+    limb(neck,[side*.183,.982,.555],[side*.15,.675,1.107],.014,dark);
     oval(side*.16,.69,1.12,.025,.025,.025,gold,neck);
     limb(body,[side*.28,1.95,.78],[side*.34,1.31,.64],.020,red);
   }
-  add(new THREE.BoxGeometry(.30,.027,.035),dark,0,1.025,.67,neck);
+  const brow=new THREE.CatmullRomCurve3([new V3(-.183,.982,.555),new V3(-.137,1.046,.687),
+    new V3(0,1.055,.746),new V3(.137,1.046,.687),new V3(.183,.982,.555)]);
+  add(new THREE.TubeGeometry(brow,10,.016,5),dark,0,0,0,neck);
   const tail=new THREE.Group();tail.position.set(0,1.62,-1.12);body.add(tail);
   const tailPath=new THREE.CatmullRomCurve3([new V3(0,0,0),new V3(0,-.33,-.17),new V3(.01,-.73,-.23),new V3(0,-1.05,-.16)]);
   const tailGeo=new THREE.TubeGeometry(tailPath,14,.10,8,false),tp=tailGeo.attributes.position;
@@ -4125,43 +4193,69 @@ function limb(parent, a, b, r, mat) {
     let knee,hock=null,hoofParent,tip;
     if(front){const [a,b]=rig.fore;taper(leg,[0,0,0],[0,...a],.12,.071,coat);knee=new THREE.Group();knee.position.set(0,...a);leg.add(knee);oval(0,0,0,.074,.085,.078,coat,knee);taper(knee,[0,0,0],[0,b[0]+.09,b[1]],.057,.038,dark);hoofParent=knee;tip=b;}
     else{const [a,b,c]=rig.hind;taper(leg,[0,0,0],[0,...a],.16,.095,coat);knee=new THREE.Group();knee.position.set(0,...a);leg.add(knee);taper(knee,[0,0,0],[0,...b],.088,.058,coat);hock=new THREE.Group();hock.position.set(0,...b);knee.add(hock);oval(0,0,0,.065,.08,.072,dark,hock);taper(hock,[0,0,0],[0,c[0]+.09,c[1]],.045,.032,dark);hoofParent=hock;tip=c;}
+    oval(0,-.03,0,front?.143:.197,front?.315:.35,front?.184:.254,coat,leg);
+    if(!front)oval(0,0,0,.098,.112,.1,coat,knee);
     const hoof=add(new THREE.CylinderGeometry(.062,.085,.15,9),horn,0,tip[0],tip[1],hoofParent);hoof.scale.z=1.25;
     legs.push({leg,knee,hock,hoof,front,index:front?(side<0?2:3):(side<0?0:1)});
   }
   const felt=new THREE.MeshLambertMaterial({map:shyrdakTex[0],side:THREE.DoubleSide});
-  for(const side of [-1,1])add(new THREE.PlaneGeometry(.83,.78),felt,side*.415,1.48,-.12,body,0,side*Math.PI/2,side*.06);
+  for(const side of [-1,1]){
+    const blanket=new THREE.PlaneGeometry(.89,.9,6,8),p=blanket.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i),v=p.getY(i);
+      p.setXYZ(i,u,v+.045*u*u,.034-.47*Math.pow(Math.max(0,v),2)-.17*u*u);
+    }
+    blanket.computeVertexNormals();
+    add(blanket,felt,side*.426,1.50,-.12,body,0,side*Math.PI/2);
+  }
   add(new THREE.BoxGeometry(.57,.065,.86),red,0,1.95,-.12);
   oval(0,2.055,-.08,.265,.10,.37,dark);
   for(const z of [-.40,.24])add(new THREE.BoxGeometry(.46,.12,.09),dark,0,2.16,z);
-  const bowArms=[];
-  for(const side of [-1,1]) {
-    limb(rider,[side*.16,1.98,-.06],[side*.44,1.54,.23],.12,cloth);
-    limb(rider,[side*.44,1.54,.23],[side*.45,1.05,.18],.085,dark);
-    add(new THREE.BoxGeometry(.16,.15,.3),dark,side*.45,1,.26,rider);
-    limb(body,[side*.38,1.96,-.02],[side*.49,1.30,.18],.016,dark);
-    add(new THREE.TorusGeometry(.105,.018,4,10),gold,side*.49,1.30,.18,body,0,Math.PI/2);
-    const upper=limb(rider,[side*.21,2.53,-.05],[side*.31,2.21,.35],.09,cloth);
-    const lower=limb(rider,[side*.31,2.21,.35],[side*.19,2.15,.64],.075,cloth);
-    const hand=oval(side*.18,2.15,.65,.07,.065,.08,pale,rider);bowArms.push({side,upper,lower,hand});
+  const bowArms=[],leather=lam(0x49332a),complexion=lam(0xc48c69);
+  // Keep the boots and the seat on the horse while the upper body follows the turn.
+  for(const side of [-1,1]){
+    taper(body,[side*.155,2.23,-.06],[side*.471,1.865,.232],.143,.102,cloth);
+    oval(side*.466,1.858,.227,.105,.123,.117,cloth);
+    taper(body,[side*.469,1.866,.23],[side*.48,1.357,.168],.096,.07,leather);
+    oval(side*.48,1.342,.226,.087,.086,.172,dark);
+    limb(body,[side*.38,1.96,-.02],[side*.532,1.306,.207],.016,dark);
+    add(new THREE.TorusGeometry(.111,.016,4,12),gold,side*.523,1.344,.214,body,0,Math.PI/2);
+    const upper=limb(rider,[side*.21,2.85,-.05],[side*.31,2.53,.35],.092,cloth);
+    const lower=limb(rider,[side*.31,2.53,.35],[side*.19,2.47,.64],.074,cloth);
+    const joint=oval(0,0,0,.09,.09,.09,cloth,rider);
+    const hand=oval(side*.18,2.47,.65,.07,.065,.08,leather,rider);
+    bowArms.push({side,upper,lower,joint,hand});
   }
-  add(new THREE.CylinderGeometry(.25,.34,.73,10),cloth,0,2.28,-.07,rider);
-  add(new THREE.BoxGeometry(.5,.09,.4),red,0,2.03,-.07,rider);
-  add(new THREE.BoxGeometry(.035,.56,.04),gold,0,2.31,.18,rider);
-  oval(0,2.86,.03,.175,.21,.17,pale,rider);
-  const centralHat=new THREE.Group();rider.add(centralHat);
-  // Four felt panels and turned dark-edged brim give the ak-kalpak its recognisable outline.
-  add(new THREE.CylinderGeometry(.14,.225,.38,4),pale,0,3.2,.01,centralHat,0,Math.PI/4);
-  add(new THREE.CylinderGeometry(.24,.23,.055,8),dark,0,3.02,.01,centralHat);
-  add(new THREE.CylinderGeometry(.235,.21,.055,8),pale,0,3.065,.01,centralHat);
-  for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])limb(centralHat,[Math.sin(a)*.2,3.07,.01+Math.cos(a)*.2],[Math.sin(a)*.1,3.38,.01+Math.cos(a)*.1],.012,dark);
-  const scarfA=new THREE.Object3D();scarfA.position.set(0,2.67,-.16);rider.add(scarfA);
-  // Move the rider's own geometry, keeping its group pivot available for saddle absorption.
-  for(const child of rider.children)child.position.y+=.32;
-  // An invented indigo hunting outfit and a broad straw hat, inspired by mounted archery dress.
-  const japanHat=new THREE.Group();rider.add(japanHat);japanHat.visible=false;
-  add(new THREE.ConeGeometry(.37,.16,20),gold,0,3.50,.01,japanHat);
-  add(new THREE.CylinderGeometry(.37,.37,.035,20),gold,0,3.43,.01,japanHat);
-  for(const side of [-1,1])limb(japanHat,[side*.28,3.44,.01],[side*.12,3.12,.03],.009,dark);
+  // Tailored coat with a flared hem, a wrapped sash and a folded collar.
+  function garment(rows,material){
+    const mesh=loft(rows.map(([y,z,w,d])=>[-z,y,w,d]),material,rider);
+    mesh.rotation.x=-Math.PI/2;return mesh;
+  }
+  garment([[2.12,-.073,.31,.243],[2.21,-.074,.33,.237],[2.44,-.065,.202,.148],
+    [2.6,-.026,.207,.153],[2.793,.005,.264,.174],[2.872,.013,.245,.141],[2.936,.033,.114,.105]],cloth);
+  garment([[2.365,-.072,.265,.19],[2.438,-.063,.224,.176],[2.49,-.05,.218,.172]],red);
+  garment([[2.94,.025,.096,.095],[3.061,.049,.09,.086]],complexion);
+  garment([[2.861,.014,.209,.169],[2.936,.031,.183,.15],[2.991,.045,.143,.127]],red);
+  const head=new THREE.Group();head.position.set(0,3.132,.061);rider.add(head);
+  oval(0,0,0,.132,.165,.137,complexion,head);
+  oval(0,.014,-.047,.141,.165,.121,dark,head);
+  oval(0,-.014,.127,.023,.034,.023,complexion,head);
+  for(const side of [-1,1]){
+    oval(side*.13,-.024,.006,.021,.037,.024,complexion,head);
+    oval(side*.052,.011,.125,.019,.01,.009,dark,head);
+    limb(head,[side*.033,.042,.137],[side*.084,.041,.11],.009,dark);
+  }
+  const centralHat=new THREE.Group();head.add(centralHat);
+  // Four ivory panels, a twin felt brim and the dark seams of the ak-kalpak.
+  add(new THREE.CylinderGeometry(.126,.205,.258,4),pale,0,.254,-.006,centralHat,0,Math.PI/4);
+  add(new THREE.CylinderGeometry(.2,.183,.039,12),dark,0,.105,0,centralHat);
+  add(new THREE.CylinderGeometry(.194,.169,.046,12),pale,0,.145,0,centralHat);
+  for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])limb(centralHat,[Math.sin(a)*.142,.162,-.006+Math.cos(a)*.142],[Math.sin(a)*.09,.38,-.006+Math.cos(a)*.09],.009,dark);
+  const scarfA=new THREE.Object3D();scarfA.position.set(0,2.938,-.114);rider.add(scarfA);
+  const japanHat=new THREE.Group();head.add(japanHat);japanHat.visible=false;
+  add(new THREE.ConeGeometry(.33,.14,20),gold,0,.192,0,japanHat);
+  add(new THREE.CylinderGeometry(.33,.33,.027,20),gold,0,.122,0,japanHat);
+  for(const side of [-1,1])limb(japanHat,[side*.25,.127,0],[side*.096,-.123,.021],.009,dark);
   const ridingBow=new THREE.Group();rider.add(ridingBow);ridingBow.visible=false;
   const bowPath=new THREE.CatmullRomCurve3([new V3(0,-.67,.16),new V3(0,-.53,.02),new V3(0,-.4,-.13),new V3(0,-.17,-.05),new V3(0,0,0),new V3(0,.17,-.05),new V3(0,.4,-.13),new V3(0,.53,.02),new V3(0,.67,.16)]);
   const bowLimb=new THREE.Mesh(new THREE.TubeGeometry(bowPath,24,.026,6,false),gold);ridingBow.add(bowLimb);
@@ -4170,12 +4264,49 @@ function limb(parent, a, b, r, mat) {
   const bowStringGeo=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3));
   ridingBow.add(new THREE.Line(bowStringGeo,new THREE.LineBasicMaterial({color:0xe6ddc8})));
   // A small leather quiver rests behind the shoulder rather than replacing the traditional clothes.
-  const quiver=add(new THREE.CylinderGeometry(.12,.1,.75,7),dark,.26,2.8,-.27,rider,0,0,-.3);
-  for(let i=0;i<3;i++)limb(rider,[.17+i*.055,2.8,-.28],[.08+i*.055,3.37,-.28],.008,gold);
+  const quiver=new THREE.Group();quiver.position.set(.208,2.676,-.243);quiver.rotation.z=-.36;rider.add(quiver);
+  add(new THREE.CylinderGeometry(.095,.074,.676,9),leather,0,0,0,quiver);
+  for(const y of [-.3,.269,.323])add(new THREE.CylinderGeometry(y<0?.08:.1,y<0?.08:.1,.026,9),gold,0,y,0,quiver);
+  for(let i=-1;i<=1;i++){
+    const x=i*.048,top=.55+.042*i;
+    limb(quiver,[x,.29,0],[x,top,0],.009,gold);
+    oval(x,top-.064,0,.019,.065,.026,i===0?red:pale,quiver);
+  }
+  limb(rider,[.17,2.825,-.159],[-.182,2.416,-.215],.028,leather);
+  const braid=new THREE.CatmullRomCurve3([new V3(.135,2.87,.143),new V3(.03,2.77,.181),new V3(-.066,2.63,.131),new V3(-.141,2.477,.077)]);
+  add(new THREE.TubeGeometry(braid,10,.018,5),gold,0,0,0,rider);
+  limb(head,[-.033,-.069,.124],[.033,-.069,.124],.006,leather);
+  // Batch only rigid siblings. Preserve smooth normals and the independent
+  // hat, hand and rein transforms used by the two realms.
+  function batchRigid(parent,skip=[]){
+    const sets=new Map();
+    for(const o of parent.children){
+      if(!o.isMesh||skip.includes(o)||o.material.map)continue;
+      if(!sets.has(o.material))sets.set(o.material,[]);
+      sets.get(o.material).push(o);
+    }
+    for(const [mat,meshes]of sets){
+      if(meshes.length<2)continue;
+      const pos=[],normal=[],index=[];
+      for(const o of meshes){
+        o.updateMatrix();
+        const offset=pos.length/3,geo=o.geometry.applyMatrix4(o.matrix);
+        pos.push(...geo.attributes.position.array);normal.push(...geo.attributes.normal.array);
+        for(let i=0;i<(geo.index?.count??geo.attributes.position.count);i++)index.push(offset+(geo.index?geo.index.getX(i):i));
+        parent.remove(o);geo.dispose();
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
+      geo.setIndex(index);parent.add(new THREE.Mesh(geo,mat));
+    }
+  }
+  for(const group of [head,centralHat,japanHat,quiver,neck,...legs.map(l=>l.leg)])batchRigid(group);
+  batchRigid(body,[torso]);batchRigid(rider,bowArms.flatMap(a=>[a.hand,a.upper,a.lower,a.joint]));
   const reins=[];
   for(const side of [-1,1]){const geo=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(27),3));const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x3a3026}));line.frustumCulled=false;body.add(line);reins.push({geo,hand:new V3(side*.18,2.47,.65),bit:new V3(side*.16,.69,1.12),a:new V3(),b:new V3()});}
   const trailA=new THREE.Object3D();trailA.position.set(0,.05,-1.15);g.add(trailA);
-  models.horse={skin:{centralHat,japanHat,cloth,felt,gold,coat,pale,normalBow:bowLimb.geometry,normalBase:bowBase.slice()},group:g,rider,scarf:scarfA,trail:trailA,arms:null,body,neck,tail,legs,reins,rig,torso,bowArms,ridingBow,bowLimb,bowBase,bowEars,bowFlex:-1,bowStringGeo,bowBlend:0,motion:WindHorseGait.create()};boardPivot.add(g);
+  models.horse={head,skin:{centralHat,japanHat,cloth,felt,gold,coat,pale,normalBow:bowLimb.geometry,normalBase:bowBase.slice()},group:g,rider,scarf:scarfA,trail:trailA,arms:null,body,neck,tail,legs,reins,rig,torso,bowArms,ridingBow,bowLimb,bowBase,bowEars,bowFlex:-1,bowStringGeo,bowBlend:0,motion:WindHorseGait.create()};boardPivot.add(g);
 })();
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
 scene.add(shadow);
@@ -6257,23 +6388,24 @@ function updateVisuals(dt) {
     }
     MD.body.position.y=pose.heave;MD.body.rotation.x=pose.pitch;
     MD.rider.rotation.x=pose.riderPitch;
-    MD.rider.position.y=pose.riderY+MD.rig.saddleY*(1-Math.cos(pose.riderPitch));MD.rider.position.z=-MD.rig.saddleY*Math.sin(pose.riderPitch);
+    MD.seatLift=pose.riderY;
     MD.neck.rotation.set(pose.neck,action.neckYaw,action.neckRoll);MD.tail.rotation.set(pose.tailX,action.load*.13,pose.tailZ);
     MD.body.rotation.y=-action.load*.035;
     const drawing=bow.id!==null?1:bow.recoil*.65;
     MD.bowBlend+=(drawing-MD.bowBlend)*(1-Math.exp(-16*dt));const k=MD.bowBlend,pull=bow.id!==null?bow.pull:bow.releasePull*bow.recoil;
     const setLimb=(mesh,a,b)=>{tmp.subVectors(b,a);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.y=tmp.length()/mesh.geometry.parameters.height;mesh.quaternion.setFromUnitVectors(UP,tmp.normalize());};
     for(const arm of MD.bowArms){const side=arm.side;
-      const a=new V3(side*.21,2.85,-.05),elbow=new V3(side*.31,2.53,.35),hand=new V3(side*.18,2.47,.65);
+      const a=new V3(side*.21,2.82,.01),elbow=new V3(side*.31,2.53,.35),hand=new V3(side*.18,2.47,.65);
       elbow.lerp(new V3(side<0?-.34:.55,2.88,side<0?.65:.32-pull*.25),k);
-      hand.lerp(new V3(side<0?-.32:.16,side<0?3.02:3.04,side<0?1.02:.85-pull*.74),k);
-      setLimb(arm.upper,a,elbow);setLimb(arm.lower,elbow,hand);arm.hand.position.copy(hand);arm.hand.rotation.z=side>0?bow.recoil*.65:0;
+      hand.lerp(new V3(side<0?-.34:.14,side<0?3.02:3.04,side<0?.91:.77-pull*.67),k);
+      arm.joint.position.copy(elbow);setLimb(arm.upper,a,elbow);setLimb(arm.lower,elbow,hand);arm.hand.position.copy(hand);arm.hand.rotation.z=side>0?bow.recoil*.65:0;
       MD.reins[side<0?0:1].hand.copy(hand);
     }
     MD.ridingBow.visible=k>.02;MD.ridingBow.position.copy(MD.bowArms[0].hand.position);MD.ridingBow.rotation.y=-.14;
     if(Math.abs(pull-MD.bowFlex)>.003){const pos=MD.bowLimb.geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,MD.bowBase[i*3+2]-.12*pull*Math.pow(Math.abs(MD.bowBase[i*3+1])/(realm==='monsoon'?(MD.bowBase[i*3+1]<0?.52:1.25):.67),1.3));pos.needsUpdate=true;MD.bowFlex=pull;
       for(const {ear,side}of MD.bowEars){ear.position.z=.09-.10*pull;ear.rotation.x=side*Math.atan2(.14-.12*pull*(1-Math.pow(.53/.67,1.3)),.14);}}
-    const string=MD.bowStringGeo.attributes.position;string.setXYZ(0,0,realm==='monsoon'?-.52:-.67,.16-.12*pull);string.setXYZ(1,.18*pull,0,-.62*pull);string.setXYZ(2,0,realm==='monsoon'?1.25:.67,.16-.12*pull);string.needsUpdate=true;
+    const string=MD.bowStringGeo.attributes.position;string.setXYZ(0,0,realm==='monsoon'?-.52:-.67,.16-.12*pull);tmp.copy(MD.bowArms[1].hand.position).sub(MD.ridingBow.position).applyAxisAngle(UP,.14);
+    string.setXYZ(1,tmp.x,tmp.y,tmp.z);string.setXYZ(2,0,realm==='monsoon'?1.25:.67,.16-.12*pull);string.needsUpdate=true;
     MD.rider.updateMatrix();MD.neck.updateMatrix();
     sfx.horseRhythm(gait,{active:started&&!paused&&!P.dead,grounded:P.grounded,speed,
       surface:P.onWater?'water':WindJourneyClimate.mountain(P.pos.x,P.pos.z,P.pos.y).snow>.45?'snow':P.onRoad?(String(P.routeTrack).startsWith('rail')?'gravel':'road'):musicRegion()==='mountain'?'snow':'earth',load:Math.abs(action.load)});
@@ -6317,7 +6449,13 @@ function updateVisuals(dt) {
     MD.arms.position.y = lerp(MD.arms.position.y, gliding ? 1.52 : 1.42, 1 - Math.exp(-8 * dt));
   }
 
-  if(MD.reins){MD.rider.updateMatrix();
+  if(MD.reins){
+    // Rotate about the pelvis on all three axes, including the delayed roll.
+    const seat=MD.rig.saddleY;
+    MD.rider.position.set(0,-seat,.07).applyQuaternion(MD.rider.quaternion);
+    MD.rider.position.y+=seat+MD.seatLift;MD.rider.position.z-=.07;
+    MD.head.rotation.set(-MD.rider.rotation.x*.45,-turnK*.15,-MD.rider.rotation.z*.55);
+    MD.rider.updateMatrix();
     for(const rein of MD.reins){rein.a.copy(rein.hand).applyMatrix4(MD.rider.matrix);rein.b.copy(rein.bit).applyMatrix4(MD.neck.matrix);const a=rein.geo.attributes.position;for(let i=0;i<9;i++){const u=i/8;tmp.lerpVectors(rein.a,rein.b,u);tmp.y-=Math.sin(Math.PI*u)*.075;a.setXYZ(i,tmp.x,tmp.y,tmp.z);}a.needsUpdate=true;}
   }
 

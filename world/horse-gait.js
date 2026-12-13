@@ -7,7 +7,7 @@
   // The close hind pair reads as one pickup, followed by two distinct fore contacts: pa-ka-ra, space.
   const offsets=[.07,0,.44,.26],weights=[.72,.82,1.1,1];
   // Shared with the rendered model so taller proportions cannot detach the planted hooves.
-  const rig=Object.freeze({hipY:1.48,foreZ:.78,hindZ:-.78,saddleY:2.29,riderTop:3.70,
+  const rig=Object.freeze({hipY:1.48,foreZ:.78,hindZ:-.78,saddleY:2.29,riderTop:3.515,
     fore:Object.freeze([Object.freeze([-.73,-.035]),Object.freeze([-.82,.05])]),
     hind:Object.freeze([Object.freeze([-.40,.25]),Object.freeze([-.49,-.28]),Object.freeze([-.58,.08])])});
   const legIndex=(index,lead)=>lead<0?(index^1):index;
