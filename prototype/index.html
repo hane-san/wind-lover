@@ -1089,6 +1089,15 @@ function prepareJourneyNetwork(){
 }
 prepareJourneyNetwork();
 
+// Project the returning branch onto the grade of its parent, including
+// across the width of the road where the two directions differ.
+function parentSurface(path,x,z){
+  if(path.parent==='desert'){
+    const slope=railZd(x);
+    return {d:Math.abs(z-railZ(x))/Math.hypot(1,slope),half:14,y:railY(x)+.02};
+  }
+  return TOURS.nearest(x,z,null,240,false,false,path.parent);
+}
 // Four optional, generous riding areas: leave the main itinerary and rejoin it on the same deck.
 function prepareRoamingRoutes(){
   const before=biomeMode;biomeMode='journey';
@@ -1109,7 +1118,16 @@ function prepareRoamingRoutes(){
     // Short shared tangent sections make both ends a real junction, rather than a crossing.
     knots.splice(1,0,sample(plan.start+40));knots.splice(knots.length-1,0,sample(plan.end-40));
     const path=TOURS.addConnection(plan.id,knots,plan.region);path.connection=false;path.travelRoad=true;path.roaming=true;path.parent=plan.parent;path.name=plan.name;TOURS.indexReach(path,1100);
-    for(const seg of path.segments){const u=(seg.s+seg.length*.5)/path.length;seg.half=28+20*Math.pow(Math.sin(Math.PI*u),4);}
+    path.branchSide=Math.sign(plan.offset);
+    for(const p of path.points){
+      const base=parentSurface(path,p.x,p.z);
+      if(base)p.y=lerp(base.y,p.y,smooth(base.half+45,190,base.d));
+    }
+    for(const seg of path.segments){
+      const u=(seg.s+seg.length*.5)/path.length;
+      seg.half=28+20*Math.pow(Math.sin(Math.PI*u),4);
+      seg.grade=(seg.b.y-seg.a.y)/seg.length;
+    }
     for(const point of [knots[0],knots.at(-1)])TOURS.junctions.push({...point,name:plan.name+' ↔',path:plan.id});
   }
   biomeMode=before;
@@ -2903,20 +2921,32 @@ function buildFeaturedRoad(ch) {
         const onSpan=smooth(4,12,p.y-heightAt(p.x,p.z));
         const pavement=asphalt.setHex(pave).lerp(snowRoad,ice*.31).toArray();
         const margin=roadMix.setHex(earth).lerp(vergeStart.setHex(aggregate),onSpan*.89).lerp(snowRoad,ice*.94).toArray();
+        const parent=path.roaming&&parentSurface(path,p.x,p.z);
         const verge=side=>{
           const v=vertex(p,side),tint=[];
+          let offset=half*2+50;
+          if(parent&&parent.d<parent.half+90){
+            const base=parentSurface(path,v.x,v.z);
+            // Match the grade across the fork. The shader keeps the nearer
+            // carriageway visible on the shared part of the two verges.
+            const bank=1-smooth(parent.half+35,parent.half+90,parent.d);
+            offset=path.parent==='desert'?(v.z-railZ(v.x))/Math.hypot(1,railZd(v.x)):
+              (v.x-base.cx)*base.nx+(v.z-base.cz)*base.nz;
+            offset*=path.branchSide;
+            v.y+=bank*(base.y-parent.y+.10);
+          }
           colour(tint,0,v.x,p.y,v.z,0);
-          return {v,tint};
+          return {v,tint,offset};
         };
         const left=verge(half),right=verge(-half);
-        return {half,s,pavement,margin,onSpan,ice,left:left.v,right:right.v,leftTint:left.tint,rightTint:right.tint};
+        return {half,s,pavement,margin,onSpan,ice,left:left.v,right:right.v,leftTint:left.tint,rightTint:right.tint,leftOffset:left.offset,rightOffset:right.offset,parentHalf:parent?.half||0};
       };
       const A=edge(a,seg.index-1,seg.s),B=edge(b,seg.index+1,seg.s+seg.length);
       function emit(row,side){
         const v=side===1?row.left:row.right;
         road.p.push(v.x,v.y,v.z);road.c.push(...row.pavement);
         course.push(side*row.half,row.s,width,kind);shoulder.push(...row.margin);
-        boundary.push(row.half,row.onSpan);
+        boundary.push(row.half,row.onSpan,side===1?row.leftOffset:row.rightOffset,row.parentHalf);
         earthTint.push(...(side===1?row.leftTint:row.rightTint));
       }
       emit(A,1);emit(B,1);emit(A,-1);emit(A,-1);emit(B,1);emit(B,-1);
@@ -2924,9 +2954,16 @@ function buildFeaturedRoad(ch) {
       // underneath the very same triangles, including curved, widening spans.
       const down=v=>new V3(v.x,v.y-1.65,v.z);
       const al=down(A.left),ar=down(A.right),bl=down(B.left),br=down(B.right);
+      // A rim inside the parent road would leave a dark line across
+      // the shared shoulder where the top surface is clipped.
+      const inner=(row,offset)=>Math.abs(offset)<row.parentHalf-1;
       const rim=high>6?0x91897e:aggregate;
-      concrete.tri(A.left,al,B.left,rim);concrete.tri(al,bl,B.left,rim);
-      concrete.tri(A.right,B.right,ar,rim);concrete.tri(ar,B.right,br,rim);
+      if(!inner(A,A.leftOffset)||!inner(B,B.leftOffset)){
+        concrete.tri(A.left,al,B.left,rim);concrete.tri(al,bl,B.left,rim);
+      }
+      if(!inner(A,A.rightOffset)||!inner(B,B.rightOffset)){
+        concrete.tri(A.right,B.right,ar,rim);concrete.tri(ar,B.right,br,rim);
+      }
       concrete.tri(al,ar,bl,0x5d5954);concrete.tri(ar,br,bl,0x5d5954);
       // Low plants follow the actual two deck triangles. Skip bridges,
       // junctions, urban paving and gallery entrances.
@@ -3033,7 +3070,7 @@ function buildFeaturedRoad(ch) {
     if(course.length){
       geo.setAttribute('course',new THREE.Float32BufferAttribute(course,4));
       geo.setAttribute('earthTint',new THREE.Float32BufferAttribute(earthTint,3));
-      geo.setAttribute('boundary',new THREE.Float32BufferAttribute(boundary,2));
+      geo.setAttribute('boundary',new THREE.Float32BufferAttribute(boundary,4));
       geo.setAttribute('shoulder',new THREE.Float32BufferAttribute(shoulder,3));
     }
     const mesh=new THREE.Mesh(geo,course.length?routeMat:roadMat);

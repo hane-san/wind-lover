@@ -237,12 +237,15 @@
     material.customProgramCacheKey=()=>'journey-carriageway';
     material.onBeforeCompile=shader=>{
       shader.uniforms.grain=grain;
-      shader.vertexShader='attribute vec4 course;attribute vec3 shoulder;attribute vec2 boundary;attribute vec3 earthTint;varying vec3 adjoining;varying float eyeDepth;varying vec2 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      shader.vertexShader='attribute vec4 course;attribute vec3 shoulder;attribute vec4 boundary;attribute vec3 earthTint;varying vec3 adjoining;varying float eyeDepth;varying vec4 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nadjoining=earthTint;eyeDepth=-(modelViewMatrix*vec4(position,1.)).z;limits=boundary;routeCoord=course;ballast=shoulder;roadPoint=position;');
-      shader.fragmentShader='varying float eyeDepth;varying vec2 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;varying vec3 adjoining;uniform sampler2D grain;\n'+groundCover+shader.fragmentShader.replace('#include <color_fragment>',`
+      shader.fragmentShader='varying float eyeDepth;varying vec4 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;varying vec3 adjoining;uniform sampler2D grain;\n'+groundCover+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 paving=roadPoint.xz;
         float d=abs(routeCoord.x),along=routeCoord.y,width=routeCoord.z;
+        // Two overlapping shoulders must never draw grass over the other
+        // carriageway. Split the shared space on its lateral bisector.
+        if(abs(limits.z)<min(limits.w-1.,d+.35))discard;
         float track=1.-step(.45,abs(routeCoord.w-1.)),city=step(1.5,routeCoord.w);
         float nearView=1.-smoothstep(65.,220.,eyeDepth);
         vec3 grit=texture2D(grain,paving/14.).rgb;

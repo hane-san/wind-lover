@@ -53,6 +53,19 @@ try:
       if(!road||!ground)throw Error('Missing rendered surface '+JSON.stringify({route,s,off}));
       const clearance=road.point.y-ground.point.y;if(clearance<.10)throw Error('Terrain protrudes through road '+JSON.stringify({route,s,off,clearance}));clearances.push(clearance);
      }
+     if(route==='mountain'){
+      // Test the topmost road, not just the existence of a road underneath
+      // the returning loop. A raised grassy verge used to hide the rider.
+      for(let along=2610;along<=2800;along+=5){
+       const a=w.tours.at(path,along);
+       for(const off of [-12,0,12]){
+        const origin=new THREE.Vector3(a.x-a.tz*off,a.y+8,a.z+a.tx*off);
+        const probe=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,10);
+        const hit=probe.intersectObjects(roads,false)[0];
+        if(!hit||Math.abs(hit.point.y-a.y-.14)>.28)throw Error('Raised junction lip '+JSON.stringify({along,off,step:hit?.point.y-a.y-.14}));
+       }
+      }
+     }
      const [width,kind]=WindPanorama.profile(path);
      if(!(width<seg.half-4))throw Error('No visible riding margin');
      const ray=new THREE.Raycaster(new THREE.Vector3(p.x,p.y+3,p.z),new THREE.Vector3(0,-1,0),0,6);
