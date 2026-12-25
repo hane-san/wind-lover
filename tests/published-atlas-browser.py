@@ -68,6 +68,10 @@ with sync_playwright()as p:
   if route=='lake':
    assert page.evaluate("typeof WindPanorama?.weave==='function'&&__wl.scene.children.filter(o=>o.visible&&o.userData.surface==='issyk-kul').length===1")
   central.append(route)
+ assert page.evaluate("typeof __wl.guidance.fork==='function'&&Object.keys(WindPassage.places).length===6&&__wl.scene.getObjectByName('central-passage').instanceColor.count>=12")
+ page.locator('#btnMenu').click()
+ assert page.locator('#passages li').count()==6
+ page.locator('#menuClose').click()
  assert page.evaluate("Number.isFinite(__wl.archery.wind)&&new Set(['desert','mountain','lake','silk','astana','charyn'].map(r=>WindPatrolScore.phrase(r)[0])).size===6")
  assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
  culture_sites=page.evaluate("__wl.culturalStops.map(s=>({id:s.id,kind:s.kind,x:s.x,y:s.y,z:s.z,yaw:s.yaw}))")

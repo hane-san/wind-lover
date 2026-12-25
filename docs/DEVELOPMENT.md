@@ -28,6 +28,7 @@ The tests use Python Playwright and Chromium. Recorded-output checks also need N
 | Encounter cadence, formations, attacks | `world/encounter-director.js`, `patrol-score.js`, `sweeper.js`, `projectile-cover.js`, `missiles.js`; core spawn/update/volley code. |
 | Camera | `world/travel-camera.js`; core presets, `applyLens`, `updateVisuals` and obstruction protection. |
 | Tunnels, seasons and sky | `world/tunnel-lining.js`, `central-sky.js`, `central-panorama.js`, `journey-climate.js`; core builders, sky shader and `updatePalette`. |
+| Central birds and discoveries | `world/central-passage.js`, `route-guidance.js`, core `updateWaymark`, `journeyLog` and `updateVisuals`. |
 | Optional atlas | `world/monsoon-world.js`, `monsoon-atlas.js`, `regional-atmosphere.js`; core portal, skin and shared input integration. |
 | Music and effects | `music/game-music.mjs`, `journey-music.mjs`, related playlist/score modules, `assets/music/quiet/`, `world/weapon-audio.js` and core `sfx`. |
 
@@ -52,6 +53,7 @@ Do not run every historical harness automatically. Start with relevant units and
 | Bow gesture, aim, hit feedback | `bow-response-browser.py`, `bow-feel-browser.py`, relevant `sweeper-browser.py`/audio checks; archery units. Include native touch and 390×844, 844×390, 320×568 views. |
 | Enemy frequency, motion, missiles | Encounter/patrol/sweeper/cover units; `bow-response-browser.py`, `sky-rhythm-browser.py`, `sweeper-browser.py`, `projectile-cover-browser.py`. Check ordinary-health rides, timings, sources and committed gaps. |
 | Terrain, tunnel, cover, shader | `central-terrain.test.mjs`, tunnel/mask/cover units; `central-surface-browser.py`, `tunnel-sky-patrol-browser.py` (also `--webgl1`), `regional-browser.py`, cover checks. Inspect actual screenshots, both directions, slopes and openings. |
+| Marked attacks, bird sightings and forks | `central-passage.test.mjs`, `central-journey-browser.py --suite passage` and `central-guidance-browser.py`. Check both hands, earlier rounds, instance colours, local records and both approaches. |
 | Cultural stops and skyline passages | `regional-culture.test.mjs`, `central-journey-browser.py --suite exploration` / `--suite culture`; check rendered gaps, centre lanes, ground support and deliberate scenic inspection. |
 | Road graph or collision corridors | `featured-browser.py --full-only --vehicle horse`, `roaming-browser.py`, `northern-road-browser.py`, relevant network checks and `world-smoke.py`. |
 | Camera | `journey-camera-browser.py`, `camera-panorama-browser.py`, current paused-camera/guidance coverage and relevant tunnel/native-aim checks. |
@@ -69,6 +71,7 @@ Examples of focused browser runs:
 
 ```sh
 python tests/central-journey-browser.py --suite wind --three /absolute/path/three.min.js
+python tests/central-journey-browser.py --suite marked --seconds 40 --three /absolute/path/three.min.js
 python tests/weapon-audio-browser.py
 python tests/bow-response-browser.py --browser /usr/bin/chromium --three /absolute/path/three.min.js
 python tests/tunnel-sky-patrol-browser.py --three /absolute/path/three.min.js

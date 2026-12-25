@@ -234,7 +234,7 @@
   };
   function profile(path){return profiles[path.parent||path.id]||profiles[path.region]||profiles.mountain;}
   function carriageway(material,grain){
-    material.customProgramCacheKey=()=>'journey-carriageway';
+    material.customProgramCacheKey=()=>'journey-carriageway-shoulders';
     material.onBeforeCompile=shader=>{
       shader.uniforms.grain=grain;
       shader.vertexShader='attribute vec4 course;attribute vec3 shoulder;attribute vec4 boundary;attribute vec3 earthTint;varying vec3 adjoining;varying float eyeDepth;varying vec4 limits;varying vec4 routeCoord;varying vec3 ballast;varying vec3 roadPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -276,6 +276,21 @@
         // A weathered rim and expansion joints give the elevated stretches
         // depth cues. Feather open shoulders back into the surrounding soil.
         float bridge=limits.y;
+        // Give a wide, traversable viaduct a human scale. Board seams, wet
+        // margins and recessed drains live on the same surface as the road.
+        float pavedSide=smoothstep(.7,2.6,edge)*bridge;
+        float slab=1.-smoothstep(.025,.083,abs(mod(edge-.8,3.1)-1.55));
+        float courseJoin=1.-smoothstep(.018,.10,abs(mod(along+6.,12.)-6.));
+        float runnel=1.-smoothstep(.17,.36,abs(edge-1.16));
+        float drain=runnel*(1.-smoothstep(.4,.57,abs(mod(along+1.,8.)-4.)));
+        float wear=clamp(.52+.56*(wash.r-.5)+.2*(grit.g-.5),0.,1.);
+        float dark=nearView*(.12*slab+.14*courseJoin+.47*drain)+.15*runnel;
+        vec3 apron=mix(gravel,ballast,.43)*(.7+.49*wear+.23*(stone-.5));
+        surface=mix(surface,apron*(1.-dark),pavedSide);
+        // On the dirt tracks, wind gathers sand in the centre of the ruts.
+        float drift=smoothstep(.29,.76,wash.r+.25*(flow-.5));
+        float spine=1.-smoothstep(.2,1.15,abs(routeCoord.x+.44*(flow-.5)));
+        surface=mix(surface,gravel,track*spine*drift*.55);
         float joint=1.-smoothstep(.05,.15,abs(mod(along,24.)-12.));
         float lip=1.-smoothstep(.27,.46,border);
         float strip=1.-smoothstep(.035,.105,abs(border-1.25));
@@ -292,7 +307,14 @@
         if(city>.5){
           float lines=min(abs(d-3.5),abs(d-7.));
           paint=max(1.-smoothstep(.04,.1+blur,abs(d-.16)),max(1.-smoothstep(.04,.11+blur,abs(d-10.5)),dash*(1.-smoothstep(.04,.1+blur,lines))));
-          surface=mix(surface,vec3(.48,.50,.45)*(.8+.34*grit.r),smoothstep(2.,2.4,edge)*(1.-smoothstep(6.,6.4,edge)));
+          float walk=smoothstep(2.,2.4,edge)*(1.-smoothstep(6.,6.4,edge));
+          float kerb=1.-smoothstep(.08,.17,abs(edge-2.16));
+          vec2 block=abs(fract(vec2(edge*.72,along*.61))-.5);
+          float grout=smoothstep(.43,.5,max(block.x,block.y))*nearView;
+          surface=mix(surface,vec3(.48,.50,.45)*(.8+.34*grit.r-.16*grout),walk);
+          surface*=1.+.32*kerb*nearView;
+          float soil=(1.-bridge)*smoothstep(5.9,10.,edge+1.3*(wash.b-.5));
+          if(soil>0.)surface=mix(surface,groundCover(roadPoint,0.,adjoining*.98),soil);
         }
         float intact=smoothstep(.24,.55,age+.22*(grit.b-.5)+.3*(stone-.5));
         diffuseColor.rgb=mix(surface,vec3(.91,.87,.70),paint*(.24+.76*intact)*nearView*(1.-track)*.81);

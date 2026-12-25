@@ -102,6 +102,40 @@ try:
    w.inp.jx=0;const row={paths:[...seen],excursion,hull:w.P.hull,invulnerable:w.P.invuln>0};
    if(!seen.has('mountain-roam')||excursion<18||w.P.hull!==3||w.P.dead||w.P.invuln>0)throw Error('Held reins cannot choose the open branch '+JSON.stringify(row));return row;
   }''');print('Held branch:',json.dumps(report['deliberateBranch']),flush=True)
+  report['forks']=page.evaluate('''()=>{
+   const w=__wl,p=w.P,results=[];w.travelFeatured('desert');
+   for(const path of w.tours.paths.filter(r=>r.roaming)){
+    for(const dir of [1,-1]){
+     const a=w.tours.at(path,dir>0?0:path.length),rail=path.parent==='desert',j=rail?a.x:w.tours.nearest(a.x,a.z,null,240,false,false,path.parent).s;
+     const sample=s=>{if(!rail)return w.tours.at(path.parent,j+s*dir);const x=j+s*dir;return {x,y:w.railY(x),z:w.railZ(x),tx:1,tz:w.railZd(x)}}
+     const b=sample(-100);p.pos.set(b.x,b.y+1,b.z);w.rebuildAll();
+     const sign=path.branchSide*dir;
+     let rows=[];
+     for(const start of [0,40]){
+      const row={start,holds:[]};
+      for(const secs of [1.35,1.65,2,2.4]){
+       w.placeAt(b.x,b.z,Math.atan2(b.tx*dir,b.tz*dir),39);
+       Object.assign(p,{routeTrack:rail?'rail':path.parent,routeOffset:0,hull:3,dead:false,invuln:0,hold:0,holdSign:0,lean:0,leanV:0,yawRate:0,flow:1});
+       let elapsed=-1;
+       for(let i=0;i<60*12;i++){
+        const x=rail?p.pos.x:w.tours.nearest(p.pos.x,p.pos.z,null,240,false,false,path.parent)?.s;
+        if(elapsed<0&&(x-j)*dir>=start)elapsed=0;
+        w.inp.jx=(elapsed>=0&&elapsed<secs)?sign:0;
+        if(elapsed>=0)elapsed+=1/60;
+        w.stepPhysics(1/60);
+       }
+       const r=w.rideRoute(p.pos.x,p.pos.z,p.pos.y);
+       if(r.path!==path||r.d>=r.half||p.hull!==3||p.dead)throw Error('Missed branch '+JSON.stringify({id:path.id,dir,start,secs,actual:r.path?.id,off:r.d,hull:p.hull}));
+       row.holds.push({secs,off:r.d});
+      }
+      rows.push(row);
+     }
+     results.push([path.id,dir,rows])
+    }
+   }return results
+  }''')
+  assert len(report['forks'])==8
+  print('Both entrances, four detours, two start positions and four hold lengths passed.',flush=True)
   assert not errors,errors;report['pageErrors']=errors
   (args.out/'result.json').write_text(json.dumps(report,indent=2));print('PASS: short dodges, both directions and a deliberate branch at 20/60/120Hz.',flush=True);browser.close()
 finally:server.shutdown();server.server_close()

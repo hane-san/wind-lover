@@ -52,7 +52,24 @@
         if(rank<score){best=r;score=rank;}
       }return best;
     }
-    return {ahead,choose,surface,links};
+    const detours=routes.paths.filter(p=>p.roaming&&p.forks);
+    function fork(road,yaw,x){
+      if(!road||road.d>road.half)return null;
+      const along=Math.sin(yaw)*road.nz-Math.cos(yaw)*road.nx;
+      if(Math.abs(along)<.8)return null;
+      const dir=Math.sign(along),path=road.path;
+      if(path?.roaming){
+        const into=dir>0?road.s:path.length-road.s;
+        return into>20&&into<175?{path,entered:true}:null;
+      }
+      const parent=path?.id||('loop' in road&&!road.loop?'desert':null);
+      const detour=detours.find(p=>p.parent===parent);
+      if(!detour)return null;
+      const distance=(detour.forks[dir>0?0:1]-(path?road.s:x))*dir;
+      if(distance>235||distance<(parent==='mountain'?-45:-115))return null;
+      return {path:detour,distance,side:dir*detour.branchSide,entered:false};
+    }
+    return {ahead,choose,surface,links,fork};
   }
   globalThis.WindRouteGuidance=Object.freeze({install});
 })();

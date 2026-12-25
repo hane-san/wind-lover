@@ -86,6 +86,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   filter: drop-shadow(0 2px 6px rgba(24, 16, 6, 0.5)); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 #compass.armed { filter: drop-shadow(0 0 8px rgba(255, 178, 92, 0.8)) drop-shadow(0 2px 6px rgba(24, 16, 6, 0.5)); }
+#waymark {
+  position:fixed; z-index:4; pointer-events:none; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 18px);
+  transform:translateX(-50%); display:grid; grid-template-columns:auto auto; align-items:center;
+  padding:5px 14px; column-gap:9px; background:linear-gradient(90deg,transparent,rgba(19,32,39,.62) 18%,rgba(19,32,39,.62) 82%,transparent);
+  text-align:left; white-space:nowrap; text-shadow:0 1px 3px #122430;
+}
+#waymark span { grid-row:1/3; font-size:21px; color:#ffdf9a; }
+#waymark b { font:700 13px var(--font-title); letter-spacing:.05em; }
+#waymark small { font:500 11px var(--font-ui); letter-spacing:.06em; color:#ffedc9; }
+@media(max-width:389px) { #waymark { left:44%; padding:5px 9px; column-gap:5px; } }
 #toast.on { opacity: 1; transform: translateX(-50%) translateY(-4px); }
 #toast small { display: block; margin-top: 4px; font-family: var(--font-ui); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: var(--muted); }
 
@@ -194,6 +204,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .featured-trips .world:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
 .trip-note {font-size:11px;color:var(--muted);margin:0;line-height:1.65;}
 #btnRandom small {display:block;margin-top:4px;font-size:10px;line-height:1.6;color:var(--muted);font-weight:400;}
+#passages { list-style:none; padding:0; margin:8px 0 0; }
+#passages li { padding:9px 0; border-top:1px solid var(--line); font-size:12px; }
+#passages b { display:block; font:700 15px var(--font-title); }
+#passages small { display:block; margin:4px 0; font:12px/1.65 var(--font-ui); color:#d9eceb; }
+#passages span { margin-right:12px; color:#a7b8bb; white-space:nowrap; }
+#passages .found { color:var(--accent); }
 details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 .music-settings { margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; }
 .music-settings legend { padding: 0 6px; color: var(--muted); font-size: 12px; letter-spacing: 0.1em; }
@@ -234,6 +250,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
   <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h12"/></svg>
 </button>
 <div id="toast"></div>
+<div id="waymark" hidden><span></span><b></b><small></small></div>
 <div id="compass" aria-hidden="true">
   <svg viewBox="0 0 100 100" width="100%" height="100%">
     <defs>
@@ -293,7 +310,11 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
       <div><b id="recMote">0</b><span>風の欠片</span></div>
     </div>
     <div class="featured-trips" id="featuredTrips2"></div><button class="ghost wide" id="realmWarp2" type="button">旅の門：日本・東南アジアへ</button><details id="monsoonStops" hidden><summary>旅の地図・14の出発地点</summary><p class="trip-note">分岐では左右を長めに。下＋左右で道の外へ。地図の丸からも移動できます。</p><svg id="atlasMap" style="width:100%;max-height:280px;background:#24383b;border-radius:12px" role="group"></svg><div class="worlds" id="monsoonChoices"></div></details>
-    <p class="trip-note">出発地点を選ぶと移動します。旅路は道でつながっています。</p>
+    <p class="trip-note" id="forkNote">分岐で矢印の方向に手綱を倒し続け、道に入ったら戻す。まっすぐ走ると本線を進みます。</p>
+    <details id="journeyLog"><summary>中央アジアの旅手帳</summary>
+      <p>鳥を見つける、金のひし形を射止める、寄り道の奥まで走る。この端末に旅の記録が残ります。</p>
+      <ul id="passages"></ul>
+    </details>
     <fieldset class="music-settings" id="musicSettings" disabled>
       <legend>旅の音楽</legend>
       <div class="music-controls">
@@ -303,9 +324,10 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
       <label class="music-volume">BGM音量 <input id="musicVolume" type="range" min="0" max="100" value="60"><output id="musicVolumeValue" for="musicVolume">60%</output></label>
       <p class="music-status" id="musicStatus" role="status" aria-live="polite">音楽の設定を読み込み中…</p>
     </fieldset>
-    <details><summary>馬上の弓と風返し</summary>
+    <details><summary>馬上の弓と風返し・射止め</summary>
       <p>画面下で手綱を取り、もう一本の指で敵に触れて、馬の方へ引いて離す。</p>
       <p>中央アジアでは、走りながら弾をかすめると鞍の両側に金の羽が灯る。羽が消える前の一射は速くなり、命中すれば敵の次の一斉射撃を遅らせる。飛んでいる弾には気をつけて。</p>
+      <p>金のひし形は、最後の一斉射撃を指揮する機体と、近くから機銃を撃つ機体の印。印が閉じる前に射止めれば、その攻撃を止められる。被弾直後を除き、次の一射は風返しになる。</p>
     </details>
     <div class="row" id="vehCards2"></div>
     <details><summary>ほかの土地・世界</summary><div class="worlds" id="worldCards2"></div></details>
@@ -370,7 +392,8 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../world/regional-culture.js?v=20261213-scale"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
-<script src="../world/central-panorama.js?v=20261213-ridge"></script>
+<script src="../world/central-panorama.js?v=20261225-passages"></script>
+<script src="../world/central-passage.js?v=20261225-passages"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
@@ -378,7 +401,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/monsoon-atlas.js?v=20261030-atmosphere"></script>
 <script src="../world/monsoon-world.js?v=20261030-atmosphere"></script>
 <script src="../world/scenic-journey.js?v=20261211-journey"></script>
-<script src="../world/route-guidance.js?v=20261211-central"></script>
+<script src="../world/route-guidance.js?v=20261225-passages"></script>
 <script src="../world/featured-routes.js?v=20261212-wind"></script>
 <script src="../world/horse-riding.js?v=20261030-reins"></script>
 <script src="../world/horse-gait.js?v=20261212-saddle"></script>
@@ -1118,7 +1141,7 @@ function prepareRoamingRoutes(){
     // Short shared tangent sections make both ends a real junction, rather than a crossing.
     knots.splice(1,0,sample(plan.start+40));knots.splice(knots.length-1,0,sample(plan.end-40));
     const path=TOURS.addConnection(plan.id,knots,plan.region);path.connection=false;path.travelRoad=true;path.roaming=true;path.parent=plan.parent;path.name=plan.name;TOURS.indexReach(path,1100);
-    path.branchSide=Math.sign(plan.offset);
+    path.branchSide=Math.sign(plan.offset);path.forks=[plan.start,plan.end];
     for(const p of path.points){
       const base=parentSurface(path,p.x,p.z);
       if(base)p.y=lerp(base.y,p.y,smooth(base.half+45,190,base.d));
@@ -3450,6 +3473,36 @@ function travelFeatured(id) {
 }
 
 const monsoonSkyTop=new THREE.Color(),monsoonSkyHor=new THREE.Color();
+const passage=WindPassage.create(THREE,scene),passageMatrix=new THREE.Matrix4();
+const logKey='windlover.passages.v1',savedPassages=store.get(logKey,[]);
+const passages=new Set(Array.isArray(savedPassages)?savedPassages:[]);
+function rememberPassage(key){
+  if(passages.has(key))return;
+  passages.add(key);store.set(logKey,[...passages]);
+}
+function journeyLog(){
+  const box=$('#passages'),rows=[];
+  let seenCount=0,shotCount=0,roadCount=0,totalRoads=0;
+  for(const [id,place] of Object.entries(WindPassage.places)){
+    const branch=TOURS.paths.find(p=>p.parent===id&&p.roaming);
+    const row=document.createElement('li'),title=document.createElement('b'),text=document.createElement('small');
+    title.textContent=place.name;
+    const seen=passages.has('seen:'+id);
+    if(seen)seenCount++;
+    if(passages.has('shot:'+id))shotCount++;
+    if(branch){totalRoads++;if(passages.has(branch.id))roadCount++;}
+    text.textContent=seen?place.bird+'　'+place.story:reducedJourneyMotion?place.bird:'まだ見ぬ翼';
+    row.append(title,text);
+    for(const [key,label] of [['shot:'+id,'射止め'],...(branch?[[branch.id,branch.name]]:[])]){
+      const stamp=document.createElement('span'),found=passages.has(key);
+      stamp.textContent=(found?'◆ ':'◇ ')+label;
+      stamp.classList.toggle('found',found);row.append(stamp);
+    }
+    rows.push(row);
+  }
+  $('#journeyLog summary').textContent='中央アジアの旅手帳　'+(reducedJourneyMotion?'':'鳥 '+seenCount+'/'+rows.length+'　')+'道 '+roadCount+'/'+totalRoads+'　射 '+shotCount+'/'+rows.length;
+  box.replaceChildren(...rows);
+}
 const regionalBirds=WindRegionalAtmosphere.createBirds(THREE,scene);
 let returnDeparture='desert',returnVisit=null,gateUntil=0,gateQueued=false,gateArmed=true;
 function realmGate(){
@@ -3463,6 +3516,8 @@ function updateRealmGate(){
  const source=realm;gateArmed=false;gateQueued=true;setTimeout(()=>{gateQueued=false;if(realm===source&&started&&!P.dead)travelRealm(gate.to);},0);
 }
 function refreshRealmControls(){
+ $('#forkNote').hidden=realm!=='central'||vehKey!=='horse'||biomeMode!=='journey';
+ $('#journeyLog').hidden=realm!=='central';
  for(const id of ['realmWarp','realmWarp2'])document.getElementById(id).textContent=realm==='monsoon'?'旅の門：中央アジアへ戻る':'旅の門：日本・東南アジアへ';
  document.getElementById('monsoonStops').hidden=realm!=='monsoon';if(realm==='monsoon'&&MON.atlas)MON.atlas.drawMap(document.getElementById('atlasMap'),P.pos);
 }
@@ -4719,9 +4774,9 @@ function placeHome(speed) { const x = homeX(); P.pos.set(x, 0, hwZ(0, x)); updat
 function placeAt(x, z, yaw, speed) {
   resetRidingInput();clearArrows();
   if(realm==='monsoon')MON.reset(P);
-  P.horse=WindHorseRiding.create();P.hopping=false;P.jumpBuf=0;P.sway=0;P.routeTrack=null;
+  P.horse=WindHorseRiding.create();P.hopping=false;P.jumpBuf=0;P.sway=0;P.routeTrack=null;P.branchTime=0;
   sfx.stopHooves();
-  horseWake.clear();flowEffects.clear();
+  horseWake.clear();flowEffects.clear();passage.clear();waymark.hidden=true;
   WindTravelCamera.reset(travelCam);
   const deck=biomeMode==='journey'?TOURS.nearest(x,z):null;
   const g = ground(x,z,vehKey==='horse'&&deck&&deck.d<deck.half?deck.y+HOVER:Infinity);
@@ -4774,7 +4829,10 @@ function stepPhysics(dt) {
     // a short input is mostly a sidestep: the heading only comes round as the input is held
     if (Math.abs(steer) > 0.15 && Math.sign(steer) === P.holdSign) P.hold += dt; else { P.hold = Math.max(0, P.hold - dt * 3); if (Math.abs(steer) > 0.15) { P.holdSign = Math.sign(steer); P.hold = 0; } }
     const holdK = horse&&horseOnRoad?WindHorseRiding.headingWeight(P.hold):P.drifting ? 1 : lerp(0.16, 1, smooth(0.8, 2.3, P.hold));
-    P.yawRate = clamp(-(P.grounded ? 33 : 27) * holdK * Math.tan(P.lean) / vTurn * (P.drifting ? 1.6 : 1), -2.2, 2.2);
+    // Allow time to release the same rein after committing to a fork.
+    P.branchTime=horse&&P.branchSide*steer>.6&&!P.braking?Math.max(0,(P.branchTime||0)-dt):0;
+    const settle=P.branchTime>0&&horseRoad?.path?.roaming?smooth(0,.46,P.branchTime):0;
+    P.yawRate = clamp(-(P.grounded ? 33 : 27) * holdK * (1-.91*settle) * Math.tan(P.lean) / vTurn * (P.drifting ? 1.6 : 1), -2.2, 2.2);
     P.yaw += P.yawRate * dt;
     if(horse){
       if(P.jumpBuf>0&&(P.grounded||P.coyote>0)){
@@ -4976,7 +5034,16 @@ function horseRoadAffinity(hw,steer,dt){
   if(Math.abs(ady)>.7)return false;
   const off=(P.pos.x-hw.cx)*hw.nx+(P.pos.z-hw.cz)*hw.nz;
   const key=hw.path?hw.path.id:'loop' in hw?(hw.loop?'rail-loop:'+hw.loop.a:'rail'):('road:'+hw.row+':'+hw.k);
-  if(P.routeTrack!==key){P.routeTrack=key;P.routeOffset=off;}
+  if(P.routeTrack!==key){
+    if(hw.path?.roaming&&(P.routeTrack===hw.path.parent||P.routeTrack==='rail'&&hw.path.parent==='desert')){
+      const dir=Math.sin(P.yaw)*hw.tx+Math.cos(P.yaw)*hw.tz>0?1:-1;
+      const turn=dir*hw.path.branchSide;
+      if(P.hold>=1.2&&steer*turn>.6&&!P.braking&&(dir>0?hw.s:hw.path.length-hw.s)<330){
+        P.branchTime=1.4;P.branchSide=turn;
+      }
+    }
+    P.routeTrack=key;P.routeOffset=off;
+  }
   // Releasing the rein preserves the chosen line, including the final decimetres of the sidestep.
   if(Math.abs(steer)>.1)P.routeOffset=off+P.horse.lateral*.065;
   P.routeOffset=clamp(P.routeOffset,-hw.half+4,hw.half-4);
@@ -4996,6 +5063,11 @@ function horseRoadAffinity(hw,steer,dt){
   // Sideways dodge motion meets a soft verge, whilst held reins can still enter open country.
   const sideOut=lateralOut>0;
   P.reinVergeScale=sideOut?help.lateral:1;
+  if(P.branchTime>0&&hw.path?.roaming){
+    const settle=smooth(0,.46,P.branchTime);
+    help.gain=lerp(help.gain,4.8,settle);
+    P.reinVergeScale*=1-.78*settle;
+  }
   const rate=delta*(1-Math.exp(-help.gain*dt));P.yaw+=rate;roadPull=Math.min(1,help.gain/4.8);
   P.assistLean=lerp(P.assistLean,clamp(-rate/Math.max(dt,.001)*P.vel.length()/105,-.22,.22),1-Math.exp(-8*dt));
   return true;
@@ -5374,18 +5446,35 @@ let vigLevel = 0;
 function vignette(v) { vigLevel = Math.max(vigLevel, v); }
 // 0 in the mountain belt, 1 out on the lowlands
 const routeHeat = () => biomeMode === 'journey' ? lowlandZone(P.pos.z / funnel(P.pos.x)) * smooth(1500, 5000, P.pos.x) + 0.35 * (1 - smooth(1500, 5000, P.pos.x)) : 0.5;
+const waymark=$('#waymark');
+function updateWaymark(road){
+  const hint=realm==='central'&&vehKey==='horse'&&biomeMode==='journey'&&!P.dead&&!P.inTunnel&&
+    bow.id===null&&NAV.fork(road,P.yaw,P.pos.x);
+  if(realm==='central'&&vehKey==='horse'&&!P.dead&&biomeMode==='journey'&&road.path?.roaming&&road.d<road.half&&
+    Math.min(road.s,road.path.length-road.s)>road.path.length*.40)rememberPassage(road.path.id);
+  const hide=!hint;if(waymark.hidden!==hide)waymark.hidden=hide;
+  if(!hint)return;
+  const labels=[hint.entered?'✓':hint.side>0?'↗':'↖',hint.path.name,
+    hint.entered?'本線へ合流する道':hint.distance>0?Math.ceil(hint.distance/10)*10+' m 先の分岐':(hint.side>0?'右':'左')+'に長く倒す'];
+  for(let i=0;i<labels.length;i++)if(waymark.children[i].textContent!==labels[i])waymark.children[i].textContent=labels[i];
+}
 function updateEncounters(dt){
   const road=rideRoute(P.pos.x,P.pos.z,P.pos.y);let bend=0;
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,clamp(P.vel.length()*.75,45,110),dir);bend=Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz);}
   let opening=Math.abs(bend)<.28;
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1;for(const distance of [220,440,650]){const a=NAV.ahead(road.path,road.s,distance,dir),turn=Math.abs(Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz));if(turn>.34||a.y-P.pos.y>distance*.18)opening=false;}}
+  updateWaymark(road);
   const inspecting=realm==='central'&&shellsOn&&!P.dead&&encounter.phase==='scenic'&&WindRegionalCulture.resting(culturalStops,P.pos,{braking:P.braking,speed:Math.hypot(P.vel.x,P.vel.z),drawing:bow.id!==null||bow.recoil>.01});
   if(inspecting)opening=false;
   WindEncounters.advance(encounter,inspecting?0:dt,{opening,density:realm==='central'?1.22:1,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
   if(encounter.phase==='scenic'&&encounter.elapsed>5&&opening&&encounter.scoutCycle!==encounter.cycle&&!P.inTunnel&&shellsOn&&!P.dead){spawnFormation('scout');encounter.scoutCycle=encounter.cycle;}
   if(encounter.event==='warning'){
     const teach=realm==='central'&&vehKey==='horse'&&!encounter.cycle;
-    toast(teach?'風返し':'無人警戒網、起動',teach?'弾をかすめて、金の羽が消える前に射る':'機械だけが、道を見張っている',2100);sfx.weapon('acquire',{gain:.40});
+    const learnSignal=realm==='central'&&vehKey==='horse'&&encounter.cycle===1&&!bow.interruptions;
+    if(learnSignal)toast('射止め','金のひし形を射抜いて、次の攻撃を止める',2100);
+    else toast(teach?'風返し':'無人警戒網、起動',teach?'弾をかすめて、金の羽が消える前に射る':'機械だけが、道を見張っている',2100);
+    sfx.weapon('acquire',{gain:.40});
+    if(realm==='central'&&vehKey==='horse')for(const f of forms)if(f.scout)f.phase='leave';
     if(!forms.some(f=>f.mode==='assault'))spawnFormation('assault');
   }
   if(encounter.event==='release'){for(const f of forms)if(!f.peace){f.phase='leave';f.pending=[];f.cue=null;f.seq=0;}}
@@ -5831,6 +5920,30 @@ function defenceVisible(d,onScreen=false){
   for(const u of [.2,.4,.6,.8])if(surfaceAt(lerp(eye.x,d.x,u),lerp(eye.z,d.z,u))>lerp(eye.y,d.y,u)-.2)return false;
   return true;
 }
+// The last missile figure needs a visible coordinator. A burst needs its own
+// gunner. Commit that identity for the whole tell, even if another moves nearer.
+function firingLead(f,fx,fz){
+  const gun=f.weapon==='kinetic',saddle=saddleScreen();
+  let lead=null,best=Infinity;
+  for(const d of f.drones){
+    if(d.sweeper)continue;
+    const ahead=(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz;
+    if(ahead<=(gun?55:95)||!defenceVisible(d,true))continue;
+    const distance=d.distanceTo(P.pos);
+    if(distance>WindArchery.range-6||!clearBowLine(d))continue;
+    bowScreen.copy(d).project(camera);
+    if(Math.abs(bowScreen.x)>.94||Math.abs(bowScreen.y)>.94||(.5-bowScreen.y*.5)*innerHeight>=saddle.y-8)continue;
+    // Favour a reachable low target which will stay in front through the tell.
+    const cost=Math.abs(bowScreen.x)*65+Math.abs(bowScreen.y)*90+distance*.18+
+      Math.max(0,(gun?91:155)-ahead)*5+(d.sentry?0:12);
+    if(cost<best){best=cost;lead=d;}
+  }
+  return lead;
+}
+function leadReady(f,fx,fz){
+  const d=f.cue?.lead;
+  return !d||(f.drones.includes(d)&&(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz>(f.weapon==='kinetic'?55:95)&&defenceVisible(d,true)&&clearBowLine(d));
+}
 function assaultVolley(f){
   const hs=Math.hypot(P.vel.x,P.vel.z)||1,fx=hs>1?P.vel.x/hs:fwd.x,fz=hs>1?P.vel.z/hs:fwd.z,rx=-fz,rz=fx;
   const ahead=(f.pos.x-P.pos.x)*fx+(f.pos.z-P.pos.z)*fz,flight=Math.max(2.7,ahead/AS_REL),col=AS_COLS[f.pat%AS_COLS.length];
@@ -5885,16 +5998,17 @@ function kineticVolley(f){
   const hs=Math.hypot(P.vel.x,P.vel.z)||1,fx=hs>1?P.vel.x/hs:fwd.x,fz=hs>1?P.vel.z/hs:fwd.z,rx=-fz,rz=fx,relative=230;
   const nodes=f.drones?.filter(d=>!d.sweeper&&(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz>55&&defenceVisible(d,true));
   if(nodes&&!nodes.length)return 0;
-  const muzzle=nodes?.reduce((a,b)=>a.distanceToSquared(P.pos)<b.distanceToSquared(P.pos)?a:b)||f.pos;
+  if(f.cue?.lead&&!nodes?.includes(f.cue.lead))return 0;
+  const muzzle=f.cue?.lead||nodes?.reduce((a,b)=>a.distanceToSquared(P.pos)<b.distanceToSquared(P.pos)?a:b)||f.pos;
   const flight=Math.max(.42,((muzzle.x-P.pos.x)*fx+(muzzle.z-P.pos.z)*fz)/relative),floor=ground(P.pos.x+P.vel.x*flight,P.pos.z+P.vel.z*flight,P.pos.y+20).h+HOVER+HIT_HEIGHT;
   const aim=P.pos.clone().addScaledVector(P.vel,flight);aim.y=P.grounded?floor:P.pos.y+HIT_HEIGHT;
   f.pending=f.pending||[];
   for(let row=0;row<3;row++)for(const offset of [-12,-6,0,6,12]){
     const delay=row*.075,origin=muzzle.clone();if(!muzzle.sentry)origin.addScaledVector(f.vel||P.vel,delay);
     const target=aim.clone().addScaledVector(P.vel,delay).addScaledVector(tmp2.set(rx,0,rz),offset),v=target.sub(origin).multiplyScalar(1/flight);
-    if(delay)f.pending.push({p:origin,v,c:[1,.85,.58],kind:1,source:nodes?muzzle:null,at:t+delay});else shoot(origin,v,[1,.85,.58],1);
+    if(delay)f.pending.push({p:origin,v,c:[1,.85,.58],kind:1,report:offset===0,source:nodes?muzzle:null,at:t+delay});else shoot(origin,v,[1,.85,.58],1);
   }
-  const shotTime=sfx.context?.currentTime||0;for(const delay of [0,.075,.15])sfx.weapon('kinetic',{at:shotTime+delay,pan:weaponPan(f.pos),gain:.85});return 15;
+  sfx.weapon('kinetic',{pan:weaponPan(muzzle),gain:.85});return 15;
 }
 function missileVolley(f){
   const hs=Math.hypot(P.vel.x,P.vel.z)||1,rx=-P.vel.z/hs,rz=P.vel.x/hs;
@@ -6018,7 +6132,10 @@ function updateDrones(dt, previous = P.pos) {
     if(f.seq>0&&(f.seqT-=dt)<=0&&canFire)volley(f);
     if(f.pending?.length)for(let q=f.pending.length-1;q>=0;q--){const pr=f.pending[q],valid=!pr.source||(f.drones.includes(pr.source)&&(pr.source.x-P.pos.x)*fx+(pr.source.z-P.pos.z)*fz>55);
       if(!valid){f.pending.splice(q,1);continue;}
-      if(t>=pr.at){if(pr.source&&(!defenceVisible(pr.source,true)||!defenceVisible(pr.p))){f.pending.splice(q,1);continue;}const late=t-pr.at;pr.p.addScaledVector(pr.v,late);pr.p.y+=.5*(pr.gravity||0)*late*late;pr.v.y+=(pr.gravity||0)*late;if(pr.curve){pr.curve.age=late;WindPatrolScore.cruise(late,pr.curve.flight,pr.curve.height,pr.curve.sway,curveAfter);pr.p.x+=curveAfter.side*pr.curve.rx;pr.p.y+=curveAfter.y;pr.p.z+=curveAfter.side*pr.curve.rz;}if(canQueue)shoot(pr.p,pr.v,pr.c,pr.kind||0,pr.gravity||0,pr.curve);f.pending.splice(q,1);}}
+      if(t>=pr.at){if(pr.source&&(!defenceVisible(pr.source,true)||!defenceVisible(pr.p))){f.pending.splice(q,1);continue;}const late=t-pr.at;pr.p.addScaledVector(pr.v,late);pr.p.y+=.5*(pr.gravity||0)*late*late;pr.v.y+=(pr.gravity||0)*late;if(pr.curve){pr.curve.age=late;WindPatrolScore.cruise(late,pr.curve.flight,pr.curve.height,pr.curve.sway,curveAfter);pr.p.x+=curveAfter.side*pr.curve.rx;pr.p.y+=curveAfter.y;pr.p.z+=curveAfter.side*pr.curve.rz;}if(canQueue){
+          shoot(pr.p,pr.v,pr.c,pr.kind||0,pr.gravity||0,pr.curve);
+          if(pr.report)sfx.weapon('kinetic',{pan:weaponPan(pr.p),gain:.85});
+        }f.pending.splice(q,1);}}
     const wingBusy=f.drones.some(d=>['windup','dive'].includes(d.sweeper?.phase));
     if(wingBusy)f.fireT=Math.max(f.fireT,.22);
     let sourceReady=false;
@@ -6026,15 +6143,24 @@ function updateDrones(dt, previous = P.pos) {
       f.sourceCheckT=(f.sourceCheckT||0)-dt;
       if(f.sourceCheckT<=0){f.sourceCheckT=.1;f.sourceReady=f.drones.some(d=>!d.sweeper&&(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz>(f.weapon==='kinetic'?55:95)&&defenceVisible(d,true));}
       sourceReady=Boolean(f.sourceReady)&&f.drones.some(d=>!d.sweeper);
-      if(!sourceReady){f.cue=null;f.fireT=Math.max(f.fireT,.18);}
+      if(!sourceReady||!leadReady(f,fx,fz)){f.cue=null;f.fireT=Math.max(f.fireT,.18);}
     }
     if(attackDt>0&&f.mode==='assault'&&f.phase==='hold'&&canFire&&!wingBusy&&sourceReady&&f.ahead>55&&(f.weapon==='kinetic'||WindPatrolScore.mayLaunch({ahead:f.ahead,salvos:f.salvos}))){
       if(!f.cue&&f.fireT<=0){
-        f.cue={weapon:f.weapon,remaining:f.weapon==='kinetic'?.8:WindPatrolScore.cueTime,clock:f.t};
-        if(f.weapon==='missile'||f.lastCueWeapon!==f.weapon){sfx.weapon('acquire',{gain:.28,pan:weaponPan(f.pos)});f.lastCueWeapon=f.weapon;}
+        const gun=f.weapon==='kinetic',signal=f.phrase&&(gun||f.salvos===WindPatrolScore.limit-1);
+        const lead=signal?firingLead(f,fx,fz):null;
+        // Include reaction, draw and the arrow's flight. A close gunner can
+        // still be high above the rider, even when the patrol is 140 m ahead.
+        const duration=lead?(gun?1.23:1.42):gun?.8:WindPatrolScore.cueTime;
+        if(signal&&gun&&!lead)f.fireT=.18;
+        else{
+          f.cue={weapon:f.weapon,remaining:duration,duration,lead,clock:f.t};
+          if(lead||!gun||f.lastCueWeapon!==f.weapon){sfx.weapon('acquire',{gain:lead?.42:.28,pan:weaponPan(lead||f.pos)});f.lastCueWeapon=f.weapon;}
+        }
       }
       if(f.cue&&(f.cue.remaining-=attackDt)<=0){
         const emitted=f.weapon==='kinetic'?kineticVolley(f):assaultVolley(f);
+        f.gunner=emitted&&f.weapon==='kinetic'?f.cue.lead:null;
         f.cue=null;if(emitted)f.flash=.09;f.fireT=emitted?(f.weapon==='kinetic'?1.7:WindPatrolScore.salvoGap)*(P.hull<2?1.35:1):.18;
       }
     }
@@ -6071,15 +6197,17 @@ function updateDrones(dt, previous = P.pos) {
       droneMesh.setMatrixAt(k, _dm.matrix);
       if(realm==='central')_dm.position.add(opticAnchor);
       else{_dm.position.addScaledVector(_f,dp.sentry?-1.8:1.2);_dm.position.y+=dp.sentry?.6:-1.0;}
-      _dm.scale.setScalar(dp.sweeper?.phase==='windup'?4.8+Math.sin(dp.sweeper.age*25)*.7:f.flash>0?5.8:f.cue?4.2+Math.sin(f.t*24)*.5:f.mode==='assault'?3.0:2.0);
+      const lighting=!dp.sweeper&&f.cue&&(!f.cue.lead||dp===f.cue.lead);
+      const firing=!dp.sweeper&&f.flash>0&&(!f.gunner||dp===f.gunner);
+      _dm.scale.setScalar(dp.sweeper?.phase==='windup'?4.8+Math.sin(dp.sweeper.age*25)*.7:firing?5.8:lighting?4.2+Math.sin(f.t*24)*.5:f.mode==='assault'?3.0:2.0);
       _dm.updateMatrix(); 
       eyeMesh.setMatrixAt(k, _dm.matrix); 
       // Eye color changes based on formation mode and state
       if(f.phase==='leave')eyeMesh.setColorAt(k,EYE_PEACE);
       else if (f.peace) eyeMesh.setColorAt(k, f.eye);
       else if(dp.sweeper?.phase==='windup')eyeMesh.setColorAt(k,EYE_LOCK);
-      else if(f.flash>0)eyeMesh.setColorAt(k,EYE_SHOT);
-      else if(f.cue)eyeMesh.setColorAt(k,EYE_LOCK);
+      else if(firing)eyeMesh.setColorAt(k,EYE_SHOT);
+      else if(lighting)eyeMesh.setColorAt(k,EYE_LOCK);
       else if(dp.sentry)eyeMesh.setColorAt(k,EYE_HOSTILE);
       else if (f.mode === 'assault') eyeMesh.setColorAt(k, EYE_ASSAULT); // Red for assault
       else if (d < 200) eyeMesh.setColorAt(k, EYE_CLOSE); // Orange when close
@@ -6287,6 +6415,7 @@ function killDrone(f, d, chained) {
   shake = Math.max(shake, 0.12 + Math.min(0.25, T.combo * 0.02)); dashPunch = Math.max(dashPunch, Math.min(0.35, 0.08 + T.combo * 0.02));
   // sympathetic detonation: neighbours caught in the blast go up a beat later
   for (const o of f.drones) if (chained!=='bow' && o.distanceToSquared(d) < 11 * 11 && Math.random() < 0.5 && !o.doomed) { o.doomed = true; chainQ.push({ f, d: o, at: t + 0.08 + Math.random() * 0.1 }); }
+  if(!f.n&&chained==='bow'&&f.phrase&&f.phase!=='leave'&&encounter.phase==='combat')passage.reward();
   if (!f.n) { const k = forms.indexOf(f); if (k >= 0) forms.splice(k, 1); }
 }
 function hitDrone(f, d, dir) {
@@ -6411,7 +6540,7 @@ function updateTurret(dt) {
 // ---------------------------------------------------------------- mounted archery: generous sight, independent reins, decisive single hits
 const bow=WindArchery.create(),bowCanvas=$('#bowSight'),bowInk=bowCanvas.getContext('2d'),bowScreen=new V3(),bowHit=new V3();
 const WIND_WINDOW=2.4;
-Object.assign(bow,{wind:0,returnShots:0,returns:0,returnFlash:false});
+Object.assign(bow,{wind:0,returnShots:0,returns:0,returnFlash:false,interruptions:0,interrupted:false});
 function canReturnWind(){
   return realm==='central'&&vehKey==='horse'&&shellsOn&&!P.dead&&!P.inTunnel&&P.invuln<=0&&encounter.phase==='combat';
 }
@@ -6429,6 +6558,8 @@ const arrowBefore=new V3(),wakeA=new V3(),wakeB=new V3();
 // Broken arms and shell plates carry the hit beyond the flash, in one bounded draw.
 const BOW_SHARD_N=96,bowShards=Array.from({length:BOW_SHARD_N},()=>({p:new V3(),v:new V3(),r:new V3(),spin:new V3(),life:0,max:1,size:1,colour:0}));let bowShardI=0;
 const bowShardMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.28,.65),new THREE.MeshPhongMaterial({color:0xffffff,emissive:0x2a1708,flatShading:true,shininess:18}),BOW_SHARD_N);
+// Allocate all colour slots before r128 sees the empty pool.
+bowShardMesh.setColorAt(0,new THREE.Color());
 bowShardMesh.count=0;bowShardMesh.frustumCulled=false;scene.add(bowShardMesh);const bowShardPose=new THREE.Object3D(),bowShardColours=[new THREE.Color(0x454944),new THREE.Color(0x897760),new THREE.Color(0xc5bda8)];
 const BOW_SPARK_N=192,bowSparks=Array.from({length:BOW_SPARK_N},()=>({p:new V3(),v:new V3(),life:0,max:1}));let bowSparkI=0;
 const bowSparkP=new Float32Array(BOW_SPARK_N*6),bowSparkF=new Float32Array(BOW_SPARK_N*2),bowSparkGeo=new THREE.BufferGeometry();bowSparkGeo.setAttribute('position',new THREE.BufferAttribute(bowSparkP,3));bowSparkGeo.setAttribute('sparkFade',new THREE.BufferAttribute(bowSparkF,1));bowSparkGeo.setDrawRange(0,0);
@@ -6466,19 +6597,24 @@ function saddleScreen(){
   camera.updateMatrixWorld();bowScreen.copy(P.pos);bowScreen.y+=1.8;bowScreen.project(camera);
   return {x:clamp((bowScreen.x*.5+.5)*innerWidth,innerWidth*.2,innerWidth*.8),y:clamp((.5-bowScreen.y*.5)*innerHeight,innerHeight*.46,innerHeight*.88)};
 }
+function clearBowLine(d){
+  const eye={x:P.pos.x,y:P.pos.y+2.8,z:P.pos.z};
+  if(WindTravelCamera.boomFraction(eye,d,colliders)<.98)return false;
+  for(const u of [.25,.5,.75])if(surfaceAt(lerp(eye.x,d.x,u),lerp(eye.z,d.z,u))>lerp(eye.y,d.y,u)-.2)return false;
+  return true;
+}
 function bowTargets(){
   const targets=[];camera.updateMatrixWorld();
   for(const f of forms){if(f.peace||f.phase==='leave')continue;
     for(const d of f.drones){const distance=d.distanceTo(P.pos);bowScreen.copy(d).project(camera);
       if(distance>WindArchery.range)continue;
-      const eye={x:P.pos.x,y:P.pos.y+2.8,z:P.pos.z};let hidden=WindTravelCamera.boomFraction(eye,d,colliders)<.98;
-      for(const u of [.25,.5,.75])if(!hidden&&surfaceAt(lerp(eye.x,d.x,u),lerp(eye.z,d.z,u))>lerp(eye.y,d.y,u)-.2)hidden=true;
+      const hidden=!clearBowLine(d);
       targets.push({f,d,distance,ahead:((d.x-P.pos.x)*fwd.x+(d.z-P.pos.z)*fwd.z)/Math.max(1,distance),x:(bowScreen.x*.5+.5)*innerWidth,y:(.5-bowScreen.y*.5)*innerHeight,z:bowScreen.z,visible:Math.abs(bowScreen.x)<=1&&Math.abs(bowScreen.y)<=1,hidden,reserved:(d.bowIncoming||0)>0});
     }
   }return targets;
 }
 function clearArrows(){
-  bow.wind=0;
+  bow.wind=0;bow.cooldown=0;bow.interrupted=false;bow.returnFlash=false;
   for(const a of arrows){if(a.target)a.target.d.bowIncoming=Math.max(0,(a.target.d.bowIncoming||0)-1);a.target=null;a.life=0;}
   arrowGeo.setDrawRange(0,0);for(const slot of arrowWake)slot.life=0;arrowWakeGeo.setDrawRange(0,0);bow.flash=0;bow.recoil=0;bow.releaseScale=0;
   for(const q of bowShards)q.life=0;bowShardMesh.count=0;for(const q of bowSparks)q.life=0;bowSparkGeo.setDrawRange(0,0);
@@ -6510,6 +6646,15 @@ function updateArchery(dt){
     if(alive){bowScreen.subVectors(target.d,a.p);const distance=bowScreen.length();
       if(distance<step+2){
         markArrowWake(a.p,target.d,a.wind);
+        const f=target.f;
+        bow.interrupted=f.cue?.lead===target.d&&f.phase==='hold'&&encounter.phase==='combat'&&shellsOn&&!P.inTunnel;
+        if(bow.interrupted){
+          // Spend only this attack. Earlier projectiles and the interceptor remain live.
+          if(f.cue.weapon==='missile')f.salvos=WindPatrolScore.limit;
+          f.fireT=1.7;f.cue=null;bow.interruptions++;
+          if(canReturnWind())bow.wind=WIND_WINDOW;
+          if(Object.hasOwn(WindPassage.places,f.route))rememberPassage('shot:'+f.route);
+        }
         target.d.bowIncoming=Math.max(0,(target.d.bowIncoming||0)-1);bowHit.copy(target.d);breakBowTarget(target.d,target.f.vel,a.dir);killDrone(target.f,target.d,'bow');
         bow.returnFlash=a.wind;
         if(a.wind){
@@ -6519,7 +6664,7 @@ function updateArchery(dt){
         bow.hits++;bow.flash=.3;
         const pan=weaponPan(bowHit);
         sfx.weapon('bowhit',{gain:1,pan});
-        if(a.wind)sfx.weapon('windreturn',{gain:.38,pan});
+        if(a.wind||bow.interrupted)sfx.weapon('windreturn',{gain:bow.interrupted?.52:.38,pan});
         shake=Math.max(shake,.19);dashPunch=Math.max(dashPunch,.18);P.flow=Math.min(1,P.flow+.035);
         if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)try{navigator.vibrate([15,12,20]);}catch(_){}
         a.target=null;a.life=0;continue;
@@ -6536,11 +6681,31 @@ function updateArchery(dt){
       tail.x,tail.y,tail.z,tail.x+a.dir.x*.8-sideX,tail.y+a.dir.y*.8,tail.z+a.dir.z*.8-sideZ],k);
   }arrowGeo.setDrawRange(0,count*8);if(count)arrowGeo.attributes.position.needsUpdate=true;updateArrowWake(dt);updateBowShards(dt);
 }
+// A closing, broken diamond leaves the machine and the small white lock readable.
+function drawSignal(g,x,y,progress,broken=false){
+  const radius=broken?18+progress*25:16+(reducedJourneyMotion?0:10*(1-progress));
+  g.save();g.translate(x,y);g.lineJoin='round';g.lineCap='round';
+  g.beginPath();
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2,c=Math.cos(a),s=Math.sin(a),r=radius-5;
+    g.moveTo(r*c-5*s,r*s+5*c);g.lineTo(radius*c,radius*s);g.lineTo(r*c+5*s,r*s-5*c);
+  }
+  g.lineWidth=4;g.strokeStyle='#483326';g.stroke();g.lineWidth=2;
+  g.strokeStyle=broken?'#acfff2':'#ffdc78';g.stroke();g.restore();
+}
 function drawBowSight(dt,refresh=true){
   const w=innerWidth,h=innerHeight;
   if(bowCanvas.width!==w||bowCanvas.height!==h){bowCanvas.width=w;bowCanvas.height=h;}
   const g=bowInk;g.clearRect(0,0,w,h);
   if(!started||paused||P.dead||vehKey!=='horse')return;
+  camera.updateMatrixWorld();
+  for(const f of forms){
+    const cue=f.cue;
+    if(!cue?.lead||!f.drones.includes(cue.lead)||f.phase!=='hold')continue;
+    bowScreen.copy(cue.lead).project(camera);
+    if(Math.abs(bowScreen.x)<1&&Math.abs(bowScreen.y)<1&&Math.abs(bowScreen.z)<=1)
+      drawSignal(g,(bowScreen.x*.5+.5)*w,(.5-bowScreen.y*.5)*h,1-cue.remaining/cue.duration);
+  }
   // A pair of gilded feathers shortens with the remaining time. Keep the road centre clear.
   if(bow.wind>0){
     const saddle=saddleScreen(),u=bow.wind/WIND_WINDOW;
@@ -6605,7 +6770,8 @@ function drawBowSight(dt,refresh=true){
   }g.restore();
   if(bow.flash>0){bowScreen.copy(bowHit).project(camera);const x=(bowScreen.x*.5+.5)*w,y=(.5-bowScreen.y*.5)*h,u=1-bow.flash/.3;
     g.globalAlpha=1-u;
-    if(bow.returnFlash){
+    if(bow.interrupted)drawSignal(g,x,y,u,true);
+    else if(bow.returnFlash){
       g.strokeStyle='#ffdc78';g.lineWidth=2.5;const r=12+u*21;
       g.beginPath();g.moveTo(x-r,y);g.lineTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.closePath();g.stroke();
     }
@@ -6806,6 +6972,22 @@ function updateVisuals(dt) {
     if(ch.crops)ch.crops.visible=near;
   }
   sky.position.copy(camera.position);
+  if(realm==='central'&&vehKey==='horse'&&started&&!P.dead&&biomeMode==='journey'&&!reducedJourneyMotion){
+    const road=P.routeTrack,detour=road?.endsWith('-roam');
+    const id=detour?road.slice(0,-5):road==='rail'&&P.pos.x>71000&&P.pos.x<88000?'desert':road;
+    const quiet=P.onRoad&&!P.inTunnel&&bow.id===null&&bow.recoil<=0&&
+      (!shellsOn||encounter.phase==='scenic'&&!forms.some(f=>f.scout&&f.phase!=='leave'));
+    if(quiet)projectileCover.set(colliders);
+    passage.update(dt,id,P.pos,P.yaw,speed,quiet,skyMat.uniforms.night.value,surfaceAt,projectileCover,detour);
+    if(dt>0&&passage.mesh.visible&&passage.mesh.material.opacity>.8&&!passages.has('seen:'+id)){
+      camera.updateMatrixWorld();
+      passage.mesh.getMatrixAt(0,passageMatrix);
+      tmp.setFromMatrixPosition(passageMatrix);
+      const clear=!Number.isFinite(projectileObstruction(camera.position,tmp));
+      tmp.project(camera);
+      if(clear&&Math.abs(tmp.x)<.94&&Math.abs(tmp.y)<.94&&Math.abs(tmp.z)<1)rememberPassage('seen:'+id);
+    }
+  }else passage.clear();
   regionalBirds.update(realm==='monsoon'?MON.stage(P.pos.x,P.pos.z):null,t,realm==='monsoon');
 
   const MD = models[vehKey], V = VEHICLES[vehKey];
@@ -7383,7 +7565,7 @@ function drawTunePreview(now){
 $('#tuneAuto').addEventListener('change', (e) => { S.auto = e.target.checked; saveS(); });
 $('#btnMenu').addEventListener('click', () => {
   $('#recDist').textContent = (P.dist / 1000).toFixed(1); $('#recFind').textContent = P.found; $('#recMote').textContent = P.motes;
-  refreshCards(); openSheet('#menuSheet');
+  journeyLog();refreshCards(); openSheet('#menuSheet');
 });
 $('#menuClose').addEventListener('click', () => closeSheet('#menuSheet'));
 $('#menuTune').addEventListener('click', () => { $('#menuSheet').hidden = true;$('#tuneSheet').classList.remove('previewing');previousCamera=null;rememberCamera(); buildTune(); openSheet('#tuneSheet');$('#tuneSheet > .card').scrollTop=0; });
@@ -7434,7 +7616,7 @@ function begin(randomStart) {
     (isTouch ? 'ドラッグで操作　上で前傾・下でブレーキ・下＋左右でドリフト' : 'A・D 曲がる　W 前傾　S ブレーキ　S＋A・D ドリフト　R 立て直す') + '<br>段差は最高速で滑空、越えられる障害物は自動で跳ぶ';
   renderer.domElement.tabIndex=0;renderer.domElement.focus({preventScroll:true});
   setTimeout(() => { hint.style.opacity = 0; }, 7000);
-  toast(randomStart ? 'どこかの道の上' : '太陽の方へ', '針は、奥を指している', 3000);
+  if(randomStart||!featured)toast(randomStart ? 'どこかの道の上' : '太陽の方へ', '針は、奥を指している', 3000);
 }
 $('#btnGo').addEventListener('click', () => begin(false));
 $('#btnRandom').addEventListener('click', () => begin(true));
@@ -7456,7 +7638,7 @@ function cueBowReady(){
   if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)try{navigator.vibrate(7);}catch(_){}
 }
 function resetRidingInput(){
-  bow.wind=0;
+  waymark.hidden=true;P.branchTime=0;bow.wind=0;
   WindArchery.cancel(bow);inp.jx=inp.jy=inp.kx=inp.ky=0;inp.keys={};inp.jumpHeld=inp.jumpPressed=false;
   stickId=null;stickBase.classList.remove('on');bowInk.clearRect(0,0,bowCanvas.width,bowCanvas.height);
 }
@@ -7464,7 +7646,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(!started||paused||P.dead||e.button>0)return;e.preventDefault();sfx.resume();
   try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
   if(vehKey==='horse'&&e.clientY<saddleScreen().y){
-    if(WindArchery.begin(bow,e.pointerId,e.clientX,e.clientY,saddleScreen(),innerWidth,innerHeight)){bow.target=WindArchery.lock(bow,bowTargets());drawBowSight(0,false);sfx.weapon('bowdraw',{gain:.34});}return;
+    if(WindArchery.begin(bow,e.pointerId,e.clientX,e.clientY,saddleScreen(),innerWidth,innerHeight)){waymark.hidden=true;bow.target=WindArchery.lock(bow,bowTargets());drawBowSight(0,false);sfx.weapon('bowdraw',{gain:.34});}return;
   }
   if(stickId===null){stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;stickBase.style.left=sx0+'px';stickBase.style.top=sy0+'px';stickBase.classList.add('on');stickKnob.style.transform='translate(0,0)';}
 });

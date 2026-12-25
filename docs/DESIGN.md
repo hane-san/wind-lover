@@ -1,6 +1,6 @@
 # Wind Lover — current design
 
-Updated 13 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
+Updated 25 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
 
 **A melancholy, beautiful riding journey: read incoming missile geometry, dodge with the reins, draw a forgiving bow, land a satisfying hit and carry the gallop into the next landscape.**
 
@@ -31,6 +31,10 @@ Central Asia is the main journey: approximately 120km of abandoned-line world wi
 | Charyn-inspired canyon | About 29.8km of red rock, river and cliffs, physically connecting the lake/pass side to the city. |
 
 Four broad roaming roads add approximately 20km of optional travel. The road graph, the lower/upper decks and the visible terrain must agree. A landmark or obstacle belongs to its setting and leaves an understandable way to continue.
+
+Mounted riders see the name, direction and distance of each of the four detours from 235 m out, from either end. A short dodge still holds the current line. A committed turn into the branch eases for up to 1.4 s to let the rider release the rein. Countersteering, braking or releasing immediately ends the assistance. Drawing the bow hides the sign.
+
+The menu's **中央アジアの旅手帳** records regional bird sightings, reaching the middle fifth of a detour and intercepting a marked attack in each region. These are optional discoveries stored locally under `windlover.passages.v1`. Daylight flights cross the road on departure and during quiet travel. Clearing the armed formation with the bow brings the next crossing forward. Flocks withdraw on aiming, threat, night or shelter. Reduced motion leaves the birds' names in the notebook and omits the animated flights and sighting counter.
 
 The optional Japan/SE Asia atlas contains fourteen distinctive destinations, a roughly 9.43km outer circuit and 24 inner roads, about 26.3km combined. Its original geography is compressed and recombined for free route choice. Riding and archery are shared; local costume, enemy silhouettes, terrain, surfaces, music and skies give it a separate identity. Portals preserve the original journey's return state and clear stale attacks/input.
 
@@ -63,6 +67,8 @@ A mounted Central rider can earn **風返し** by grazing during combat at 14m/s
 
 The returning arrow travels at 1,080 game units/s against the ordinary 760, under the same lock, range, recovery and hit rules. Its impact briefly checks the surviving formation's launch clock for 0.65s. Committed rounds, the interceptor and the horse keep moving. Gilt ink, a short diamond at contact and a rising fifth identify the return.
 
+**射止め** gives another route to the same single 2.4 s reserve. A broken gold diamond contracts around the coordinator of the third missile figure or the gunner of a close burst. Hit that machine before release to spend that attack and break the mark into turquoise corners. Already launched rounds and the diving interceptor stay dangerous. The gunner cannot transfer its preparation to another machine. The reserve requires active combat and no injury immunity.
+
 ## Encounters and enemy roles
 
 The normal loop is scenic travel with an easy unarmed scout pair, a 2.6s warning, an engagement, a 4.5s release and regional scenic rest. An engagement lasts up to 32s, less at low health or after victory. An unreadable approach delays a warning; sharp turns suppress new fire. Roofs, attack-off, death and travel cancel threats appropriately.
@@ -78,9 +84,9 @@ The opening figure on horseback follows the road beneath the rider. The railway 
 | Situation | Current rule |
 | --- | --- |
 | Missile launch band | Group is 220–515m ahead, at most three salvos; the answering bow overlaps this pressure. |
-| Salvo preparation | A visible unoccluded source, about 0.62s cue and 1.3s gap; aim is frozen when launched. |
+| Salvo preparation | A visible source gives a 0.62 s cue, extended to 1.42 s for a marked coordinator. The normal gap is 1.3 s. Aim freezes on launch. |
 | Incoming missile pace | Relative closing parameter 124m/s; actual flight follows the launch trajectory. |
-| Close survivors | Below roughly 155m, telegraphed short kinetic bursts become more dangerous. |
+| Close survivors | Below roughly 155 m the marked gunner gives 1.23 s of warning. Each of its three rows sounds as it fires. |
 | Passing the rider | Disengage; do not turn and fire from behind. |
 | Vulnerability | A 0.32m swept rider core, with once-per-round grazes rewarding flow. Solid riding collision is a separate system. |
 | Cover | Sweep before the later rider contact. A prior wall/ridge stops the round; contact before a later wall still counts. |
@@ -92,7 +98,7 @@ Invisible sources cannot spend salvos or produce empty warnings. Removing the la
 
 - Central cut-and-fill reserves every eligible road footprint and its terrain-grid shoulder, considering overlapping roads. Coarse ground and distant railway use a live mask of published detail chunks, including unloads.
 - The visible asphalt is 8.8 m wide at Issyk-Kul and 8.3 m on the Osh road, with edge lines 0.52 m inside each verge. Astana has six 3.5 m lanes. Patch repairs, wheel marks and granular shoulders use road or world coordinates. Gravel, grass and snow shoulders preserve the full 42 m and 56 m available for dodges. Charyn and the caravan route have unpainted earth and wheel marks. Wear and faded paint share one continuous surface. Bridge undersides follow the deck triangles 1.65 m below the surface. Each pier meets the ground at its own position.
-- The four riding loops take the parent road's grade near their junctions. Across the overlap, show the nearer carriageway so that a returning verge cannot cut across the rider. Check the highest visible deck and both riding directions on the Osh approach.
+- Viaduct panel joints, recessed drains, sand between ruts and boulevard paving share the road shader. These details leave the physical riding margin open. The four riding loops take the parent road's grade near their junctions. Across the overlap, show the nearer carriageway so that a returning verge cannot cut across the rider. Check the highest visible deck and both riding directions on the Osh approach.
 - Cultivated plots and worn footpaths follow the terrain grid at both resolutions. Steep ground shortens a path or rules out a bed. Small rocks, tussocks, cultivated rows and railway sleepers stay low and decorative. Only nearby tiles render individual crops and wayside plants. Furrows and soil colours keep plots visible further away.
 - Tunnel walls/ceilings follow shared road endpoints and slopes. Continuous joins omit internal caps; width transitions cap only exposed overhangs. Solid cover bounds enclose every span corner. Metric concrete detail needs no image UVs and fades fine patterns with screen footprint; test both WebGL 1 and 2.
 - Five Central palette families colour layered clouds in the existing sky pass. Roads, clouds and ripples share one periodic mipmapped texture. Issyk-Kul spans near and far terrain in one surface with a moving path of sunlight or moonlight. The pass and the city use the physical terrain field for spurs and the boulevard plain. Fog follows the horizon colour. The lake's travel-led sunset/night has priority; night clouds darken and soften stars behind them. Preserve the sampler's distinct regional treatment.
@@ -118,6 +124,6 @@ Evaluate a convincing short ride before expanding content. The early prototype's
 
 ## References and evidence
 
-Use [DEVELOPMENT.md](DEVELOPMENT.md) to select checks. Recent implementation details live in [tunnels/skies/patrols](TUNNELS-SKIES-AND-PATROLS.md), [Central surface/cover polish](CENTRAL-ASIA-POLISH.md), [free reins and regional skies](FREE-REINS-AND-REGIONAL-SKIES.md), [bow response](BOW-RESPONSE.md), [fixed grip/interceptor](GRIP-AND-SWEEPER.md) and [the compact atlas](COMPACT-ATLAS.md). Dated feature notes explain their own snapshots; the current code and later changes determine exact live values.
+Use [DEVELOPMENT.md](DEVELOPMENT.md) to select checks. See the [25 December riding and archery measurements](MARKED-PATROLS-AND-DETOURS.md). Recent implementation details live in [tunnels/skies/patrols](TUNNELS-SKIES-AND-PATROLS.md), [Central surface/cover polish](CENTRAL-ASIA-POLISH.md), [free reins and regional skies](FREE-REINS-AND-REGIONAL-SKIES.md), [bow response](BOW-RESPONSE.md), [fixed grip/interceptor](GRIP-AND-SWEEPER.md) and [the compact atlas](COMPACT-ATLAS.md). Dated feature notes explain their own snapshots; the current code and later changes determine exact live values.
 
 The previous cumulative design is preserved in [the historical snapshot](history/DESIGN-2026-12-11.md). Keep historical results labelled. Correctness tests, scripted ordinary-health survival, invulnerable density probes, recorded audio and human/real-device play each establish different things.

@@ -3,7 +3,7 @@ import argparse,functools,http.server,json,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--three',type=Path,required=True);p.add_argument('--browser',default='/usr/bin/chromium');p.add_argument('--out',type=Path,default=Path('/tmp/central-journey-qa'));p.add_argument('--seconds',type=int,default=80);p.add_argument('--suite',choices=['combat','wind','exploration','culture','all'],default='all');p.add_argument('--baseline',action='store_true')
+p.add_argument('--three',type=Path,required=True);p.add_argument('--browser',default='/usr/bin/chromium');p.add_argument('--out',type=Path,default=Path('/tmp/central-journey-qa'));p.add_argument('--seconds',type=int,default=80);p.add_argument('--suite',choices=['combat','marked','wind','passage','exploration','culture','all'],default='all');p.add_argument('--baseline',action='store_true')
 args=p.parse_args();args.out.mkdir(parents=True,exist_ok=True);root=Path(__file__).resolve().parents[1]
 class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
@@ -16,20 +16,21 @@ try:
   page.route('**/three.min.js*',lambda r:r.fulfill(path=str(args.three),content_type='application/javascript'));page.route('https://fonts.googleapis.com/**',lambda r:r.abort())
   page.add_init_script("localStorage.setItem('windlover.shells','false');localStorage.setItem('windlover.journey-music.v1.enabled','false');let journeySeed=41;window.__journeySeed=v=>journeySeed=v;Math.random=()=>{journeySeed=(Math.imul(journeySeed,1664525)+1013904223)>>>0;return journeySeed/4294967296}")
   def probe(r):
-   source=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) {if(window.__journeyFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__journeyQA={renderer,camera,sfx,bowTargets,arrows,shoot,bLife,get lastRound(){return bulI},updateBullets,resetRidingInput,saddleScreen,drawBowSight,updateArchery,updateDrones,updateWind,updateVisuals,updatePalette,updateEncounters,updateThreat,clearDrones,get vista(){return featuredVista},set time(v){t=v},set paused(v){paused=v},set attacks(v){shellsOn=v}};window.__wl = {')
+   source=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) {if(window.__journeyFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__journeyQA={renderer,camera,sfx,updateHud,get bowShardMesh(){return bowShardMesh},bowTargets,arrows,shoot,bLife,get lastRound(){return bulI},updateBullets,resetRidingInput,saddleScreen,drawBowSight,updateArchery,updateDrones,updateWind,updateVisuals,updatePalette,updateEncounters,updateThreat,clearDrones,get vista(){return featuredVista},set time(v){t=v},set paused(v){paused=v},set attacks(v){shellsOn=v}};window.__wl = {')
    r.fulfill(body=source,content_type='text/html')
   page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl',timeout=120000)
   page.locator('#featuredTrips [data-journey-route="desert"]').click(timeout=120000);page.evaluate('window.__journeyFreeze=true;__journeyQA.paused=false')
   page.evaluate("window.__journeyPointer=(type,id,x,y)=>__journeyQA.renderer.domElement.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y,button:0}))")
   report={'runs':[]}
-  if args.suite in ['combat','all']:
-   for policy in ['eager','reactive','touring']:
+  if args.suite in ['combat','marked','all']:
+   marked=args.suite=='marked'
+   for policy in (['reactive'] if marked else ['eager','reactive','touring']):
     for route in ['desert','mountain','lake','silk','astana','charyn']:
-     row=page.evaluate('''({route,policy,seconds})=>{
+     row=page.evaluate('''({route,policy,seconds,marked})=>{
       const w=__wl,q=__journeyQA,emit=__journeyPointer;__journeySeed([...route+policy].reduce((a,c)=>a+c.charCodeAt(0),211));q.time=0;w.travelFeatured(route);q.paused=false;q.attacks=true;if(q.sfx.on)q.sfx.toggle();w.P.invuln=0;w.P.hull=3;
       for(let i=0;i<90;i++)q.updateVisuals(1/60);
-      const config=policy==='eager'?{reaction:.18,draw:.36,recovery:.3,jitter:3}:policy==='reactive'?{reaction:.42,draw:.55,recovery:.45,jitter:10}:{reaction:.65,draw:.7,recovery:.6,jitter:14};
-      const start=w.P.pos.clone(),shots=w.archery.shots,hits=w.archery.hits,returns=w.archery.returns,returnShots=w.archery.returnShots,patterns=[],grazes=w.P.grazes,origin={x:innerWidth*.17,y:innerHeight-48};let lane=0,lastCount=0,nextShot=0,draw=null,queued=null,dodgeAt=Infinity,minHull=3,maxOff=0,maxSpeedStep=0,oldSpeed=w.P.vel.length(),warnings=0,quiet=0,aborted=0,frames=0;
+      const config=marked?{reaction:.30,draw:.46,recovery:.45,jitter:10}:policy==='eager'?{reaction:.18,draw:.36,recovery:.3,jitter:3}:policy==='reactive'?{reaction:.42,draw:.55,recovery:.45,jitter:10}:{reaction:.65,draw:.7,recovery:.6,jitter:14};
+      const start=w.P.pos.clone(),shots=w.archery.shots,hits=w.archery.hits,interruptions=w.archery.interruptions||0,returns=w.archery.returns,returnShots=w.archery.returnShots,patterns=[],grazes=w.P.grazes,origin={x:innerWidth*.17,y:innerHeight-48};let lane=0,lastCount=0,nextShot=0,draw=null,queued=null,dodgeAt=Infinity,minHull=3,maxOff=0,maxSpeedStep=0,oldSpeed=w.P.vel.length(),warnings=0,quiet=0,aborted=0,frames=0;
       emit('pointerdown',71,origin.x,origin.y);
       for(let i=0;i<seconds*20;i++){
        const now=i*.05,r=w.rideRoute(w.P.pos.x,w.P.pos.z,w.P.pos.y),right=new THREE.Vector3(-Math.cos(w.P.yaw),0,Math.sin(w.P.yaw)),offset=(w.P.pos.x-r.cx)*right.x+(w.P.pos.z-r.cz)*right.z;
@@ -43,15 +44,19 @@ try:
        else if(queued&&now>=queued.at){const target=q.bowTargets().find(t=>t.d===queued.d&&!t.hidden&&!t.reserved&&t.visible&&t.y<q.saddleScreen().y&&t.y+155<innerHeight-8);
         if(target){const jitter=Math.sin(i*1.7)*config.jitter;draw={x:target.x+jitter,y:target.y,at:now};emit('pointerdown',72,draw.x,draw.y);}else aborted++;queued=null;
        }else if(!queued&&now>=nextShot&&(policy!=='touring'||now%16>5&&now%16<12)){
-        const t=q.bowTargets().find(t=>!t.hidden&&!t.reserved&&t.visible&&t.distance<355&&t.y<q.saddleScreen().y&&t.y+155<innerHeight-8);if(t)queued={d:t.d,at:now+config.reaction};
+        const lead=marked&&w.forms.find(f=>f.cue?.lead)?.cue.lead;
+        const t=q.bowTargets().find(t=>(marked?t.d===lead:t.distance<355)&&!t.hidden&&!t.reserved&&t.visible&&t.y<q.saddleScreen().y&&t.y+155<innerHeight-8);if(t)queued={d:t.d,at:now+config.reaction};
        }
        minHull=Math.min(minHull,w.P.hull);maxOff=Math.max(maxOff,w.rideRoute(w.P.pos.x,w.P.pos.z,w.P.pos.y).d);maxSpeedStep=Math.max(maxSpeedStep,Math.abs(w.P.vel.length()-oldSpeed));oldSpeed=w.P.vel.length();if(w.P.dead)break;
       }
       emit('pointercancel',71,origin.x,origin.y);if(draw)emit('pointercancel',72,draw.x,draw.y);q.attacks=false;q.clearDrones();
-      return {route,policy,seconds:frames/20,shots:w.archery.shots-shots,hits:w.archery.hits-hits,returns:w.archery.returns-returns,returnShots:w.archery.returnShots-returnShots,patterns,grazes:w.P.grazes-grazes,warnings,quietSeconds:quiet,minHull,endHull:w.P.hull,dead:w.P.dead,maxOff,maxSpeedStep,travelled:w.P.pos.distanceTo(start),aborted,stuckPointer:w.archery.id!==null||w.inp.jx!==0||w.inp.jy!==0};
-     }''',{'route':route,'policy':policy,'seconds':args.seconds})
+      return {route,policy,seconds:frames/20,shots:w.archery.shots-shots,hits:w.archery.hits-hits,interruptions:(w.archery.interruptions||0)-interruptions,returns:w.archery.returns-returns,returnShots:w.archery.returnShots-returnShots,patterns,grazes:w.P.grazes-grazes,warnings,quietSeconds:quiet,minHull,endHull:w.P.hull,dead:w.P.dead,maxOff,maxSpeedStep,travelled:w.P.pos.distanceTo(start),aborted,stuckPointer:w.archery.id!==null||w.inp.jx!==0||w.inp.jy!==0};
+     }''',{'route':route,'policy':policy,'seconds':args.seconds,'marked':marked})
      report['runs'].append(row);print('Ride:',json.dumps(row),flush=True)
-   if not args.baseline:
+   if marked:
+    assert args.seconds>=40 and len(report['runs'])==6
+    assert all(r['interruptions']>=1 and not r['dead'] and not r['stuckPointer'] for r in report['runs']),report['runs']
+   elif not args.baseline:
     if args.seconds>=60:
      assert len({r['patterns'][0][1][0] for r in report['runs']})==6
      assert all(r['patterns'][0][0]==r['route'] for r in report['runs'])
@@ -59,6 +64,71 @@ try:
     for row in report['runs']:
      assert not row['dead']and not row['stuckPointer']and row['travelled']>args.seconds*25 and row['maxOff']<18,row
      assert row['hits']>=3 and row['hits']/max(1,row['shots'])>.6,row
+  if args.suite in ['passage','all'] and not args.baseline:
+   report['passage']=[]
+   for width,height,weapon in [(390,844,'missile'),(844,390,'kinetic'),(320,568,'kinetic')]:
+    page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(150)
+    page.evaluate('''weapon=>{
+     const w=__wl,q=__journeyQA,emit=__journeyPointer,p=w.P,b=w.archery;
+     w.travelFeatured('desert');q.paused=false;q.attacks=true;p.invuln=0;p.hull=3;
+     for(let i=0;i<90;i++)q.updateVisuals(1/60);
+     const dir=p.vel.clone().setY(0).normalize(),gun=weapon==='kinetic';
+     Object.assign(w.combat.encounter,{phase:'combat',cycle:1,fire:true,turning:false,elapsed:1,duration:32});
+     w.spawnF('assault');const f=w.forms.find(f=>f.mode==='assault');
+     f.drones=f.drones.filter(d=>!d.sweeper);f.n=f.drones.length;
+     Object.assign(f,{phase:'hold',salvos:gun?3:2,weapon,fireT:-1});
+     f.pos.copy(p.pos).addScaledVector(dir,gun?148:315);f.pos.y+=f.score.altitude;f.vel.set(0,0,0);
+     f.drones.forEach((d,i)=>{const a=f.score.slots[i];d.copy(f.pos).addScaledVector(dir,a.depth);d.y+=a.height;d.x-=dir.z*a.side;d.z+=dir.x*a.side});
+     const previous=p.pos.clone(),tick=()=>{
+      previous.copy(p.pos);for(let j=0;j<6;j++)w.stepPhysics(1/120);
+      q.updateDrones(.05,previous);q.updateArchery(.05);q.updateVisuals(.05);q.drawBowSight(.05);
+     };
+     tick();const lead=f.cue?.lead,aim=q.bowTargets().find(v=>v.d===lead);
+     if(!aim||aim.hidden||!aim.visible||aim.y>=q.saddleScreen().y)throw Error('Unreachable firing lead '+weapon);
+     const high=p.pos.clone().addScaledVector(dir,260);high.y+=52;
+     q.shoot(high,dir.clone().multiplyScalar(-80),[1,.6,.2],2);const incoming=q.lastRound;
+     emit('pointerdown',71,45,innerHeight-30);emit('pointermove',71,55,innerHeight-30);emit('pointerdown',72,aim.x,aim.y);
+     for(let i=0;i<7;i++){emit('pointermove',72,aim.x,aim.y+(i+1)*21);tick();}
+     if(b.target?.d!==lead||!b.readyCue||f.cue?.lead!==lead||w.inp.jx<=0)throw Error('Aim, tell or reins lost during draw');
+     document.querySelector('#hint').hidden=true;document.querySelector('#toast').classList.remove('on');
+     q.updateHud();q.updatePalette(0,true);q.renderer.render(w.scene,q.camera);
+     window.__resolveSignal=()=>{
+      const before=b.interruptions;
+      emit('pointerup',72,aim.x,aim.y+147);emit('pointerup',71,55,innerHeight-30);
+      for(let i=0;i<14&&b.interruptions===before;i++)tick();
+      if(f.drones.includes(lead)||b.interruptions!==before+1||b.wind!==2.4||f.cue||q.bLife[incoming]<=0||w.combat.bullets!==1)throw Error('Interruption failed or removed a launched round');
+      if(!JSON.parse(localStorage.getItem('windlover.passages.v1')).includes('shot:desert'))throw Error('Missing journey record');
+      const debris=q.bowShardMesh;
+      if(debris.count!==12||debris.instanceColor.count<debris.count||debris.instanceColor.getX(0)<=0)throw Error('Missing plates on impact');
+      q.renderer.render(w.scene,q.camera);
+      return {width:innerWidth,weapon,range:aim.distance,wind:b.wind,remaining:w.combat.bullets};
+     };
+    }''',weapon)
+    page.screenshot(path=str(args.out/f'signal-{width}.png'))
+    row=page.evaluate('window.__resolveSignal()');report['passage'].append(row);print('Signal:',row,flush=True)
+    page.screenshot(path=str(args.out/f'interrupted-{width}.png'))
+   report['flights']=page.evaluate("""()=>{
+    const w=__wl,q=__journeyQA,birds=w.scene.getObjectByName('central-passage'),seen=[];
+    for(const id of ['desert','mountain','lake','silk','astana','charyn']){
+     w.travelFeatured(id);q.attacks=true;q.paused=false;
+     if(birds.visible||w.archery.cooldown)throw Error('A flock or bow recovery survived travel');
+     for(let i=0;i<65;i++){
+      for(let sub=0;sub<6;sub++)w.stepPhysics(1/120);
+      q.updateEncounters(.05);q.updateVisuals(.05);
+     }
+     if(!birds.visible||birds.userData.route!==id||birds.count>birds.instanceColor.count||birds.instanceColor.getX(0)<=0)throw Error('Invalid flock '+id);
+     if(!JSON.parse(localStorage.getItem('windlover.passages.v1')).includes('seen:'+id))throw Error('No sighting '+id);
+     seen.push(birds.userData.bird);
+     __journeyPointer('pointerdown',72,140,130);q.updateVisuals(.05);
+     if(birds.visible)throw Error('Birds obscured the bow');
+     __journeyPointer('pointercancel',72,140,130);
+    }
+    return seen;
+   }""")
+   assert len(set(report['flights']))==6
+   page.locator('#btnMenu').click();page.locator('#journeyLog summary').click()
+   assert page.locator('#passages li').count()==6 and page.locator('#passages .found').count()>=1
+   page.locator('#journeyLog summary').click();page.locator('#menuClose').click()
   if args.suite in ['wind','all'] and not args.baseline:
    report['wind']=[]
    for width,height in [(390,844),(844,390)]:
