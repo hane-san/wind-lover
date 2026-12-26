@@ -102,7 +102,7 @@ try:
    w.inp.jx=0;const row={paths:[...seen],excursion,hull:w.P.hull,invulnerable:w.P.invuln>0};
    if(!seen.has('mountain-roam')||excursion<18||w.P.hull!==3||w.P.dead||w.P.invuln>0)throw Error('Held reins cannot choose the open branch '+JSON.stringify(row));return row;
   }''');print('Held branch:',json.dumps(report['deliberateBranch']),flush=True)
-  report['forks']=page.evaluate('''()=>{
+  run_forks='''tour=>{
    const w=__wl,p=w.P,results=[];w.travelFeatured('desert');
    for(const path of w.tours.paths.filter(r=>r.roaming)){
     for(const dir of [1,-1]){
@@ -113,11 +113,11 @@ try:
      let rows=[];
      for(const start of [0,40]){
       const row={start,holds:[]};
-      for(const secs of [1.35,1.65,2,2.4]){
+      for(const secs of (tour?[1.35,1.65,2,2.4,3,3.6]:[1.35,1.65,2,2.4])){
        w.placeAt(b.x,b.z,Math.atan2(b.tx*dir,b.tz*dir),39);
        Object.assign(p,{routeTrack:rail?'rail':path.parent,routeOffset:0,hull:3,dead:false,invuln:0,hold:0,holdSign:0,lean:0,leanV:0,yawRate:0,flow:1});
        let elapsed=-1;
-       for(let i=0;i<60*12;i++){
+       for(let i=0;i<60*(tour?17:12);i++){
         const x=rail?p.pos.x:w.tours.nearest(p.pos.x,p.pos.z,null,240,false,false,path.parent)?.s;
         if(elapsed<0&&(x-j)*dir>=start)elapsed=0;
         w.inp.jx=(elapsed>=0&&elapsed<secs)?sign:0;
@@ -133,9 +133,12 @@ try:
      results.push([path.id,dir,rows])
     }
    }return results
-  }''')
-  assert len(report['forks'])==8
-  print('Both entrances, four detours, two start positions and four hold lengths passed.',flush=True)
+  }'''
+  report['forks']=page.evaluate(run_forks,False)
+  page.evaluate("document.querySelector('[data-ride=tour]').click()")
+  report['tourForks']=page.evaluate(run_forks,True)
+  assert len(report['forks'])==len(report['tourForks'])==8
+  print('Both entrances of four detours passed at a gallop and a sightseeing canter.',flush=True)
   assert not errors,errors;report['pageErrors']=errors
   (args.out/'result.json').write_text(json.dumps(report,indent=2));print('PASS: short dodges, both directions and a deliberate branch at 20/60/120Hz.',flush=True);browser.close()
 finally:server.shutdown();server.server_close()

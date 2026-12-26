@@ -1,6 +1,6 @@
 # Wind Lover — current design
 
-Updated 25 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
+Updated 26 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
 
 **A melancholy, beautiful riding journey: read incoming missile geometry, dodge with the reins, draw a forgiving bow, land a satisfying hit and carry the gallop into the next landscape.**
 
@@ -36,6 +36,8 @@ Mounted riders see the name, direction and distance of each of the four detours 
 
 The menu's **中央アジアの旅手帳** records regional bird sightings, reaching the middle fifth of a detour and intercepting a marked attack in each region. These are optional discoveries stored locally under `windlover.passages.v1`. Daylight flights cross the road on departure and during quiet travel. Clearing the armed formation with the bow brings the next crossing forward. Flocks withdraw on aiming, threat, night or shelter. Reduced motion leaves the birds' names in the notebook and omits the animated flights and sighting counter.
 
+The [roadside journey](ROADSIDE-JOURNEY.md) adds ten named sights, one on each departure and one on each optional loop. Each notebook entry starts a new approach about 520 game metres upstream on that road. The name and direction appear once on approach during calm travel. Proximity records the visit, even during combat. A rider can complete the set by staying on the roads. Each of the six regions also records a separate warden victory.
+
 The optional Japan/SE Asia atlas contains fourteen distinctive destinations, a roughly 9.43km outer circuit and 24 inner roads, about 26.3km combined. Its original geography is compressed and recombined for free route choice. Riding and archery are shared; local costume, enemy silhouettes, terrain, surfaces, music and skies give it a separate identity. Portals preserve the original journey's return state and clear stale attacks/input.
 
 Small felt camps, caravan courtyards, cultivated orchards, wells and canyon windbreaks give the connected routes close places to approach. Their open centre lanes and skyline gaps have physical clearance, and deterministic placement reserves their ground. Deliberate low-speed braking near a cultural stop holds only the scenic encounter clock; active combat continues normally. See [cultural detours and repeated riding checks](CULTURAL-DETOURS-AND-RIDING.md).
@@ -52,6 +54,8 @@ The fiction is a world after civilisation, with autonomous machinery still guard
 - Keep heading-led, level framing through a sidestep. Obstruction and tunnel protection take precedence. The current calm lakeside glance moves the look target very slightly and yields to input, aim or danger. Pause freezes motion and impact shake while lens tuning remains responsive.
 - Ground contact, gathered bounds, quiet speed-related hooves, dust/snow and peripheral wind threads support the horse. Feedback must keep the forward reading area clear.
 - The rider pivots around the saddle in pitch, roll and yaw. Boots follow the stirrups and the head partially compensates for lean. The white felt hat and the atlas straw hat share the head transform. Rigid details batch within each joint. The camera settles lateral offsets faster under cover, during jumps and on enemy approaches.
+
+The default mounted mode is **旅と戦い**. **風景を巡る** switches off attacks and lowers the automatic target to at most 17 m/s before wind and road acceleration. Holding forwards restores a gallop. Pulling back allows a stop. An upper drag turns the mounted view by up to 1.38 radians either way, with a small pitch adjustment. It returns on release and respects the same camera obstruction checks. A second finger can still steer. At a slow fork, a sustained 1.2 s choice can select a shared detour deck before the surfaces diverge. The ordinary combat view and short-dodge rules remain intact. The previous attacks-off preference alone still permits fast riding.
 
 ## Mounted archery
 
@@ -75,7 +79,9 @@ The normal loop is scenic travel with an easy unarmed scout pair, a 2.6s warning
 
 Central Asian rests currently divide the regional value by 1.22 with a 9s minimum; low health still adds recovery. In the documented controlled fixture this yields approximately 10–13% more encounters than the preceding cadence. It is not a fixed encounter-per-minute promise. The sampler keeps its own preceding cadence/layout policy.
 
-One armed patrol has six or seven bodies, including a single crossing/diving interceptor and, where the site is safe, a ground sentry. Six Central Asian silhouettes have distinct slow manoeuvres: echelon, opening crescent, depth-pulsing chevron, travelling stair, opposing split wings and rolling high arc. Regions start at different profiles; the warning freezes the manoeuvre clock. Unsafe ground sites use an aerial alternative.
+On a clear mounted approach with at least two health points, a mechanical bird can take the entire armed slot. **旅と戦い** offers it on encounters 2, 5, 8 and so on. **巨鳥に挑む** shortens the opening calm to eight seconds and prioritises encounters 1, 3, 5 and so on. The latter skips the opening scouts on those beats. Tight bends, closed sightlines near pass shelters and low health favour ordinary patrols. Each region draws on one of three airframes and missile sequences. Two moving wing sockets are the only initial bow targets. Destroying one removes its share of future launches. The last wing opens a single chest socket. One more hit clears the encounter, leaving committed missiles in flight. The same cover, signal, dodge, draw and interruption rules apply throughout.
+
+An ordinary armed patrol has six or seven bodies, including a single crossing/diving interceptor and, where the site is safe, a ground sentry. Six Central Asian silhouettes have distinct slow manoeuvres: echelon, opening crescent, depth-pulsing chevron, travelling stair, opposing split wings and rolling high arc. Regions start at different profiles; the warning freezes the manoeuvre clock. Unsafe ground sites use an aerial alternative.
 
 Patrols approach from ahead along the road, initially around 690m away. Twelve geometric physical-missile figures, lofted/cruising trajectories, ground launchers and the committed interceptor create variation within the same readable rules.
 
@@ -123,6 +129,8 @@ Choose a coherent next step under the current request, rather than treating this
 Evaluate a convincing short ride before expanding content. The early prototype's hangar-upgrade/metroidvania loop and automatic turret are historical experiments, not required next milestones. A future system earns its place through the new choices and feelings it adds to the current riding game.
 
 ## References and evidence
+
+- [Roadside journey and mechanical birds](ROADSIDE-JOURNEY.md)
 
 Use [DEVELOPMENT.md](DEVELOPMENT.md) to select checks. See the [25 December riding and archery measurements](MARKED-PATROLS-AND-DETOURS.md). Recent implementation details live in [tunnels/skies/patrols](TUNNELS-SKIES-AND-PATROLS.md), [Central surface/cover polish](CENTRAL-ASIA-POLISH.md), [free reins and regional skies](FREE-REINS-AND-REGIONAL-SKIES.md), [bow response](BOW-RESPONSE.md), [fixed grip/interceptor](GRIP-AND-SWEEPER.md) and [the compact atlas](COMPACT-ATLAS.md). Dated feature notes explain their own snapshots; the current code and later changes determine exact live values.
 

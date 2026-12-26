@@ -192,6 +192,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   #tuneSheet .card { padding: 16px; gap: 10px; }
   .camera-tuning .tune-list { gap: 6px; }
 }
+.ride-modes {margin:10px 0 12px}
+.ride-modes div {display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.ride-modes button {font:600 13px var(--font-ui);padding:11px 0;border:1px solid var(--line);background:transparent;border-radius:10px;color:#cbdbdc}
+.ride-modes button[aria-pressed="true"] {background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.ride-modes small {display:block;font:12px/1.6 var(--font-ui);margin-top:6px;color:#ccdddf}
+#passages .site {display:block;width:100%;text-align:left;padding:9px 11px;margin:6px 0;background:#ffffff09;border:1px solid var(--line);border-radius:9px;color:#c1d7db;font:13px/1.6 var(--font-ui)}
+#passages .site small {margin:0;font-size:11px}
+#passages .site.visited {color:var(--accent);border-color:#d6e3d257}
+#passages .site::after {content:'道から眺める  ›';display:block;color:#b9ccd3;font-size:11px}
 .featured-trips { display: grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:7px; }
 .featured-trips .world { position:relative;width:100%;display:grid;grid-template-columns:1fr;text-align:center;min-height:108px;border-color:var(--line);background:rgba(255,255,255,.025);color:var(--muted);padding:8px 3px;align-content:start; }
 .featured-trips .world .sw { height:44px;min-height:44px;display:grid;place-items:center;background:none; }
@@ -291,8 +300,9 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
   <div class="card">
     <div class="eyebrow">CENTRAL ASIA · 風の先へ</div>
     <h1 class="title">Wind Lover</h1>
-    <p>砂漠の廃線、雪へ昇る峠道、青い湖の一周、青い都へ続く隊商路。遺された街と巨大な建造物を追い、弾の隙間をすり抜けて走る。道を離れて、広い世界へ寄り道してもいい。</p>
+    <p>砂漠の廃線、雪の峠、湖畔と青い都。道沿いの遺構を探し、空を守る機械の巨鳥を射抜く。道を離れて、広い世界へ寄り道してもいい。</p>
     <div class="row" id="vehCards"></div>
+    <div class="ride-modes" role="group" aria-label="中央アジアの旅のスタイル"><div><button type="button" data-ride="journey">旅と戦い</button><button type="button" data-ride="tour">風景を巡る</button><button type="button" data-ride="hunt">巨鳥に挑む</button></div><small aria-live="polite"></small></div>
     <div class="featured-trips" id="featuredTrips"></div><button class="ghost wide" id="realmWarp" type="button">旅の門：日本・東南アジアへ</button>
     <p class="trip-note">6つの出発地点。湖岸・峠・峡谷・草原の都市は、道をたどって行き来できます。</p>
     <button class="ghost wide" id="btnRandom" type="button">どこかの道から走りだす<small>地続きの旅路のどこか、道の上から</small></button>
@@ -309,10 +319,11 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
       <div><b id="recFind">0</b><span>見つけたもの</span></div>
       <div><b id="recMote">0</b><span>風の欠片</span></div>
     </div>
+    <div class="ride-modes" role="group" aria-label="中央アジアの旅のスタイル"><div><button type="button" data-ride="journey">旅と戦い</button><button type="button" data-ride="tour">風景を巡る</button><button type="button" data-ride="hunt">巨鳥に挑む</button></div><small aria-live="polite"></small></div>
     <div class="featured-trips" id="featuredTrips2"></div><button class="ghost wide" id="realmWarp2" type="button">旅の門：日本・東南アジアへ</button><details id="monsoonStops" hidden><summary>旅の地図・14の出発地点</summary><p class="trip-note">分岐では左右を長めに。下＋左右で道の外へ。地図の丸からも移動できます。</p><svg id="atlasMap" style="width:100%;max-height:280px;background:#24383b;border-radius:12px" role="group"></svg><div class="worlds" id="monsoonChoices"></div></details>
     <p class="trip-note" id="forkNote">分岐で矢印の方向に手綱を倒し続け、道に入ったら戻す。まっすぐ走ると本線を進みます。</p>
     <details id="journeyLog"><summary>中央アジアの旅手帳</summary>
-      <p>鳥を見つける、金のひし形を射止める、寄り道の奥まで走る。この端末に旅の記録が残ります。</p>
+      <p>地名を選ぶと、その景色の少し手前から出発します。◆ は訪れた場所。記録はこの端末に残ります。</p>
       <ul id="passages"></ul>
     </details>
     <fieldset class="music-settings" id="musicSettings" disabled>
@@ -327,6 +338,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
     <details><summary>馬上の弓と風返し・射止め</summary>
       <p>画面下で手綱を取り、もう一本の指で敵に触れて、馬の方へ引いて離す。</p>
       <p>中央アジアでは、走りながら弾をかすめると鞍の両側に金の羽が灯る。羽が消える前の一射は速くなり、命中すれば敵の次の一斉射撃を遅らせる。飛んでいる弾には気をつけて。</p>
+      <p>巨鳥には翼の光を左右一つずつ、そのあと胸の核に一射。片翼を落とすと、次の弾幕に隙間が増えます。</p>
       <p>金のひし形は、最後の一斉射撃を指揮する機体と、近くから機銃を撃つ機体の印。印が閉じる前に射止めれば、その攻撃を止められる。被弾直後を除き、次の一射は風返しになる。</p>
     </details>
     <div class="row" id="vehCards2"></div>
@@ -393,6 +405,8 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/regional-culture.js?v=20261213-scale"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
 <script src="../world/central-panorama.js?v=20261225-passages"></script>
+<script src="../world/sky-warden.js?v=20261226-flight"></script>
+<script src="../world/road-relics.js?v=20261226-road"></script>
 <script src="../world/central-passage.js?v=20261225-passages"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
@@ -627,6 +641,7 @@ const BIOMES = {
   },
 };
 const BKEYS = ['soviet', 'village', 'azure', 'steppe', 'dusk', 'snow', 'tianshan', 'fergana', 'issyk', 'issykS', 'karakol', 'kyzylkum', 'pamir', 'aktau'], NB = BKEYS.length;
+let shellsOn=store.get('windlover.shells',true),rideStyle=store.get('windlover.ride','journey');
 let biomeMode = store.get('windlover.world4', 'journey');
 if (biomeMode !== 'journey' && !BIOMES[biomeMode]) biomeMode = 'journey';
 const toRGB = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -924,6 +939,12 @@ function rideRoute(x, z, y) {
   const tr = biomeMode==='journey'?(vehKey==='horse'&&NAV?NAV.choose(x,z,{preferred:P.routeTrack,y:y-HOVER,yaw:P.yaw,steer:inp.jx+inp.kx,keepCorridor:realm==='monsoon'||P.hold<1.2||Math.abs(inp.jx+inp.kx)<.7}):TOURS.nearest(x,z,Math.abs(inp.jx+inp.kx)<.3?P.routeTrack:null)):null;
   const baseGap=base===hw?roadGap:railGap;
   const legacyKey='loop'in base?(base.loop?'rail-loop:'+base.loop.a:'rail'):('road:'+base.row+':'+base.k);
+  // At a sightseeing canter the fork still overlaps the main deck when
+  // a normal held rein ends. Accept that choice while both decks are reachable.
+  if(touring()&&!P.braking&&P.hold>=1.2&&Math.abs(inp.jx+inp.kx)>.7){
+    const turn=WindRelics.branch(TOURS.candidates(x,z),P.routeTrack,y-HOVER,P.yaw,inp.jx+inp.kx);
+    if(turn)return turn;
+  }
   const shortRein=P.hold<1.2||Math.abs(inp.jx+inp.kx)<.7,intent=P.yaw-clamp(inp.jx+inp.kx,-1,1)*.20;
   if(vehKey==='horse'&&shortRein&&P.routeTrack===legacyKey&&base.d<base.half+.5&&baseGap<3&&Math.abs(Math.sin(intent)*base.nz-Math.cos(intent)*base.nx)>.55)return base;
   return tr&&tr.d<tr.half+95&&Math.abs(y-tr.y-HOVER)<7&&
@@ -3206,11 +3227,11 @@ function featuredWalls() {
   if(P.inTunnel&&P.pos.y>r.y+TOURS.shelterHeight-.15){P.pos.y=r.y+TOURS.shelterHeight-.15;if(P.vel.y>0)P.vel.y=0;}
   return true;
 }
-let featuredVista=null;const culturalStops=[];let permanentReserve=null;
+let relics=[],featuredVista=null;const culturalStops=[];let permanentReserve=null;
 function buildFeaturedVista() {
   culturalStops.length=0;permanentReserve=null;
   if(featuredVista)disposeGroup(featuredVista);
-  featuredVista=new THREE.Group();scene.add(featuredVista);
+  relics=[];featuredVista=new THREE.Group();scene.add(featuredVista);
   if(biomeMode!=='journey')return;
   if(realm==='monsoon'){MON.build({THREE,G,M,Merger,heightAt,addSolid:(x,z,yaw,hw,hd,bottom,top)=>HOME.colliders.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,bottom,top})},featuredVista,TOURS);rebuildGlobals();return;}
   const addSite=(x,z,style,scale=1)=>{
@@ -3330,6 +3351,8 @@ function buildFeaturedVista() {
   const ring=new THREE.Mesh(new THREE.TorusGeometry(10,.32,6,40),new THREE.MeshLambertMaterial({color:0x9ac5bc,emissive:0x294f50}));
   ring.position.set(gate.x,gy+11,gate.z);ring.rotation.y=Math.atan2(nearGate.tx,nearGate.tz);ring.userData.realmGate=true;featuredVista.add(ring);
   buildCultureStops(featuredVista);
+  relics=WindRelics.build({THREE,G,M,Merger,material:propMat,routes:TOURS,railZ,railZd,ground:heightAt,
+    clear:(x,z,r)=>scenicClear(x,z,r,false)&&lakeE(x,z)>1.025,parent:featuredVista,colliders:HOME.colliders});
   permanentReserve=WindRegionalCulture.createReserve(HOME.colliders);
   rebuildGlobals();
 }
@@ -3457,18 +3480,21 @@ function musicRegion() {
   if(key==='kyzylkum')return 'desert';
   return ['soviet','azure','village'].includes(key)?'city':'steppe';
 }
-function travelFeatured(id) {
+function travelFeatured(id,stop=null) {
   if(id==='monsoon'||id.startsWith('monsoon:')){travelRealm('monsoon',id.split(':')[1]);return;}
   const definition=TOURS.definitions.find(r=>r.id===id);if(!definition)return;
   realm='central';applyRealmSkin();
   lakeJourney=WindJourneyClimate.create();
   featured=id;biomeMode='journey';store.set('windlover.world4','journey');clearShells();clearDrones();
   let x,z,yaw;
-  if(definition.rail){x=definition.x;z=railZ(x);yaw=Math.atan2(1,railZd(x));}
+  if(stop&&stop.path!=='desert'){
+    const a=WindRelics.anchor(stop,TOURS,railZ,railZd),p=TOURS.at(stop.path,a.s-520);
+    x=p.x;z=p.z;yaw=Math.atan2(p.tx,p.tz);
+  }else if(definition.rail){x=definition.x+(stop?stop.step-520:0);z=railZ(x);yaw=Math.atan2(1,railZd(x));}
   else {const path=TOURS.paths.find(p=>p.id===id),p=TOURS.at(path,path.length*(definition.start??(id==='lake'?.53:.025)));x=p.x;z=p.z;yaw=Math.atan2(p.tx,p.tz);}
   P.pos.set(x,0,z);rebuildAll();placeAt(x,z,yaw,vehKey==='horse'?Math.max(8,S.cruise*.9):Math.max(52,S.cruise*1.2));
   Object.assign(P,{dead:false,hull:3,stalled:false,reached:false,flow:.25,routeTrack:null,routeOffset:0,invuln:4,lean:0,leanV:0,sway:0,hold:0,stopT:0,barrage:false,cornerPace:S.maxSpeed});
-  inp.jx=inp.jy=inp.kx=inp.ky=0;inp.keys={};steerSm=0;camBaseY=P.pos.y;suspY=suspV=0;updatePalette(0,true);refreshCards();toast(definition.name,'道の先へ',2200);
+  inp.jx=inp.jy=inp.kx=inp.ky=0;inp.keys={};steerSm=0;camBaseY=P.pos.y;suspY=suspV=0;updatePalette(0,true);refreshCards();toast(stop?.name||definition.name,stop?stop.note:'道の先へ',2200);
   window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
 }
 
@@ -3498,9 +3524,21 @@ function journeyLog(){
       stamp.textContent=(found?'◆ ':'◇ ')+label;
       stamp.classList.toggle('found',found);row.append(stamp);
     }
+    if(passages.has('warden:'+id)){
+      const medal=document.createElement('small');medal.textContent='◆ '+WindWarden.profile(id).name+' 撃破';row.append(medal);
+    }
+    for(const site of WindRelics.sites.filter(a=>a.path===id||a.path===branch?.id)){
+      const button=document.createElement('button'),line=document.createElement('small'),seenSite=passages.has('site:'+site.kind);
+      button.type='button';button.className='site'+(seenSite?' visited':'');
+      button.textContent=(seenSite?'◆ ':'◇ ')+site.name+'　'+site.local;
+      line.textContent=(site.path===id?'本線':'寄り道')+'　'+site.note;button.append(line);
+      button.addEventListener('click',()=>{travelFeatured(id,site);closeSheet('#menuSheet');});
+      row.append(button);
+    }
     rows.push(row);
   }
-  $('#journeyLog summary').textContent='中央アジアの旅手帳　'+(reducedJourneyMotion?'':'鳥 '+seenCount+'/'+rows.length+'　')+'道 '+roadCount+'/'+totalRoads+'　射 '+shotCount+'/'+rows.length;
+  const visited=WindRelics.sites.filter(a=>passages.has('site:'+a.kind)).length;
+  $('#journeyLog summary').textContent='中央アジアの旅手帳　名所 '+visited+'/'+WindRelics.sites.length+'　'+(reducedJourneyMotion?'':'鳥 '+seenCount+'/'+rows.length+'　')+'道 '+roadCount+'/'+totalRoads+'　射 '+shotCount+'/'+rows.length;
   box.replaceChildren(...rows);
 }
 const regionalBirds=WindRegionalAtmosphere.createBirds(THREE,scene);
@@ -3516,6 +3554,7 @@ function updateRealmGate(){
  const source=realm;gateArmed=false;gateQueued=true;setTimeout(()=>{gateQueued=false;if(realm===source&&started&&!P.dead)travelRealm(gate.to);},0);
 }
 function refreshRealmControls(){
+ refreshRideModes();
  $('#forkNote').hidden=realm!=='central'||vehKey!=='horse'||biomeMode!=='journey';
  $('#journeyLog').hidden=realm!=='central';
  for(const id of ['realmWarp','realmWarp2'])document.getElementById(id).textContent=realm==='monsoon'?'旅の門：中央アジアへ戻る':'旅の門：日本・東南アジアへ';
@@ -3812,7 +3851,7 @@ function buildLandmark(rx, rz) {
   let x = (rx + 0.2 + rng() * 0.6) * RG, z = (rz + 0.2 + rng() * 0.6) * RG;
   if (biomeMode === 'journey' && (Math.abs(z) > halfW(x) - 1200 || x > X_GOAL - 2500 || lakeE(x, z) < 1.4)) return;
   { const hw = highway(x, z); if (hw.d < 140) { const dz = (z - hw.cz) || 1; z = hw.cz + Math.sign(dz) * 160; } }
-  if (culturalStops.some(s=>Math.hypot(x-s.x,z-s.z)<s.radius+250)||lineReserved(x, z, 250) || tourReserved(x,z,250) || STATIONS.some((s) => Math.hypot(x - s.x, z - railZ(s.x)) < 600)) return;
+  if (relics.some(s=>Math.hypot(x-s.x,z-s.z)<330)||culturalStops.some(s=>Math.hypot(x-s.x,z-s.z)<s.radius+250)||lineReserved(x, z, 250) || tourReserved(x,z,250) || STATIONS.some((s) => Math.hypot(x - s.x, z - railZ(s.x)) < 600)) return;
   const d0 = Math.hypot(x, z); if (d0 < 700) { const k = 700 / Math.max(d0, 1); x = d0 < 1 ? 700 : x * k; z *= k; }
   L.x = x; L.z = z;
   const dom = BKEYS[dominant(biomeW(x, z, newW()))]; T = BIOMES[dom];
@@ -4863,7 +4902,8 @@ function stepPhysics(dt) {
       const grip = (P.drifting ? 1.3 : V.grip * lerp(1, 0.78, sf) * (P.onRoad || P.onWater ? 1 : 0.68) * (1 + 0.45 * roadPull)) / S.inertia;
       const nvs = vs * Math.exp(-grip * dt);
       if (vf >= 0) vf += (Math.abs(vs) - Math.abs(nvs)) * (P.drifting ? 0.9 : 0.86); else vf *= Math.exp(-3 * dt);
-      const cruiseNow = S.cruise * (1 + P.flow * (horse?.3:.5)), maxNow = S.maxSpeed * (1 + P.flow * (horse?.12:.3));
+      const sightseeing=touring()&&!P.tuck;
+      const cruiseNow = sightseeing?Math.min(17,S.cruise):S.cruise * (1 + P.flow * (horse?.3:.5)), maxNow = S.maxSpeed * (1 + P.flow * (horse?.12:.3));
       let target = S.auto && !braking && !P.dead && !P.stalled ? cruiseNow : 0, acc = V.accel * (vf < 12 ? (horse?.68:.45) : 1); // heavy to get rolling again
       if (P.tuck && target > 0) { target = cruiseNow * 1.35; acc *= 1.6; }
       if (vf < target) vf += acc * dt * (1 - clamp(vf / Math.max(target, 1), 0, 1) * 0.5);
@@ -4884,7 +4924,10 @@ function stepPhysics(dt) {
         if(vf>P.cornerPace)vf-=(vf-P.cornerPace)*(1-Math.exp(-1.6*dt));
       }
       if (vf > maxNow) vf -= (vf - maxNow) * 1.5 * dt;
-      if (vf < S.minSpeed) vf = lerp(vf, S.minSpeed, 1 - Math.exp(-3 * dt));
+      if(sightseeing){
+        if(braking&&vf<.45)vf=0;
+        else if(vf>cruiseNow)vf-=(vf-cruiseNow)*(1-Math.exp(-2.4*dt));
+      }else if (vf < S.minSpeed) vf = lerp(vf, S.minSpeed, 1 - Math.exp(-3 * dt));
       if (P.drifting) {
         P.drift += dt;
         if (Math.random() < dt * 50) emitDust(tmp.copy(P.pos).addScaledVector(fwd, -1).addScaledVector(UP, -HOVER + 0.1), tmp2.copy(side).multiplyScalar(-steer * 4).addScaledVector(P.vel, 0.9), 2, 4);
@@ -5039,7 +5082,7 @@ function horseRoadAffinity(hw,steer,dt){
       const dir=Math.sin(P.yaw)*hw.tx+Math.cos(P.yaw)*hw.tz>0?1:-1;
       const turn=dir*hw.path.branchSide;
       if(P.hold>=1.2&&steer*turn>.6&&!P.braking&&(dir>0?hw.s:hw.path.length-hw.s)<330){
-        P.branchTime=1.4;P.branchSide=turn;
+        P.branchTime=touring()?2.35:1.4;P.branchSide=turn;
       }
     }
     P.routeTrack=key;P.routeOffset=off;
@@ -5384,7 +5427,47 @@ function collectFinds() {
 }
 
 // ---------------------------------------------------------------- bombardment: the slower you go, the closer the shells land; stop and the guns walk onto you
-let shellsOn = store.get('windlover.shells', true);
+const pan={id:null,x:0,y:0,yaw:0,pitch:0,turn:0,tilt:0};
+function onJourney(){return realm==='central'&&vehKey==='horse'&&biomeMode==='journey';}
+function touring(){return onJourney()&&rideStyle==='tour'&&!shellsOn;}
+function refreshRideModes(){
+  const mode=shellsOn?(rideStyle==='hunt'?'hunt':'journey'):rideStyle==='tour'?'tour':'quiet';
+  for(const group of document.querySelectorAll('.ride-modes')){
+    group.hidden=vehKey!=='horse'||realm!=='central';
+    for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(mode===button.dataset.ride));
+    group.querySelector('small').textContent={
+      journey:'弾をかわし、馬上から弓を引く。時には巨鳥も現れます。',
+      tour:'襲撃なし。画面上部で見回し、馬の下で手綱を前へ倒すと疾走。',
+      hunt:'左右の翼の光を射抜き、開いた胸の核を狙う。',
+      quiet:'襲撃オフで疾走。「風景を巡る」でゆっくり見回せます。'
+    }[mode];
+  }
+}
+function setRideMode(mode){
+  if(mode===rideStyle&&shellsOn===(mode!=='tour'))return;
+  rideStyle=mode;shellsOn=mode!=='tour';
+  store.set('windlover.ride',mode);store.set('windlover.shells',shellsOn);
+  resetRidingInput();clearShells();clearArrows();clearDrones();setShellsLabel();
+}
+for(const button of document.querySelectorAll('[data-ride]'))button.addEventListener('click',()=>setRideMode(button.dataset.ride));
+function updateSites(road){
+  if(!onJourney()||P.dead||P.inTunnel)return;
+  const route=road.path?.id||('loop' in road&&!road.loop?'desert':null);
+  for(const site of relics){
+    const dx=site.x-P.pos.x,dz=site.z-P.pos.z;
+    if(Math.abs(dx)>720||Math.abs(dz)>720){site.announced=false;continue;}
+    const dist=Math.hypot(dx,dz);
+    if(dist>720){site.announced=false;continue;}
+    if(dist<110||site.path===route&&dist<275)rememberPassage('site:'+site.kind);
+    if(site.path!==route)continue;
+    if(site.announced||dist>395||dist<175||bow.id!==null||shellsOn&&encounter.phase!=='scenic')continue;
+    const forward=dx*Math.sin(P.yaw)+dz*Math.cos(P.yaw);
+    if(forward<dist*.7)continue;
+    site.announced=true;
+    const right=dz*Math.sin(P.yaw)-dx*Math.cos(P.yaw);
+    toast(site.name,site.local+'　'+(right>0?'右手':'左手'),2300);
+  }
+}
 const encounter=WindEncounters.create();let encounterPattern=0;
 const SAFE = 38; // m/s (137 km/h)
 const shells = [], flashes = [];
@@ -5454,8 +5537,9 @@ function updateWaymark(road){
     Math.min(road.s,road.path.length-road.s)>road.path.length*.40)rememberPassage(road.path.id);
   const hide=!hint;if(waymark.hidden!==hide)waymark.hidden=hide;
   if(!hint)return;
+  const detour=WindRelics.sites.find(s=>s.path===hint.path.id);
   const labels=[hint.entered?'✓':hint.side>0?'↗':'↖',hint.path.name,
-    hint.entered?'本線へ合流する道':hint.distance>0?Math.ceil(hint.distance/10)*10+' m 先の分岐':(hint.side>0?'右':'左')+'に長く倒す'];
+    hint.entered?(detour?'この先に'+detour.name:'本線へ合流する道'):hint.distance>0?Math.ceil(hint.distance/10)*10+' m 先の分岐':(hint.side>0?'右':'左')+'に長く倒す'];
   for(let i=0;i<labels.length;i++)if(waymark.children[i].textContent!==labels[i])waymark.children[i].textContent=labels[i];
 }
 function updateEncounters(dt){
@@ -5463,19 +5547,24 @@ function updateEncounters(dt){
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,clamp(P.vel.length()*.75,45,110),dir);bend=Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz);}
   let opening=Math.abs(bend)<.28;
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1;for(const distance of [220,440,650]){const a=NAV.ahead(road.path,road.s,distance,dir),turn=Math.abs(Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz));if(turn>.34||a.y-P.pos.y>distance*.18)opening=false;}}
-  updateWaymark(road);
+  updateWaymark(road);updateSites(road);
   const inspecting=realm==='central'&&shellsOn&&!P.dead&&encounter.phase==='scenic'&&WindRegionalCulture.resting(culturalStops,P.pos,{braking:P.braking,speed:Math.hypot(P.vel.x,P.vel.z),drawing:bow.id!==null||bow.recoil>.01});
   if(inspecting)opening=false;
+  const hunt=onJourney()&&rideStyle==='hunt'&&shellsOn;
+  const giantDue=onJourney()&&WindWarden.due(rideStyle,encounter.cycle,P.hull);
+  if(hunt&&!encounter.cycle&&encounter.phase==='scenic')encounter.duration=8;
   WindEncounters.advance(encounter,inspecting?0:dt,{opening,density:realm==='central'?1.22:1,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
-  if(encounter.phase==='scenic'&&encounter.elapsed>5&&opening&&encounter.scoutCycle!==encounter.cycle&&!P.inTunnel&&shellsOn&&!P.dead){spawnFormation('scout');encounter.scoutCycle=encounter.cycle;}
+  if(encounter.phase==='scenic'&&encounter.elapsed>5&&!(hunt&&giantDue)&&opening&&encounter.scoutCycle!==encounter.cycle&&!P.inTunnel&&shellsOn&&!P.dead){spawnFormation('scout');encounter.scoutCycle=encounter.cycle;}
   if(encounter.event==='warning'){
     const teach=realm==='central'&&vehKey==='horse'&&!encounter.cycle;
-    const learnSignal=realm==='central'&&vehKey==='horse'&&encounter.cycle===1&&!bow.interruptions;
-    if(learnSignal)toast('射止め','金のひし形を射抜いて、次の攻撃を止める',2100);
+    const learnSignal=onJourney()&&encounter.cycle>=1&&!bow.interruptions&&!encounter.taughtSignal;
+    const giant=giantDue&&opening&&wardenAirspace(road);
+    if(giant)toast(WindWarden.profile(road.path?.parent||road.path?.id||musicRegion()).name,'両翼の光を射抜き、胸の核を狙う',2600);
+    else if(learnSignal){encounter.taughtSignal=true;toast('射止め','金のひし形を射抜いて、次の攻撃を止める',2100);}
     else toast(teach?'風返し':'無人警戒網、起動',teach?'弾をかすめて、金の羽が消える前に射る':'機械だけが、道を見張っている',2100);
     sfx.weapon('acquire',{gain:.40});
     if(realm==='central'&&vehKey==='horse')for(const f of forms)if(f.scout)f.phase='leave';
-    if(!forms.some(f=>f.mode==='assault'))spawnFormation('assault');
+    if(!forms.some(f=>f.mode==='assault'))spawnFormation('assault',giant);
   }
   if(encounter.event==='release'){for(const f of forms)if(!f.peace){f.phase='leave';f.pending=[];f.cue=null;f.seq=0;}}
   if(encounter.event==='clear'){clearShells();clearDrones(false);P.stopT=0;P.barrage=false;}
@@ -5845,7 +5934,32 @@ const FORM_N = { V: 19, ring: 20, wave: 21, helix: 20, rose: 25, star: 30, latti
 // figures that read well as each other's partners when a formation breathes between two shapes
 const MORPHABLE = ['ring', 'rose', 'star', 'bloom', 'spiral', 'lotus', 'mandala', 'infinity', 'trefoil', 'lissajous', 'galaxy', 'pinwheel'];
 const EYE_PEACES = [0xa8f0e8, 0xf4e2a8, 0xd6c4ff, 0xc8f0b0, 0xffd0dc].map((h) => new THREE.Color(h));
-function spawnFormation(forceMode) {
+const warden=WindWarden.create({THREE,scene,Merger,G,M});
+function wardenAirspace(road){
+  if(P.inTunnel||road.d>road.half+5)return false;
+  if(road.path?.id==='mountain'){
+    const dir=P.vel.x*road.tx+P.vel.z*road.tz<0?-1:1;
+    for(let s=0;s<=1300;s+=70)if(TOURS.tunnel(NAV.ahead(road.path,road.s,s,dir).x))return false;
+  }
+  return true;
+}
+// Anticipate ridges and towers across the spread wings, not just below the fuselage.
+function flightFloor(f,fx,fz){
+  let h=surfaceAt(f.pos.x,f.pos.z)+f.score.altitude;
+  for(const sign of [-1,1])for(const span of [45,87]){
+    h=Math.max(h,surfaceAt(f.pos.x+sign*fz*span,f.pos.z-sign*fx*span)+29);
+  }
+  for(const c of colliders){
+    const dx=c.x-f.pos.x,dz=c.z-f.pos.z;
+    if(c.top+25<h||Math.abs(dx)>135+c.hw+c.hd||Math.abs(dz)>135+c.hw+c.hd)continue;
+    const along=dx*fx+dz*fz;
+    const across=Math.abs(dx*fz-dz*fx);
+    if(across>97+c.hw+c.hd||along< -40-c.hw-c.hd||along>105+c.hw+c.hd)continue;
+    h=Math.max(h,c.top+25);
+  }
+  return h;
+}
+function spawnFormation(forceMode,giant=false) {
   const hs = Math.hypot(P.vel.x, P.vel.z) || 1, fx = hs>1?P.vel.x / hs:fwd.x, fz = hs>1?P.vel.z / hs:fwd.z;
   const mode = forceMode || 'pass';
   const patrolRoad=mode==='assault'?rideRoute(P.pos.x,P.pos.z,P.pos.y):null,landscape=patrolRoad?.path?.landscape||musicRegion();
@@ -5869,6 +5983,11 @@ function spawnFormation(forceMode) {
     f.route=path?.parent||path?.id||musicRegion();
     f.phrase=WindPatrolScore.phrase(f.route,encounter.cycle);
     f.pat=f.phrase[0];
+  }
+  if(giant){
+    warden.start(f,fx,fz);
+    f.pos.y=flightFloor(f,fx,fz);
+    warden.pose(f,0,fx,fz);forms.push(f);return;
   }
   for (let i = 0; i < n; i++) {const d=slotOf(f,i,new V3());
     // Slot axes follow the road on initial creation too, rather than jumping in from global XYZ.
@@ -5905,7 +6024,8 @@ function assaultMove(f,dt,fx,fz,hs){
   const road=rideRoute(P.pos.x,P.pos.z,P.pos.y);let tx=P.pos.x+fx*Math.max(55,f.ahead),tz=P.pos.z+fz*Math.max(55,f.ahead);
   if(road.path&&road.d<road.half+8){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,Math.max(55,f.ahead),dir);tx=a.x;tz=a.z;}
   const closing=f.scout?15:vehKey==='horse'?(f.score?.closing??23):48,forward=Math.max(0,hs-closing);
-  tmp.set(fx*forward+(tx-f.pos.x)*2,(surfaceAt(tx,tz)+(f.score?.altitude??22)-f.pos.y)*2,fz*forward+(tz-f.pos.z)*2);
+  const altitude=f.giant?flightFloor(f,fx,fz):surfaceAt(tx,tz)+(f.score?.altitude??22);
+  tmp.set(fx*forward+(tx-f.pos.x)*2,(altitude-f.pos.y)*2,fz*forward+(tz-f.pos.z)*2);
   f.vel.lerp(tmp,1-Math.exp(-3*dt));
 }
 function clearEnemyBody(d){
@@ -5981,7 +6101,7 @@ function assaultVolley(f){
     if(a.delay)f.pending.push({p:origin,v,c:col,kind:2,gravity:arc.gravity,curve,source:node,at:t+a.delay});else shoot(origin,v,col,2,arc.gravity,curve);
   });if(emissions){f.salvos=(f.salvos||0)+1;f.pat=f.phrase?.[f.salvos]??f.pat+1;if(!f.phrase)encounterPattern=f.pat;sfx.weapon('launch',{gain:.6,pan:weaponPan(f.pos)});}return emissions;
 }
-function clearDrones(reset=true) { bow.wind=0;if(reset)forms.length=0;else for(let i=forms.length-1;i>=0;i--)if(!forms[i].peace)forms.splice(i,1); for (let i = 0; i < BUL; i++) { bLife[i] = 0; bPos[i * 3 + 1] = -9999; } droneMesh.count = eyeMesh.count = sentryMesh.count = sweeperMesh.count = 0; missileTailGeo.setDrawRange(0,0); bulI = -1; bulDrawCount = 0; bulGeo.setDrawRange(0, 0);slugGeo.setDrawRange(0,0);slugLines.visible=false;barrageBodies.count=barrageExhaust.count=0;barrageLive=0;missiles.clear();sfx.stopWeapons();assaultRest=5;if(reset)Object.assign(encounter,WindEncounters.create()); }
+function clearDrones(reset=true) { warden.clear();bow.wind=0;if(reset)forms.length=0;else for(let i=forms.length-1;i>=0;i--)if(!forms[i].peace)forms.splice(i,1); for (let i = 0; i < BUL; i++) { bLife[i] = 0; bPos[i * 3 + 1] = -9999; } droneMesh.count = eyeMesh.count = sentryMesh.count = sweeperMesh.count = 0; missileTailGeo.setDrawRange(0,0); bulI = -1; bulDrawCount = 0; bulGeo.setDrawRange(0, 0);slugGeo.setDrawRange(0,0);slugLines.visible=false;barrageBodies.count=barrageExhaust.count=0;barrageLive=0;missiles.clear();sfx.stopWeapons();assaultRest=5;if(reset)Object.assign(encounter,WindEncounters.create(),{taughtSignal:false}); }
 function shoot(p, v, c,kind=0,gravity=0,curve=null) {
   if(kind===2&&barrageLive>=BARRAGE_CAP)return;
   const i = bulI = (bulI + 1) % BUL; bGraze[i] = 0;
@@ -6123,6 +6243,7 @@ function updateDrones(dt, previous = P.pos) {
     }
     f.pos.addScaledVector(f.vel, dt);
     const gh = surfaceAt(f.pos.x, f.pos.z) + 16; if (f.pos.y < gh) f.pos.y = gh;
+    if(f.giant)warden.pose(f,dt,fx,fz);
     const d = f.pos.distanceTo(P.pos); nearest = Math.min(nearest, d);
     // A return buys a short breath. The formation keeps moving and committed rounds still fly.
     const delay=Math.min(dt,f.windDelay||0);
@@ -6164,9 +6285,10 @@ function updateDrones(dt, previous = P.pos) {
         f.cue=null;if(emitted)f.flash=.09;f.fireT=emitted?(f.weapon==='kinetic'?1.7:WindPatrolScore.salvoGap)*(P.hull<2?1.35:1):.18;
       }
     }
-    if ((d > 1700 && f.t > 20 && f.mode !== 'assault') || ((f.mode === 'assault'||f.scout) && f.phase === 'leave' && d > 650) || f.t > 90 || (!shellsOn && !f.peace)) { forms.splice(i, 1); continue; }
+    if ((d > 1700 && f.t > 20 && f.mode !== 'assault') || ((f.mode === 'assault'||f.scout) && f.phase === 'leave' && d > 650) || f.t > 90 || (!shellsOn && !f.peace)) { if(f.giant)warden.clear();forms.splice(i, 1); continue; }
     for(let j=f.drones.length-1;j>=0;j--){const dp=f.drones[j];if(dp.sweeper&&!updateSweeper(dp,f,dt,previous,fx,fz,canQueue)){f.drones.splice(j,1);f.n=f.drones.length;}}
     if(!f.n){forms.splice(i,1);continue;}
+    if(f.giant)continue;
     // drones ease into their slots; the formation faces where it flies
     _f.copy(f.mode==='assault'?fwd:f.vel).normalize(); _r.crossVectors(_f, UP).normalize(); _u.crossVectors(_r, _f);
     for (let j = 0; j < f.n && k < MAXD; j++, k++) {
@@ -6409,13 +6531,23 @@ function boomFx(p, vel, big) {
 function killDrone(f, d, chained) {
   const i = f.drones.indexOf(d); if (i < 0) return;
   f.drones.splice(i, 1); f.n = f.drones.length;
+  if(f.giant){
+    const stage=warden.strike(f,d);
+    if(d.wing)boomFx(d,f.vel,true);
+    if(stage==='core')toast('核、露出','胸の光を射抜け',1250);
+    if(stage==='destroyed'){
+      boomFx(f.pos,f.vel,true);passage.reward();
+      rememberPassage('warden:'+f.route);
+      toast(f.giant+'　撃破','風が戻ってきた',2300);
+    }
+  }
   const T = TURRET; T.combo = t - T.lastKill < 0.6 ? Math.min(T.combo + 1, 14) : 0; T.lastKill = t;
   boomFx(d, f.vel, chained==='bow'?'bow':T.combo >= 6);
   if(chained!=='bow')sfx.kill(T.combo); T.kills++;
   shake = Math.max(shake, 0.12 + Math.min(0.25, T.combo * 0.02)); dashPunch = Math.max(dashPunch, Math.min(0.35, 0.08 + T.combo * 0.02));
   // sympathetic detonation: neighbours caught in the blast go up a beat later
   for (const o of f.drones) if (chained!=='bow' && o.distanceToSquared(d) < 11 * 11 && Math.random() < 0.5 && !o.doomed) { o.doomed = true; chainQ.push({ f, d: o, at: t + 0.08 + Math.random() * 0.1 }); }
-  if(!f.n&&chained==='bow'&&f.phrase&&f.phase!=='leave'&&encounter.phase==='combat')passage.reward();
+  if(!f.n&&!f.giant&&chained==='bow'&&f.phrase&&f.phase!=='leave'&&encounter.phase==='combat')passage.reward();
   if (!f.n) { const k = forms.indexOf(f); if (k >= 0) forms.splice(k, 1); }
 }
 function hitDrone(f, d, dir) {
@@ -6697,6 +6829,9 @@ function drawBowSight(dt,refresh=true){
   const w=innerWidth,h=innerHeight;
   if(bowCanvas.width!==w||bowCanvas.height!==h){bowCanvas.width=w;bowCanvas.height=h;}
   const g=bowInk;g.clearRect(0,0,w,h);
+  const sightseeing=touring();
+  if(bowCanvas.hidden!==sightseeing)bowCanvas.hidden=sightseeing;
+  if(sightseeing)return;
   if(!started||paused||P.dead||vehKey!=='horse')return;
   camera.updateMatrixWorld();
   for(const f of forms){
@@ -6930,7 +7065,13 @@ function updateVisuals(dt) {
     lookAng = lerp(lookAng, dA, 1 - Math.exp(-3 * dt));
     // offset-based follow: the camera keeps its place relative to the rider at any speed
     const dist = S.camDist * (1.13 + sf * 0.10) + viewPlay.pull, height = S.camHeight + viewPlay.rise + (P.grounded ? 0 : vehKey==='horse'?.25:1.0) + (P.tuck ? -0.3 : 0);
-    tmp2.copy(camDir).multiplyScalar(-dist); tmp2.y = height;
+    const looking=touring()&&!P.inTunnel&&!P.dead;
+    const follow=1-Math.exp(-(pan.id===null?4:9)*cameraDt);
+    pan.yaw=lerp(pan.yaw,looking?pan.turn:0,follow);
+    pan.pitch=lerp(pan.pitch,looking?pan.tilt:0,follow);
+    tmp2.copy(camDir);
+    if(pan.yaw)tmp2.applyAxisAngle(UP,pan.yaw);
+    tmp2.multiplyScalar(-dist); tmp2.y = height;
     tmp2.x+=camDir.z*viewPlay.side;tmp2.z-=camDir.x*viewPlay.side;
     const swing = vehKey==='horse'?0:clamp(P.yawRate, -2.2, 2.2) * sf * 0.45; tmp2.x += -camDir.z * swing; tmp2.z += camDir.x * swing;
     camOff.lerp(tmp2, 1 - Math.exp(-7 * cameraDt));
@@ -6947,13 +7088,13 @@ function updateVisuals(dt) {
     if(P.inTunnel&&cameraRoad?.path){const off=(camera.position.x-cameraRoad.cx)*cameraRoad.nx+(camera.position.z-cameraRoad.cz)*cameraRoad.nz;
       const excess=off-clamp(off,-cameraRoad.half+1.6,cameraRoad.half-1.6);camera.position.x-=cameraRoad.nx*excess;camera.position.z-=cameraRoad.nz*excess;camera.position.y=Math.min(camera.position.y,cameraRoad.y+TOURS.shelterHeight-1.7);}
     shake = Math.max(0, shake - dt * 1.5);
-    const lAng = Math.atan2(camDir.x, camDir.z) + lookAng;
+    const lAng = Math.atan2(camDir.x, camDir.z) + lookAng + pan.yaw;
     lookSm.set(P.pos.x + Math.sin(lAng) * 52 + camDir.z*viewPlay.look, camBaseY + (vehKey==='horse'?1.05:.8), P.pos.z + Math.cos(lAng) * 52 - camDir.x*viewPlay.look);
     const scenic=tourAt(P.pos.x,P.pos.z);
     if(vehKey!=='horse'&&scenic?.path.id==='lake'&&!P.inTunnel){const dx=LK.x-P.pos.x,dz=LK.z*funnel(P.pos.x)-P.pos.z,l=Math.hypot(dx,dz)||1,amount=5*(1-viewPlay.focus)*(1-clamp(Math.abs(inp.jx+inp.kx),0,1));lookSm.x+=dx/l*amount;lookSm.z+=dz/l*amount;}
     // Pitch about the current eye, preserving the usual target at the neutral setting.
     const lookDistance=Math.hypot(lookSm.x-camera.position.x,lookSm.z-camera.position.z);
-    const pitch=Math.atan2(camera.position.y-lookSm.y,lookDistance)+S.camTilt*Math.PI/180;
+    const pitch=Math.atan2(camera.position.y-lookSm.y,lookDistance)+S.camTilt*Math.PI/180+pan.pitch;
     lookSm.y=camera.position.y-Math.tan(pitch)*lookDistance;
     camera.lookAt(lookSm);
     if(vehKey!=='horse')camera.rotateZ(clamp(P.yawRate, -2, 2) * 0.008 * sf);
@@ -7418,7 +7559,7 @@ const cpNeedle = $('#cpNeedle');
 let cpA = 0, cpV = 0;
 function updateCompass(dt) {
   if (!dt) return;
-  const camYaw = Math.atan2(camDir.x, camDir.z), gyaw = biomeMode === 'journey' ? Math.atan2(GOAL.x - P.pos.x, GOAL.z - P.pos.z) : Math.PI / 2;
+  const camYaw = Math.atan2(camDir.x, camDir.z)+pan.yaw, gyaw = biomeMode === 'journey' ? Math.atan2(GOAL.x - P.pos.x, GOAL.z - P.pos.z) : Math.PI / 2;
   const target = -(gyaw - camYaw), diff = Math.atan2(Math.sin(target - cpA), Math.cos(target - cpA));
   const ride = started && P.grounded ? (P.onRoad ? 0.4 : 1.6) * clamp(P.vel.length() / 60, 0, 1) : 0;
   cpV += (diff * 24 - cpV * 3.6) * dt + (Math.random() - 0.5) * (ride + shake * 8) * dt * 6;
@@ -7461,7 +7602,7 @@ function refreshCards() { refreshRealmControls();featuredCards(); worldCards($('
 function pickWorld(k) {
   const changedRealm=realm!=='central';realm='central';applyRealmSkin();refreshRealmControls();
   featured = null;
-  if (changedRealm||k !== biomeMode) { biomeMode = k;if(changedRealm)P.pos.set(homeX(),0,hwZ(0,homeX())); store.set('windlover.world4', k); rebuildAll(); updatePalette(0, true); if (started){if(changedRealm)placeHome(S.cruise*.9);else recover();} }
+  if (changedRealm||k !== biomeMode) { clearShells();clearDrones();clearArrows();biomeMode = k;if(changedRealm)P.pos.set(homeX(),0,hwZ(0,homeX())); store.set('windlover.world4', k); rebuildAll(); updatePalette(0, true); if (started){if(changedRealm)placeHome(S.cruise*.9);else recover();} }
   refreshCards();
   window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
 }
@@ -7471,7 +7612,8 @@ function setVehicle(k) {
   P.horse=WindHorseRiding.create();sfx.stopHooves();P.sway=0;P.hopping=false;P.jumpBuf=0;
   horseWake.clear();
   WindTravelCamera.reset(travelCam);
-  vehKey = k; store.set('windlover.vehicle4', k);
+  if(forms.some(f=>f.giant)&&k!==vehKey)clearDrones();
+  vehKey = k;refreshRideModes(); store.set('windlover.vehicle4', k);
   if(k==='horse') {
     setTurret(false);P.stalled=false;P.crankT=0;
     // Cancel reserved hits too, so returning to a motorbike cannot strand untargetable drones.
@@ -7570,9 +7712,9 @@ $('#btnMenu').addEventListener('click', () => {
 $('#menuClose').addEventListener('click', () => closeSheet('#menuSheet'));
 $('#menuTune').addEventListener('click', () => { $('#menuSheet').hidden = true;$('#tuneSheet').classList.remove('previewing');previousCamera=null;rememberCamera(); buildTune(); openSheet('#tuneSheet');$('#tuneSheet > .card').scrollTop=0; });
 $('#menuSound').addEventListener('click', (e) => { const on = sfx.toggle(); e.currentTarget.textContent = on ? '効果音：オン' : '効果音：オフ'; });
-$('#menuRespawn').addEventListener('click', () => { clearShells(); respawn(); P.hull = 3; P.dead = false; closeSheet('#menuSheet'); });
-const shellsBtn = $('#menuShells'); const setShellsLabel = () => { shellsBtn.textContent = shellsOn ? '襲撃：オン' : '襲撃：オフ'; }; setShellsLabel();
-shellsBtn.addEventListener('click', () => { shellsOn = !shellsOn; store.set('windlover.shells', shellsOn); if (!shellsOn) { clearShells(); clearDrones(); } setShellsLabel(); });
+$('#menuRespawn').addEventListener('click', () => { clearShells();clearDrones();if(onJourney()&&TOURS.definitions.some(d=>d.id===featured))travelFeatured(featured);else respawn(); P.hull = 3; P.dead = false; closeSheet('#menuSheet'); });
+const shellsBtn = $('#menuShells'); const setShellsLabel = () => { refreshRideModes();shellsBtn.textContent = shellsOn ? '襲撃：オン' : '襲撃：オフ'; }; setShellsLabel();
+shellsBtn.addEventListener('click', () => { shellsOn = !shellsOn; store.set('windlover.shells', shellsOn); if (!shellsOn) { clearShells(); clearDrones();clearArrows(); } setShellsLabel(); });
 $('#overRetry').addEventListener('click', retry);
 $('#tuneReset').addEventListener('click', () => { rememberCamera();S = { ...VEHICLES[vehKey].defaults }; saveS(); buildTune(); });
 $('#cameraReset').addEventListener('click',()=>{rememberCamera();for(const key of [...CAMERA_TUNE,'fovKick'])S[key]=VEHICLES[vehKey].defaults[key];saveS();buildTune();});
@@ -7612,7 +7754,7 @@ function begin(randomStart) {
   else placeHome(S.cruise * 0.45);
   last = performance.now();
   const hint = $('#hint'); hint.hidden = false;
-  hint.innerHTML = vehKey==='horse'?(isTouch?'馬より下から触って左右移動<br>敵を長く引き、手と反対へ狙い替え。離して射る':'A・D 左右へ　W 前傾　S ブレーキ　Space 跳躍<br>敵を長く引き、手と反対へ狙い替え。離して射る'):
+  hint.innerHTML = touring()?'画面上部をドラッグして見回す<br>馬の下で左右移動・上で疾走・下で減速':vehKey==='horse'?(isTouch?'馬より下から触って左右移動<br>敵を長く引き、手と反対へ狙い替え。離して射る':'A・D 左右へ　W 前傾　S ブレーキ　Space 跳躍<br>敵を長く引き、手と反対へ狙い替え。離して射る'):
     (isTouch ? 'ドラッグで操作　上で前傾・下でブレーキ・下＋左右でドリフト' : 'A・D 曲がる　W 前傾　S ブレーキ　S＋A・D ドリフト　R 立て直す') + '<br>段差は最高速で滑空、越えられる障害物は自動で跳ぶ';
   renderer.domElement.tabIndex=0;renderer.domElement.focus({preventScroll:true});
   setTimeout(() => { hint.style.opacity = 0; }, 7000);
@@ -7638,6 +7780,7 @@ function cueBowReady(){
   if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)try{navigator.vibrate(7);}catch(_){}
 }
 function resetRidingInput(){
+  pan.id=null;pan.yaw=pan.pitch=pan.turn=pan.tilt=0;
   waymark.hidden=true;P.branchTime=0;bow.wind=0;
   WindArchery.cancel(bow);inp.jx=inp.jy=inp.kx=inp.ky=0;inp.keys={};inp.jumpHeld=inp.jumpPressed=false;
   stickId=null;stickBase.classList.remove('on');bowInk.clearRect(0,0,bowCanvas.width,bowCanvas.height);
@@ -7646,12 +7789,20 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(!started||paused||P.dead||e.button>0)return;e.preventDefault();sfx.resume();
   try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
   if(vehKey==='horse'&&e.clientY<saddleScreen().y){
+    if(touring()){
+      if(pan.id===null){pan.id=e.pointerId;pan.x=e.clientX;pan.y=e.clientY;}
+      return;
+    }
     if(WindArchery.begin(bow,e.pointerId,e.clientX,e.clientY,saddleScreen(),innerWidth,innerHeight)){waymark.hidden=true;bow.target=WindArchery.lock(bow,bowTargets());drawBowSight(0,false);sfx.weapon('bowdraw',{gain:.34});}return;
   }
   if(stickId===null){stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;stickBase.style.left=sx0+'px';stickBase.style.top=sy0+'px';stickBase.classList.add('on');stickKnob.style.transform='translate(0,0)';}
 });
 window.addEventListener('pointermove',e=>{
   if(paused||P.dead)return;
+  if(pan.id===e.pointerId){
+    pan.turn=clamp((e.clientX-pan.x)*2.8/innerWidth,-1.38,1.38);
+    pan.tilt=clamp((pan.y-e.clientY)/innerHeight,-.18,.20);return;
+  }
   if(bow.id===e.pointerId){WindArchery.move(bow,e.pointerId,e.clientX,e.clientY,saddleScreen());
     cueBowReady();
     drawBowSight(0,false);return;}
@@ -7660,6 +7811,7 @@ window.addEventListener('pointermove',e=>{
   inp.jx=dx/R;inp.jy=-dy/R;stickKnob.style.transform=`translate(${dx}px, ${dy}px)`;
 });
 function endRidingPointer(e){
+  if(pan.id===e.pointerId){pan.id=null;pan.turn=pan.tilt=0;}
   if(bow.id===e.pointerId){if(WindArchery.end(bow,e.pointerId,e.type!=='pointerup'||paused||P.dead))releaseBow();bow.target=null;drawBowSight(0,false);}
   if(e.pointerId===stickId){stickId=null;inp.jx=inp.jy=0;stickBase.classList.remove('on');}
 }

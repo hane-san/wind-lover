@@ -71,6 +71,15 @@ with sync_playwright()as p:
  assert page.evaluate("typeof __wl.guidance.fork==='function'&&Object.keys(WindPassage.places).length===6&&__wl.scene.getObjectByName('central-passage').instanceColor.count>=12")
  page.locator('#btnMenu').click()
  assert page.locator('#passages li').count()==6
+ assert page.locator('#passages .site').count()==10
+ assert page.evaluate("typeof WindWarden.create==='function'&&new Set(WindRelics.sites.map(s=>s.kind)).size===10")
+ page.locator('#menuSheet [data-ride=tour]').click()
+ page.locator('#journeyLog summary').click()
+ page.locator('#passages .site').filter(has_text='七頭の牡牛').click()
+ page.wait_for_function("__wl.featured==='lake'&&document.querySelector('#bowSight').hidden&&__wl.P.grounded",timeout=60000)
+ assert page.evaluate("__wl.colliders.some(c=>c.relic==='bulls')&&!__wl.forms.some(f=>!f.peace)")
+ page.locator('#btnMenu').click()
+ page.locator('#journeyLog summary').click()
  page.locator('#menuClose').click()
  assert page.evaluate("Number.isFinite(__wl.archery.wind)&&new Set(['desert','mountain','lake','silk','astana','charyn'].map(r=>WindPatrolScore.phrase(r)[0])).size===6")
  assert page.evaluate("typeof WindProjectileCover?.create==='function'&&typeof WindTerrainMask?.create==='function'&&typeof __wl.guidance.surface==='function'")
