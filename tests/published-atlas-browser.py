@@ -113,6 +113,24 @@ with sync_playwright()as p:
  assert page.evaluate("(()=>{let n=0;__wl.scene.traverse(o=>{if(o.userData.surface==='tunnel-lining'&&o.material.extensions?.derivatives)n++});return n>0})()")
  signatures=page.evaluate("Array.from({length:6},(_,cycle)=>WindPatrolScore.plan(cycle,true,.46,'mountain',true).profile)")
  assert len(set(signatures))==6
+ page.locator('#btnMenu').click()
+ page.locator('#bayTrip2').click(timeout=60000)
+ page.wait_for_function("__wl.realm==='tokyo'&&__wl.P.grounded&&!__wl.P.inTunnel&&__wl.musicRegion()==='monsoon-bay'",timeout=60000)
+ assert page.locator('#bayChoices button').count()==6
+ page.locator('#btnMenu').click()
+ page.locator('[data-bay-stop=bridge]').click()
+ page.wait_for_function("__wl.P.pos.y>36&&__wl.P.grounded&&__wl.chunks.size===0",timeout=60000)
+ bay=page.evaluate('''()=>{
+   const w=__wl,b=w.tokyo,layers=new Set();
+   w.scene.traverse(o=>{if(o.userData.tokyo)layers.add(o.userData.tokyo)});
+   const r=w.rideRoute(w.P.pos.x,w.P.pos.z,w.P.pos.y);
+   return {length:b.path.length,layers:[...layers],quiet:b.quiet(r.s),route:r.path.id};
+ }''')
+ assert bay['quiet'] and bay['route']=='tokyo-bay' and 14900<bay['length']<14950,bay
+ assert {'tide','causeway','landmarks','skyline','beacons','sign'}.issubset(bay['layers']),bay
+ page.locator('#btnMenu').click()
+ page.locator('#bayReturn').click(timeout=60000)
+ page.wait_for_function("__wl.realm==='central'&&__wl.featured==='mountain'&&__wl.chunks.size>0",timeout=60000)
  assert not errors,errors
- report={'commit':args.commit,'base':args.base,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tunnelLiningRendered':True,'culturalCourtVisited':True,'nativeCulturalVisits':cultural_visits,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
+ report={'commit':args.commit,'base':args.base,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tokyoBay':bay,'tunnelLiningRendered':True,'culturalCourtVisited':True,'nativeCulturalVisits':cultural_visits,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
  (args.out/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);browser.close()

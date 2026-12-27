@@ -31,6 +31,7 @@ The tests use Python Playwright and Chromium. Recorded-output checks also need N
 | Roadside journey | `world/road-relics.js` holds sight locations, solid/visual construction and slow fork choice. The core owns `updateSites`, ride styles, the notebook, camera and reins. |
 | Mechanical birds | `world/sky-warden.js` owns the shared rig, articulated target positions and regional patterns. The core owns airspace, scheduling, projectiles, damage and interruption. |
 | Central birds and discoveries | `world/central-passage.js`, `route-guidance.js`, core `updateWaymark`, `journeyLog` and `updateVisuals`. |
+| [Tokyo Bay](TOKYO-BAY.md) | `world/tokyo-coast.js` contains processed GSI rings. `tokyo-bay.js` owns the circuit, deck queries and camera limits. `tokyo-vista.js` builds the harbour and controls light, water and signs. |
 | Optional atlas | `world/monsoon-world.js`, `monsoon-atlas.js`, `regional-atmosphere.js`; core portal, skin and shared input integration. |
 | Music and effects | `music/game-music.mjs`, `journey-music.mjs`, related playlist/score modules, `assets/music/quiet/`, `world/weapon-audio.js` and core `sfx`. |
 
@@ -60,6 +61,7 @@ Do not run every historical harness automatically. Start with relevant units and
 | Cultural stops and skyline passages | `regional-culture.test.mjs`, `central-journey-browser.py --suite exploration` / `--suite culture`; check rendered gaps, centre lanes, ground support and deliberate scenic inspection. |
 | Road graph or collision corridors | `featured-browser.py --full-only --vehicle horse`, `roaming-browser.py`, `northern-road-browser.py`, relevant network checks and `world-smoke.py`. |
 | Camera | `journey-camera-browser.py`, `camera-panorama-browser.py`, current paused-camera/guidance coverage and relevant tunnel/native-aim checks. |
+| Tokyo Bay | `tokyo-bay.test.mjs` and `tokyo-bay-browser.py` cover the mapped shoreline, both spiral levels, full lap, combat, steering, looking around and transfers. Inspect the skyline, shop signs and the underpass in the saved frames. |
 | Shared input/realm or atlas | `monsoon-browser.py`, `atlas-network-browser.py`, current bow/input checks and both portal directions. |
 | Sound/music/scheduling | Relevant score/playlist units; `weapon-audio-browser.py`, `music-browser.py`. Changed recordings: `quiet-music-browser.py --recordings`; regional policy: applicable atlas/regional music harnesses. |
 | Streaming or original vehicle/world compatibility | `world-smoke.py`, relevant `dodge-browser.py` and terrain/mask checks. Report simulation work separately from software rendering. |
@@ -73,6 +75,7 @@ node --test --test-isolation=none tests/*.test.mjs
 Examples of focused browser runs:
 
 ```sh
+python tests/tokyo-bay-browser.py --three /absolute/path/three.min.js
 python tests/road-trip-browser.py --three /absolute/path/three.min.js
 python tests/central-journey-browser.py --suite wind --three /absolute/path/three.min.js
 python tests/central-journey-browser.py --suite marked --seconds 40 --three /absolute/path/three.min.js

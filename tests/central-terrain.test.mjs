@@ -13,7 +13,7 @@ class Vector3 {
 class Colour {constructor(hex=0){this.r=((hex>>>16)&255)/255;this.g=((hex>>>8)&255)/255;this.b=(hex&255)/255;}}
 const root=new URL('../',import.meta.url),read=p=>fs.readFileSync(new URL(p,root),'utf8');
 const context=vm.createContext({THREE:{Vector3,Color:Colour},localStorage:{getItem:()=>null,setItem:()=>{}},matchMedia:()=>({matches:true}),window:{},document:{querySelector:()=>null},WindMonsoon:{}});
-for(const name of ['featured-routes','route-guidance'])vm.runInContext(read('world/'+name+'.js'),context);
+for(const name of ['featured-routes','route-guidance','tokyo-coast','tokyo-bay'])vm.runInContext(read('world/'+name+'.js'),context);
 const html=read('prototype/index.html'),prefix=html.slice(html.indexOf("'use strict';"),html.indexOf('// ---------------------------------------------------------------- renderer / scene'));
 vm.runInContext(prefix+'const HOVER=1;globalThis.audit={heightAt,railY,railZ,TOURS,highway,deckAt,ground};})();',context);
 const w=context.audit;
