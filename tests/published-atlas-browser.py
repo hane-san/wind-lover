@@ -11,7 +11,7 @@ parser.add_argument('--base',default='https://hane-san.github.io/wind-lover/')
 parser.add_argument('--out',type=Path,default=Path('/tmp/published-atmosphere-qa'))
 args=parser.parse_args();root=Path(__file__).resolve().parents[1];args.out.mkdir(parents=True,exist_ok=True)
 assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()==args.commit
-files=['index.html','prototype/index.html','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md','docs/TUNNELS-SKIES-AND-PATROLS.md','docs/CULTURAL-DETOURS-AND-RIDING.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
+files=['index.html','prototype/index.html','docs/ISLAND-CROSSING.md','docs/FREE-REINS-AND-REGIONAL-SKIES.md','docs/CENTRAL-ASIA-POLISH.md','docs/TUNNELS-SKIES-AND-PATROLS.md','docs/CULTURAL-DETOURS-AND-RIDING.md']+[str(p.relative_to(root)) for folder,pattern in [('world','*.js'),('music','*.mjs'),('assets/music/quiet','*.ogg')] for p in sorted((root/folder).glob(pattern))]
 def download(rel):
  data=subprocess.check_output(['curl','-fLsS','--retry','2',args.base+rel+'?verify='+args.commit])
  assert data==(root/rel).read_bytes(),'Published bytes differ: '+rel
@@ -38,8 +38,8 @@ with sync_playwright()as p:
  page.wait_for_function('window.__wl&&window.__wlMusic',timeout=120000)
  page.locator('#realmWarp').click(timeout=120000)
  page.wait_for_function("__wl.realm==='monsoon'&&__wlMusic.state.status==='playing'",timeout=60000)
- assert page.evaluate('__wl.S.maxSpeed===38&&__wl.S.cruise===22&&__wl.combat.hitRadius===.32&&__wl.monsoon.path.length>9400&&__wl.monsoon.plots.length===84&&__wl.monsoon.path.segments[0].half===34')
- assert page.locator('#musicTrack option').count()==42
+ assert page.evaluate('__wl.S.maxSpeed===38&&__wl.S.cruise===22&&__wl.combat.hitRadius===.32&&__wl.monsoon.path.length>45000&&__wl.monsoon.plots.length===84&&__wl.monsoon.path.segments[0].half===34')
+ assert page.locator('#musicTrack option').count()==48
  visited=[]
  for zone in page.evaluate('__wl.monsoon.zones.map(z=>z.id)'):
   page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(e)=>e.open=true')
@@ -49,7 +49,7 @@ with sync_playwright()as p:
   if zone=='edo':page.wait_for_function("__wl.scene.children.some(o=>o.userData.sceneryKind==='regional-birds'&&o.visible&&o.count<=48&&o.userData.birds?.crow>=13)",timeout=15000)
   if zone=='okinawa':page.wait_for_function("__wl.scene.children.some(o=>o.userData.sceneryKind==='regional-birds'&&o.visible&&o.userData.birds?.gull>=11)",timeout=15000)
  page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(e)=>e.open=true')
- assert page.locator('#atlasMap [data-atlas-warp]').count()==14
+ assert page.locator('#atlasMap [data-atlas-warp]').count()==16
  page.locator('[data-atlas-warp="hagiang"]').focus();page.keyboard.press('Enter')
  page.wait_for_function("__wl.monsoon.stage(__wl.P.pos.x,__wl.P.pos.z).id==='hagiang'")
  assert page.evaluate('!__wl.inp.jumpHeld&&!__wl.inp.keys.Enter')
@@ -115,7 +115,7 @@ with sync_playwright()as p:
  assert len(set(signatures))==6
  page.locator('#btnMenu').click()
  page.locator('#bayTrip2').click(timeout=60000)
- page.wait_for_function("__wl.realm==='tokyo'&&__wl.P.grounded&&!__wl.P.inTunnel&&__wl.musicRegion()==='monsoon-bay'",timeout=60000)
+ page.wait_for_function("__wl.realm==='monsoon'&&__wl.P.grounded&&!__wl.P.inTunnel&&__wl.musicRegion()==='monsoon-bay'",timeout=60000)
  assert page.locator('#bayChoices button').count()==6
  page.locator('#btnMenu').click()
  page.locator('[data-bay-stop=bridge]').click()
@@ -129,7 +129,10 @@ with sync_playwright()as p:
  assert bay['quiet'] and bay['route']=='tokyo-bay' and 14900<bay['length']<14950,bay
  assert {'tide','causeway','landmarks','skyline','beacons','sign'}.issubset(bay['layers']),bay
  page.locator('#btnMenu').click()
- page.locator('#bayReturn').click(timeout=60000)
+ page.locator('#bayStops [data-crossing=crossing]').click(timeout=60000)
+ page.wait_for_function("__wl.realm==='monsoon'&&__wl.tours.nearest(__wl.P.pos.x,__wl.P.pos.z).path?.id==='atlas-crossing'&&__wl.monsoon.atlas.bridge.length>4500",timeout=60000)
+ page.locator('#btnMenu').click()
+ page.locator('#realmWarp2').click(timeout=60000)
  page.wait_for_function("__wl.realm==='central'&&__wl.featured==='mountain'&&__wl.chunks.size>0",timeout=60000)
  assert not errors,errors
  report={'commit':args.commit,'base':args.base,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tokyoBay':bay,'tunnelLiningRendered':True,'culturalCourtVisited':True,'nativeCulturalVisits':cultural_visits,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}

@@ -1,8 +1,9 @@
 # Quiet journey arrangements
 
-Twenty-two original 24 kHz stereo Vorbis loops (twelve quiet and ten riding arrangements), generated from `music/quiet-score.mjs` and `music/voyage-score.mjs`
-and the WebAudio instruments in `music/journey-music.mjs`. These recordings replace
-the driving mixes in normal playback whilst preserving track IDs and regional pools.
+The 47 original stereo Vorbis loops use the score catalogue in `music/quiet-score.mjs`
+and the Web Audio instruments in `music/journey-music.mjs`. The six island pieces
+are written in `music/island-score.mjs`. Each recording shares its score and
+track ID with the offline synthesis fallback.
 No music or samples from another game are included.
 
 Rebuild with Playwright for Python, Chromium and FFmpeg:

@@ -17,16 +17,40 @@
     ryukyu:{top:0x4b81b2,dusk:0x625287,hor:0xe8cc9b,haze:0xee9e73,cloud:0xf0dcd2,form:.6,cover:.30,elevation:.30,road:0xc4bca0,verge:0x93a46c,track:15,ruts:0,birds:6,bird:'gull'},
     okinawa:{top:0x147fc8,dusk:0x42789e,hor:0x92ded6,haze:0xf1c28d,cloud:0xf4f4e7,form:1,cover:.28,elevation:.62,road:0xd0c29b,verge:0x9fbd78,track:16,ruts:.25,birds:11,bird:'gull'},
   };
+  // The sun has a continuous world bearing. It is never attached to the camera.
+  // Direction, cloud bank, night and maritime haze mix on the same district weights.
+  const horizons={
+    bay:[-.42,.16,.23], edo:[-1.33,.89,.56], kanazawa:[2.5,.52,.69],
+    shikoku:[-1.12,.41,.64], ainu:[1.83,.75,.45], ryukyu:[-.32,.62,.47],
+    okinawa:[-.90,.04,.28], hagiang:[1.13,.55,.82], angkor:[-1.62,.53,.76],
+    inner:[-1.92,.78,.95], thai:[2.08,.88,.62], khaosan:[2.47,.98,.39],
+    donmueang:[2.77,.41,.67], straits:[-2.4,.22,.9]
+  };
   const channels=hex=>[16,8,0].map(s=>((hex>>s)&255)/255);
   function weather(stage,time){
-    const result={top:[0,0,0],hor:[0,0,0],cloudColour:[0,0,0],stars:0,cloud:0,form:0,cover:0,elevation:0,fog:0};
+    const result={top:[0,0,0],hor:[0,0,0],cloudColour:[0,0,0],stars:0,cloud:0,form:0,cover:0,elevation:0,fog:0,sunX:0,sunZ:0,bank:0,glow:0,night:0,aurora:0,reef:0};
     for(const {zone,w,index} of stage.weights){
-      const p=profiles[zone.id],cycle=.5+.5*Math.sin(time/39+index*.63),evening=zone.id==='edo'?.62+.34*cycle:cycle*.44;
-      for(const [key,a,b] of [['top',p.top,p.dusk],['hor',p.hor,p.haze]]){const A=channels(a),B=channels(b);for(let i=0;i<3;i++)result[key][i]+=mix(A[i],B[i],evening)*w;}
-      const cloud=channels(p.cloud);for(let i=0;i<3;i++)result.cloudColour[i]+=cloud[i]*w;
+      const id=zone.id,p=profiles[id], [bearing,dusk,bank]=horizons[id];
+      const phase=time/32+index*.75,cycle=.5+.5*Math.sin(phase);
+      const evening=clamp(dusk+.28*(cycle-.42)),night=clamp((evening-.56)*2.45);
+      const sun=bearing+.22*Math.sin(phase*.7);
+      result.sunX+=Math.sin(sun)*w;result.sunZ+=Math.cos(sun)*w;
+      result.bank+=bank*w;result.glow+=evening*w;result.night+=night*w;
+      if(id==='ainu')result.aurora+=night*w;
+      if(['okinawa','ryukyu','straits'].includes(id))result.reef+=w;
+      const tint=id==='khaosan'?[.12,.08,.27]:id==='ainu'?[.02,.105,.21]:[.105,.11,.25];
+      const late=id==='edo'?[.95,.36,.15]:id==='thai'?[.93,.28,.42]:id==='ainu'?[.26,.43,.52]:[.49,.28,.47];
+      for(const [key,a,b] of [['top',p.top,p.dusk],['hor',p.hor,p.haze],['cloudColour',p.cloud,p.haze]]){
+        const A=channels(a),B=channels(b);
+        for(let i=0;i<3;i++){
+          const col=mix(A[i],B[i],evening),target=key==='top'?tint[i]:key==='hor'?late[i]:mix(tint[i],late[i],.53);
+          result[key][i]+=mix(col,target,night)*w;
+        }
+      }
       result.form+=p.form*w;result.cover+=p.cover*w;result.cloud+=(.22+p.cover*.42)*w;
-      result.elevation+=p.elevation*(1-evening*.46)*w;result.fog+=(['kanazawa','inner','hagiang'].includes(zone.id)?4800:6200)*w;
-      result.stars+=Math.max(0,evening-.78)*1.8*w;
+      result.elevation+=mix(p.elevation*(1-evening*.65),.043,night)*w;
+      result.fog+=(['kanazawa','inner','hagiang'].includes(id)?3550:4600)*w;
+      result.stars+=night*night*w;
     }
     return result;
   }

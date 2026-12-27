@@ -17,3 +17,12 @@ test('crow, gull and soaring bird silhouettes have finite continuous world paths
   }
   assert.equal(A.profiles.edo.bird,'crow');assert.equal(A.profiles.okinawa.bird,'gull');assert.equal(A.profiles.hagiang.bird,'kite');
 });
+test('northern lights, reef clouds and the night market fade with the landscape',()=>{
+ const north=A.weather(scene('ainu'),48),reef=A.weather(scene('okinawa'),48),market=A.weather(scene('khaosan'),48);
+ assert.ok(north.aurora>.7&&north.stars>.5&&north.reef===0);
+ assert.ok(reef.aurora===0&&reef.reef===1&&reef.stars===0);
+ assert.ok(market.night>.9&&market.stars>.9&&market.aurora===0);
+ const mix=A.weather({weights:[{zone:{id:'ainu'},index:0,w:.25},{zone:{id:'okinawa'},index:0,w:.75}]},48);
+ for(const key of ['aurora','night','stars','reef','sunX','sunZ','bank'])
+  assert.ok(Math.abs(mix[key]-(north[key]*.25+reef[key]*.75))<1e-8);
+});

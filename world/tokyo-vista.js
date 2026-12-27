@@ -5,7 +5,21 @@
   const bay=WindTokyo,labels=[],signs=[];
   const ease=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
   const nightAt=s=>ease(7480,9750,s)*(1-ease(11900,bay.path.length,s));
-  function light({sky,scene,renderer,hemi,sun},s){
+  function light({sky,scene,renderer,hemi,sun},s,blend=1){
+    // Preserve the approaching island light while the sky above the port recedes.
+    const fadeBack=[];
+    if(blend<1){
+      for(const v of [sky.top,sky.hor,sky.bot,sky.cloudColour,sky.sunDir,sky.sunCol]){
+        const before=v.value.clone();fadeBack.push(()=>v.value.lerp(before,1-blend));
+      }
+      for(const obj of [hemi.color,hemi.groundColor,sun.color,sun.position]){
+        const before=obj.clone();fadeBack.push(()=>obj.lerp(before,1-blend));
+      }
+      for(const [obj,key] of [[scene.fog,'near'],[scene.fog,'far'],[hemi,'intensity'],[sun,'intensity'],
+        ...[sky.evening,sky.night,sky.stars,sky.cloudForm,sky.cloudCover].map(v=>[v,'value'])]){
+        const before=obj[key];fadeBack.push(()=>obj[key]=before+(obj[key]-before)*blend);
+      }
+    }
     const fade=1-ease(11900,bay.path.length,s);
     const dusk=ease(1400,6100,s)*fade,night=nightAt(s);
     const mix=(a,b,c)=>(a+(b-a)*dusk)*(1-night)+c*night;
@@ -18,20 +32,21 @@
     sky.cloudForm.value=.48;sky.cloudCover.value=.57-.15*dusk;
     sky.sunDir.value.set(-.932,.34-.244*dusk-.16*night,-.37).normalize();
     sky.sunCol.value.setRGB(1,.84-.17*dusk,.54).multiplyScalar(1-.95*night);
-    scene.fog.color.copy(sky.hor.value);renderer.setClearColor(scene.fog.color);
     scene.fog.near=160;scene.fog.far=3850-450*night;
     hemi.color.setRGB(.91,.94,1);hemi.groundColor.setRGB(.4,.36,.45);
     hemi.intensity=.89-.29*night;
     sun.color.setRGB(1,.78-.27*dusk,.56-.21*dusk);
     sun.position.copy(sky.sunDir.value);sun.position.y+=.28;sun.intensity=.88-.78*night;
+    for(const apply of fadeBack)apply();
+    scene.fog.color.copy(sky.hor.value);renderer.setClearColor(scene.fog.color);
   }
   function sea(T,sky){
     const mat=new T.ShaderMaterial({
-      uniforms:{noiseMap:sky.grain,haze:sky.hor,zenith:sky.top,lightDir:sky.sunDir,clock:sky.clock,night:sky.night},
+      uniforms:{reef:sky.reef,noiseMap:sky.grain,haze:sky.hor,zenith:sky.top,lightDir:sky.sunDir,clock:sky.clock,night:sky.night},
       vertexShader:`varying vec3 v;varying vec2 p;
         void main(){p=position.xz;vec4 world=modelMatrix*vec4(position,1.);v=world.xyz-cameraPosition;
           gl_Position=projectionMatrix*viewMatrix*world;}`,
-      fragmentShader:`uniform sampler2D noiseMap;uniform vec3 haze,zenith,lightDir;uniform float clock,night;
+      fragmentShader:`uniform sampler2D noiseMap;uniform vec3 haze,zenith,lightDir;uniform float clock,night,reef;
         varying vec3 v;varying vec2 p;
         void main(){
           vec3 d=normalize(v);float dist=length(v);
@@ -40,6 +55,7 @@
           float ripple=texture2D(noiseMap,p*vec2(.012,.066)-drift*.83).r;
           float a=wave.x*.55+ripple*.45;
           vec3 sea=mix(vec3(.067,.239,.308),vec3(.125,.097,.21),night);
+          sea=mix(sea,vec3(.024,.48,.57),reef*(.54+.36*a));
           vec3 sky=mix(haze,zenith,pow(clamp(-d.y+.23*(a-.5),.0,1.),.46));
           vec3 c=mix(sea,sky,.12+.46*pow(1.+d.y,4.))*(.72+.54*a);
           float facing=pow(max(0.,dot(normalize(d.xz),normalize(lightDir.xz))),32.);
@@ -49,7 +65,7 @@
           gl_FragColor=vec4(mix(c,haze,smoothstep(180.,3650.,dist)),1.);
         }`
     });
-    return new T.Mesh(new T.PlaneGeometry(15000,15000).rotateX(-Math.PI/2),mat);
+    return new T.Mesh(new T.PlaneGeometry(46000,46000).rotateX(-Math.PI/2),mat);
   }
   function patina(T,sky,windows){
     const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
@@ -134,6 +150,7 @@
       strip(-16,-1.85,16,-1.85,slate);
       strip(-.1,.024,.1,.024,0xe7a057);
       for(const side of [-1,1]){
+        if(side<0&&Math.abs(s-bay.fork)<47)continue;
         strip(side*15.5,0,side*15.5,.98,0xb7a99a);
         strip(side*15.5,.98,side*16,.98,0xd5cbb6);
         strip(side*16,.98,side*16,-1.85,0x716969);
@@ -220,7 +237,7 @@
       board.material.transparent=true;signs.push(board);board.position.copy(at);board.rotation.y=yaw;publish(board,'sign');
     }
     for(const [s,label,latin,c]of [[87,'豊 洲 市 場','TOYOSU  MARKET'],[1450,'有 明','ARIAKE'],
-      [3480,'台 場','DAIBA'],[5660,'虹 の 橋','RAINBOW  BRIDGE'],[9310,'晴 海 埠 頭','HARUMI  PIER'],[14140,'新 豊 洲','SHIN-TOYOSU']])signboard(s,label,latin,c);
+      [3480,'台 場','DAIBA'],[4360,'↖ 潮風大橋','SHIOKAZE   /   ISLANDS'],[5660,'虹 の 橋','RAINBOW  BRIDGE'],[9310,'晴 海 埠 頭','HARUMI  PIER'],[14140,'新 豊 洲','SHIN-TOYOSU']])signboard(s,label,latin,c);
     const reserved=[];
     function reserve(x,z,r){reserved.push({x,z,r});}
     function lot(s,side){
@@ -539,7 +556,7 @@
       if(!bay.land(x,z)||rand()<.22||x>300&&x<1530&&z>250&&z<1320)continue;
       if(reserved.some(p=>(x-p.x)**2+(z-p.z)**2<(p.r+48)**2))continue;
       const w=35+rand()*36,d=31+rand()*42,r=Math.hypot(w,d)/2;
-      if((bay.near(x+X,z)?.d??Infinity)<r+34)continue;
+      if((bay.near(x+X,z)?.d??Infinity)<r+34||routes.nearest(x+X,z,null,r+30,false,false,'atlas-crossing'))continue;
       if(![[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>bay.land(x+a*r,z+b*r)))continue;
       const key=Math.floor(x/660)+','+Math.floor(z/660);
       if(!blocks.has(key))blocks.set(key,new Merger());
@@ -580,5 +597,5 @@
     }
   }
   function dispose(){signs.length=0;for(const tex of labels)tex.dispose();labels.length=0;}
-  Object.assign(bay,{build,light,dispose,clearView,nightAt});
+  Object.assign(bay,{build,light,patina,dispose,clearView,nightAt});
 })();

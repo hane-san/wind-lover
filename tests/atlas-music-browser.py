@@ -22,7 +22,18 @@ try:
   report={'changes':[]}
   themes={'kanazawa':'rain-on-lattice','shikoku':'indigo-gorge','ainu':'birch-lake','hagiang':'karst-eagle','inner':'roots-of-the-sky','thai':'river-neon','ryukyu':'vermillion-tide','okinawa':'reef-after-rain'}
   def setup(zone):
-   return page.evaluate('''zone=>{const w=__wl,n=w.monsoon.atlas.nodes.find(n=>n.id===zone),edge=n.edges.find(e=>e.to.plaza&&e.to.id!=='crossroads'),path=edge.path,dir=-edge.dir,s=dir>0?100:path.length-100,p=w.tours.at(path,s);w.placeAt(p.x,p.z,Math.atan2(p.tx*dir,p.tz*dir),24);w.P.routeTrack=path.id;w.P.hull=3;w.P.dead=false;window.__musicRoad={path,dir};return w.musicRegion();}''',zone)
+   return page.evaluate('''zone=>{
+     const w=__wl,n=w.monsoon.atlas.nodes.find(n=>n.id===zone),edge=n.edges[0],path=edge.path,dir=n.ring?1:-edge.dir;
+     for(let back=100;back<Math.min(path.length,9000);back+=60){
+       const q=w.tours.at(path,edge.s-dir*back);
+       if(w.monsoon.stage(q.x,q.z).id===zone)continue;
+       const p=w.tours.at(path,edge.s-dir*(back+120));
+       w.placeAt(p.x,p.z,Math.atan2(p.tx*dir,p.tz*dir),28);
+       w.P.routeTrack=path.id;w.P.hull=3;w.P.dead=false;
+       return w.musicRegion();
+     }
+     throw Error('Missing approach to '+zone);
+   }''',zone)
   def ride_to(zone):
    return page.evaluate('''zone=>{const w=__wl,q=__regionalQA,start=w.P.dist;for(let i=0;i<120*100;i++){w.stepPhysics(1/120);if(i%6===0)q.updateVisuals(.05);if(i%24===0)w.loadStep();if(w.P.hull!==3||w.P.dead)throw Error('The natural music ride hit scenery');if(w.monsoon.stage(w.P.pos.x,w.P.pos.z).id===zone)return{zone,travelled:w.P.dist-start};}throw Error('Did not reach '+zone);}''',zone)
   for zone,track in themes.items():

@@ -4,7 +4,7 @@
 
 ## The ride
 
-The small Toyosu in the fourteen-stop atlas remains a short urban vignette. The separate **東京湾岸　残照の廃都** trip has enough space for a rider to recognise a place, approach it and look back across the water. From the start sheet or the in-game menu, take the market road through Ariake, turn at the beach, cross Rainbow Bridge towards the setting sun and descend the Shibaura spiral. A fictional reconstruction road by Harumi closes the 14.934 km circuit.
+Since 27 December the [island crossing](ISLAND-CROSSING.md) connects this circuit to the outer port, previously the small Toyosu vignette. The **東京湾岸　残照の廃都** trip has enough space for a rider to recognise a place, approach it and look back across the water. From the start sheet or the in-game menu, take the market road through Ariake, turn at the beach, cross Rainbow Bridge towards the setting sun and descend the Shibaura spiral. A fictional reconstruction road by Harumi closes the 14.934 km circuit.
 
 The menu offers six approaches and a return to the previous Central Asian journey. The compass follows the road ahead. The Japanese rider, mounted controls, draw, standard patrols and existing bay music selection carry across. The central hunt remains regional. Choose **風景を巡る** to look around without attacks. In **旅と戦い**, the beach turn and the long bridge approach through the spiral clear hostile fire. The worn markings, edges and gaps in the parapet lights remain visible in both modes.
 

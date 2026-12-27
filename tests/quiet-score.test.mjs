@@ -4,7 +4,7 @@ import { TRACKS,buildScore } from '../music/quiet-score.mjs';
 import { ROUTE_POOLS } from '../music/route-playlist.mjs';
 
 test('the twelve quiet and saved chamber songs retain breathing room',()=>{
-  assert.equal(TRACKS.length,41);
+  assert.equal(TRACKS.length,47);
   for(const id of TRACKS.filter(t=>t.arrangement==='quiet').map(t=>t.id)){
     const s=buildScore(id),voices=new Set(s.events.map(e=>e.voice));
     assert.ok(s.bpm>=60&&s.bpm<=72);
@@ -19,8 +19,8 @@ test('the twelve quiet and saved chamber songs retain breathing room',()=>{
   assert.throws(()=>buildScore('missing'),RangeError);
 });
 
-test('twenty-three brave arrangements have distinct rhythms, bounded levels and stable saved identities',()=>{
- const riding=TRACKS.filter(t=>t.energy==='brave');assert.equal(riding.length,23);
+test('twenty-six brave arrangements have distinct rhythms, bounded levels and stable saved identities',()=>{
+ const riding=TRACKS.filter(t=>t.energy==='brave');assert.equal(riding.length,26);
  for(const t of riding){const s=buildScore(t.id);assert.ok(s.bpm>=100&&s.bpm<=150);assert.ok(s.seconds>50&&s.seconds<75);assert.ok(s.events.some(e=>e.voice==='kick'));
   for(const e of s.events)assert.ok(Number.isFinite(e.midi+e.beat+e.velocity)&&e.velocity>0&&e.velocity<.4&&e.duration>0);
   assert.deepEqual(s,buildScore(t.id));
@@ -42,4 +42,21 @@ test('the three departure themes have separate tunes, a four-bar rest and a full
     assert.ok(!events.some(e=>e.voice===lead&&e.beat>=totalBeats-meter));
   }
   assert.equal(starts.size,3);
+});
+test('the six island pieces have separate lead phrases, rhythms and a place in the moving playlist',()=>{
+ const scores=['last-ferry','green-light','salt-and-silk','stone-steps','runway-lights','cloud-spine'];
+ const tunes=new Set(),rhythms=new Set(),leads=new Set();
+ for(const id of scores){
+  const s=buildScore(id);
+  assert.ok(Object.entries(ROUTE_POOLS).some(([region,pool])=>region.startsWith('monsoon-')&&pool[1]===id));
+  const line=s.events.filter(e=>e.voice===s.lead&&e.beat<s.meter*4);
+  assert.ok(line.length>=8);
+  tunes.add(line.map(e=>e.midi-line[0].midi).join(','));
+  rhythms.add(line.map(e=>e.beat).join(','));leads.add(s.lead);
+  for(const [i,e]of s.events.entries()){
+   assert.ok(Number.isFinite(e.midi+e.duration+e.velocity+e.beat));
+   assert.ok(e.beat>=(s.events[i-1]?.beat??0)&&e.duration>0&&e.beat+e.duration<=s.totalBeats);
+  }
+ }
+ for(const set of [tunes,rhythms,leads])assert.equal(set.size,scores.length);
 });

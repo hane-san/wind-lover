@@ -71,7 +71,7 @@
     curve([3170,-2215,18],[3490,-1850,10],[3140,-1500,10]);
     pts.push({...pts[0]});
     path=routes.addCircuit('tokyo-bay',pts);
-    Object.assign(path,{realm:'tokyo',region:'monsoon-bay',name:'東京湾岸',landscape:'city'});
+    Object.assign(path,{realm:'monsoon',region:'monsoon-bay',name:'東京湾岸',landscape:'city'});
     for(const key in marks)starts[key]=path.segments[marks[key]].s;
     for(const seg of path.segments){
       seg.half=half;
@@ -110,8 +110,8 @@
     return out;
   }
   // The inside face of the visible crash barrier is the only limit on the deck.
-  function parapet(p){
-    const {pos,vel}=p,r=near(pos.x,pos.z,pos.y);
+  function parapet(p,road){
+    const {pos,vel}=p,r=road||near(pos.x,pos.z,pos.y),half=r?.half;
     if(!r||r.d<half-2.5)return;
     const lateral=(pos.x-r.cx)*r.nx+(pos.z-r.cz)*r.nz,sign=Math.sign(lateral);
     const dx=sign*r.nx,dz=sign*r.nz,amount=clamp((Math.abs(lateral)-half+2.5)/1.7);
@@ -145,5 +145,5 @@
     for(const k in starts)if(s>=starts[k])id=k;
     return id;
   }
-  globalThis.WindTokyo={install,get path(){return path;},starts,names,area,X,land,near,ground,surface,height,parapet,frame,flocks,quiet};
+  globalThis.WindTokyo={install,get path(){return path;},starts,names,area,fork:4510,X,land,near,ground,surface,height,parapet,frame,flocks,quiet};
 })();

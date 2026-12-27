@@ -82,7 +82,7 @@ test('staying in a land alternates its local arrangements whilst manual music re
  for(const region of Object.keys(ROUTE_POOLS).filter(id=>id.startsWith('monsoon-'))){
   let age=0;const music={state:{track:'rust-horizon',status:'playing'},inspect:()=>({playingSeconds:age}),select(id){this.state.track=id;age=0;return Promise.resolve(true)}};
   const list=createRoutePlaylist(music,{storage:null,random:()=>.99});await list.enter(region,true);const heard=new Set([music.state.track]);
-  for(let i=0;i<6;i++){age=38;await list.tick();heard.add(music.state.track);}assert.deepEqual(heard,new Set(ROUTE_POOLS[region].slice(0,2)));
+  for(let i=0;i<6;i++){age=38;await list.tick();heard.add(music.state.track);}assert.deepEqual(heard,new Set(ROUTE_POOLS[region].slice(0,region==='monsoon-bay'?2:3)));
   await list.setAutomatic(false);const before=music.state.track;age=100;await list.tick();assert.equal(music.state.track,before);
  }
 });

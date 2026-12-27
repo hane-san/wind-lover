@@ -245,6 +245,12 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 .bay-trip small {display:block;margin-top:4px;font-size:11px;letter-spacing:.04em}
 #bayStops .worlds {display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 #bayStops button {font-size:12px;padding:9px 3px}
+.routes{display:flex;gap:6px;margin:8px 0}
+.routes button{flex:1;min-width:0;padding:13px 0;border:1px solid #ddbf8e72;border-radius:10px;background:linear-gradient(150deg,#724445,#353047);color:#fff1d6;font:inherit;font-size:14px;cursor:pointer}
+.routes button:nth-child(2){background:linear-gradient(150deg,#644948,#1e424c)}
+.routes button:last-child{background:linear-gradient(150deg,#385b57,#173042)}
+.routes small{display:block;font-size:10px;margin-top:7px;color:#eee3cc}
+#atlasMap g:focus circle:last-of-type,#atlasMap g:hover circle:last-of-type{fill:#f7ba74}
 </style>
 </head>
 <body>
@@ -304,15 +310,22 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 
 <section class="sheet" id="start">
   <div class="card">
-    <div class="eyebrow">CENTRAL ASIA · 風の先へ</div>
+    <div class="eyebrow">風の先へ　·　WIND LOVER</div>
     <h1 class="title">Wind Lover</h1>
     <p>砂漠の廃線、雪の峠、湖畔と青い都。道沿いの遺構を探し、空を守る機械の巨鳥を射抜く。道を離れて、広い世界へ寄り道してもいい。</p>
     <div class="row" id="vehCards"></div>
     <div class="ride-modes" role="group" aria-label="旅のスタイル"><div><button type="button" data-ride="journey">旅と戦い</button><button type="button" data-ride="tour">風景を巡る</button><button type="button" data-ride="hunt">巨鳥に挑む</button></div><small aria-live="polite"></small></div>
+    <div class="eyebrow">01　中央アジア</div>
     <div class="featured-trips" id="featuredTrips"></div>
-    <button class="bay-trip" id="bayTrip" type="button">東京湾岸　残照の廃都<small>豊洲市場　→　お台場　→　レインボーブリッジ</small></button>
-    <button class="ghost wide" id="realmWarp" type="button">旅の門：日本・東南アジアへ</button>
-    <p class="trip-note">6つの出発地点。湖岸・峠・峡谷・草原の都市は、道をたどって行き来できます。</p>
+    <div class="island-trips">
+      <div class="eyebrow">02　日本・東南アジア</div>
+      <div class="routes">
+        <button id="bayTrip" type="button">豊洲<small>残照の東京湾</small></button>
+        <button data-crossing="crossing" type="button">潮風大橋<small>列島へ渡る</small></button>
+        <button id="realmWarp" type="button">列島口<small>江戸・南の海へ</small></button>
+      </div>
+      <p class="trip-note">お台場で左に手綱を引くと潮風大橋へ。直進するとレインボーブリッジへ。</p>
+    </div>
     <button class="ghost wide" id="btnRandom" type="button">どこかの道から走りだす<small>地続きの旅路のどこか、道の上から</small></button>
     <details><summary>広い世界を選ぶ</summary><div class="worlds" id="worldCards"></div></details>
     <p>左右に動いて弾幕のすき間へ。上へ倒すと前傾して加速、下へ倒すとブレーキ。馬は強い切り返しで低く跳び、脚を踏み替えます。走り続けながら、美しい遠景と地続きの旅路を楽しんでください。</p>
@@ -328,15 +341,20 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
       <div><b id="recMote">0</b><span>風の欠片</span></div>
     </div>
     <div class="ride-modes" role="group" aria-label="旅のスタイル"><div><button type="button" data-ride="journey">旅と戦い</button><button type="button" data-ride="tour">風景を巡る</button><button type="button" data-ride="hunt">巨鳥に挑む</button></div><small aria-live="polite"></small></div>
+    <div class="eyebrow">01　中央アジア</div>
     <div class="featured-trips" id="featuredTrips2"></div>
-    <button class="bay-trip" id="bayTrip2" type="button">東京湾岸　残照の廃都<small>豊洲市場　→　お台場　→　レインボーブリッジ</small></button>
+    <div class="eyebrow">02　日本・東南アジア</div>
+    <div id="asiaChoices"><button class="bay-trip" id="bayTrip2" type="button">東京湾岸　残照の廃都<small>豊洲市場　→　お台場　→　レインボーブリッジ</small></button></div>
     <div id="bayStops" hidden>
       <div class="worlds" id="bayChoices"></div>
-      <button type="button" class="ghost wide" id="bayReturn">中央アジアに戻る</button>
+      <div class="routes">
+        <button data-crossing="crossing" type="button">潮風大橋<small>列島へ渡る</small></button>
+        <button data-crossing="return" type="button">潮風大橋<small>東京湾へ戻る</small></button>
+      </div>
       <p class="trip-note">湾岸環状路　約14.9 km　馬で「風景を巡る」を選ぶと、画面上部で見回せます。</p>
       <p class="trip-note">海岸線の出典　国土地理院「地理院地図Vector提供実験」の水域データを加工</p>
     </div>
-    <button class="ghost wide" id="realmWarp2" type="button">旅の門：日本・東南アジアへ</button><details id="monsoonStops" hidden><summary>旅の地図・14の出発地点</summary><p class="trip-note">分岐では左右を長めに。下＋左右で道の外へ。地図の丸からも移動できます。</p><svg id="atlasMap" style="width:100%;max-height:280px;background:#24383b;border-radius:12px" role="group"></svg><div class="worlds" id="monsoonChoices"></div></details>
+    <details id="monsoonStops" hidden><summary>旅の地図　東京湾からマレー半島へ</summary><p class="trip-note">白い点が現在地です。地名を選ぶとその土地から出発。分岐では左右を長めに。</p><svg id="atlasMap" style="width:100%;max-height:430px;background:#193338;border-radius:12px" role="group"></svg><div class="worlds" id="monsoonChoices"></div></details><button class="ghost wide" id="realmWarp2" type="button">旅の門：日本・東南アジアへ</button>
     <p class="trip-note" id="forkNote">分岐で矢印の方向に手綱を倒し続け、道に入ったら戻す。まっすぐ走ると本線を進みます。</p>
     <details id="journeyLog"><summary>中央アジアの旅手帳</summary>
       <p>地名を選ぶと、その景色の少し手前から出発します。◆ は訪れた場所。記録はこの端末に残ります。</p>
@@ -427,12 +445,16 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
-<script src="../world/regional-atmosphere.js?v=20261030-atmosphere"></script>
-<script src="../world/monsoon-atlas.js?v=20261030-atmosphere"></script>
-<script src="../world/monsoon-world.js?v=20261030-atmosphere"></script>
-<script src="../world/tokyo-coast.js?v=20261226-dusk"></script>
-<script src="../world/tokyo-bay.js?v=20261226-dusk"></script>
-<script src="../world/tokyo-vista.js?v=20261226-dusk"></script>
+<script src="../world/regional-atmosphere.js?v=20261227-islands"></script>
+<script src="../world/tokyo-coast.js?v=20261227-islands"></script>
+<script src="../world/tokyo-bay.js?v=20261227-islands"></script>
+<script src="../world/tokyo-vista.js?v=20261227-islands"></script>
+<script src="../world/archipelago.js?v=20261227-islands"></script>
+<script src="../world/island-vista.js?v=20261227-islands"></script>
+<script src="../world/sea-roads.js?v=20261227-islands"></script>
+<script src="../world/monsoon-atlas.js?v=20261227-islands"></script>
+<script src="../world/monsoon-world.js?v=20261227-islands"></script>
+
 <script src="../world/scenic-journey.js?v=20261211-journey"></script>
 <script src="../world/route-guidance.js?v=20261225-passages"></script>
 <script src="../world/featured-routes.js?v=20261212-wind"></script>
@@ -461,6 +483,8 @@ const $ = (s) => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const LOWQ = isTouch;
 const TOURS = WindRoutes;let NAV=null;let realm='central';const MON=WindMonsoon,BAY=WindTokyo;
+const inBay=()=>realm==='monsoon'&&P.pos.z<2320;
+const bayGround=z=>realm==='monsoon'&&z<3500;
 let featured = 'desert';
 const tourAt = (x, z) => biomeMode === 'journey' ? TOURS.nearest(x, z) : null;
 const tourReserved = (x, z, pad = 0) => { const r = tourAt(x, z); return r && r.d < r.half + pad; };
@@ -684,7 +708,7 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = 
 // biome weights: two very-low-frequency fields blend the four worlds in quadrants
 const CELL = 3200, _cd = new Float32Array(9), _cb = new Int8Array(9);
 function biomeW(x, z, out, landscape=true) {
-  if(realm==='tokyo'){out.fill(0);out[BIX.azure]=1;return out;}
+  if(bayGround(z)){out.fill(0);out[BIX.azure]=1;return out;}
   if(realm==='monsoon'){const q=MON.stage(x,z);out.fill(0);if(q.weights)for(const v of q.weights)out[BIX[v.zone.key]]+=v.w;else{out[BIX[q.previous.key]]=1-q.blend;out[BIX[q.key]]+=q.blend;}return out;}
   for (let i = 0; i < NB; i++) out[i] = 0;
   if (biomeMode !== 'journey') { out[BKEYS.indexOf(biomeMode)] = 1; return out; }
@@ -750,7 +774,7 @@ const newW = () => new Array(NB).fill(0);
 const WATER = -18;
 const _wh = newW();
 function rawHeight(x, z) {
-  if(realm==='tokyo')return BAY.height(x,z);
+  if(bayGround(z))return BAY.height(x,z);
   if(realm==='monsoon')return MON.terrain(x,z);
   const w = biomeW(x, z, _wh, false);
   let amp = 0, ridge = 0, off = 0;
@@ -853,7 +877,7 @@ function deckAt(x, z) {
   return Math.max(big * amp * 0.9 * (1 - 0.5 * gk) + off + 2 + relief(x, z), WATER + 6);
 }
 function heightAt(x, z) {
-  if(realm==='tokyo')return BAY.height(x,z);
+  if(bayGround(z))return BAY.height(x,z);
   if(realm==='monsoon')return MON.terrain(x,z);
   let h = rawHeight(x, z);
   const hw = highway(x, z);
@@ -878,7 +902,7 @@ function heightAt(x, z) {
   if(cushion)h=lerp(cushion.y-.45,h,smooth(cushion.half+18,150,cushion.d));
   return h;
 }
-const surfaceAt = (x, z) => realm==='tokyo'?BAY.surface(x,z):Math.max(heightAt(x, z), WATER);
+const surfaceAt = (x, z) => realm==='monsoon'?ground(x,z,Infinity).h:Math.max(heightAt(x, z), WATER);
 // endless roads: wavy rows and columns every RS metres
 const RS = 1440;
 const roadZ = (j, x) => j * RS + 70 * Math.sin(x / 650 + j * 1.7) + 26 * Math.sin(x / 233 + j);
@@ -954,12 +978,17 @@ function railway(x, z) {
 const routeY = (rw, x) => rw.loop ? loopY(rw.loop, x) : railY(x);
 const lineReserved = (x, z, pad = 0) => railOn(x) && (railway(x, z).d < 32 + pad || Math.abs(z - railZ(x)) < 32 + pad);
 function rideRoute(x, z, y) {
-  if(realm==='tokyo')return BAY.near(x,z,y)||{cx:x,cz:z,d:Infinity,half:0,nx:0,nz:1,tx:1,tz:0};
+  if(realm==='monsoon'){
+    const bay=bayGround(z)&&BAY.near(x,z,y);
+    if(bay&&Math.abs(bay.s-BAY.fork)>155)return bay;
+    const tr=NAV.choose(x,z,{preferred:P.routeTrack,y:y-HOVER,yaw:P.yaw,steer:inp.jx+inp.kx,keepCorridor:true});
+    return tr||bay||TOURS.nearest(x,z)||{cx:x,cz:z,d:Infinity,half:0,nx:0,nz:1,tx:1,tz:0};
+  }
   const hw = { ...highway(x, z), half: HW_HALF }, rw = railway(x, z);
   // At a crossing, stay on the deck under the feet in either direction of travel.
   const railGap=Math.abs(y-routeY(rw,x)-.16-HOVER),roadGap=Math.abs(y-deckAt(hw.cx,hw.cz)-.25-HOVER);
   const base = railGap<4&&(rw.d<hw.d||(rw.d<rw.half+2&&roadGap>6))?{...rw}:hw;
-  const tr = biomeMode==='journey'?(vehKey==='horse'&&NAV?NAV.choose(x,z,{preferred:P.routeTrack,y:y-HOVER,yaw:P.yaw,steer:inp.jx+inp.kx,keepCorridor:realm==='monsoon'||P.hold<1.2||Math.abs(inp.jx+inp.kx)<.7}):TOURS.nearest(x,z,Math.abs(inp.jx+inp.kx)<.3?P.routeTrack:null)):null;
+  const tr = biomeMode==='journey'?(vehKey==='horse'&&NAV?NAV.choose(x,z,{preferred:P.routeTrack,y:y-HOVER,yaw:P.yaw,steer:inp.jx+inp.kx,keepCorridor:P.hold<1.2||Math.abs(inp.jx+inp.kx)<.7}):TOURS.nearest(x,z,Math.abs(inp.jx+inp.kx)<.3?P.routeTrack:null)):null;
   const baseGap=base===hw?roadGap:railGap;
   const legacyKey='loop'in base?(base.loop?'rail-loop:'+base.loop.a:'rail'):('road:'+base.row+':'+base.k);
   // At a sightseeing canter the fork still overlaps the main deck when
@@ -1035,13 +1064,32 @@ function inFoot(c, x, z, pad) {
 }
 const GI = { h: 0, n: new V3(0, 1, 0), water: false, roof: false };
 function ground(x, z, y) {
-  if(realm==='tokyo')return BAY.ground(GI,x,z,y);
+  if(realm==='monsoon'){
+    const feet=y===undefined?Infinity:y-HOVER;
+    if(bayGround(z)&&z<1550)return BAY.ground(GI,x,z,y);
+    const deck=MON.surface(x,z,feet);
+    GI.roof=false;GI.water=false;
+    if(deck){
+      GI.h=deck.y+.14;
+      GI.n.set(-deck.grade*deck.tx,1,-deck.grade*deck.tz).normalize();
+      GI.roof=true;return GI;
+    }
+    if(bayGround(z))return BAY.ground(GI,x,z,y);
+    const plaza=MON.plazaAt(x,z);
+    if(plaza&&feet>=plaza.y-.8&&Math.hypot(x-plaza.x,z-plaza.z)<82){
+      GI.h=plaza.y+.14;GI.n.set(0,1,0);return GI;
+    }
+    const h=heightAt(x,z),water=MON.waterAt(x,z)??0;
+    GI.water=h<water;GI.h=Math.max(h,water);
+    if(GI.water)GI.n.set(0,1,0);
+    else GI.n.set(heightAt(x-.8,z)-heightAt(x+.8,z),1.6,heightAt(x,z-.8)-heightAt(x,z+.8)).normalize();
+    return GI;
+  }
   const e = 0.8;
   let h = heightAt(x, z);
   const hx = heightAt(x + e, z) - heightAt(x - e, z), hz = heightAt(x, z + e) - heightAt(x, z - e);
   GI.n.set(-hx, 2 * e, -hz).normalize(); GI.water = false; GI.roof = false;
   if (WATER > h) { h = WATER; GI.n.set(0, 1, 0); GI.water = true; }
-  if(realm==='monsoon'){const water=MON.waterAt(x,z);if(water!==null&&water>h){h=water;GI.n.set(0,1,0);GI.water=true;}const plaza=MON.plazaAt(x,z);if(plaza&&y>=plaza.y-.25&&Math.hypot(x-plaza.x,z-plaza.z)<82){h=plaza.y+.14;GI.n.set(0,1,0);GI.water=false;}}
   if (y !== undefined) {
     const hw = highway(x, z);
     if (hw.d < HW_HALF + 0.6) {
@@ -1062,7 +1110,7 @@ function ground(x, z, y) {
         GI.n.set(-rise, 1, 0).normalize();
       }
     }
-    const tr=realm==='monsoon'?MON.surface(x,z,y-HOVER):NAV?NAV.surface(x,z,y-HOVER):tourAt(x,z);
+    const tr=NAV?NAV.surface(x,z,y-HOVER):tourAt(x,z);
     if (tr && tr.d < tr.half + 0.5 && y >= tr.y - 0.25 && tr.y + 0.14 >= h - 0.05) { h = tr.y + 0.14; GI.n.set(-tr.grade * tr.tx, 1, -tr.grade * tr.tz).normalize(); GI.water = false; GI.roof = true; }
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
@@ -1077,7 +1125,7 @@ function ground(x, z, y) {
   }
   if (Number.isFinite(y)) {
     // Prefer the deck already beneath the feet at layered and shallow road joins.
-    const feet=y-HOVER,tr=realm==='monsoon'?MON.surface(x,z,feet):NAV?NAV.surface(x,z,feet):tourAt(x,z);
+    const feet=y-HOVER,tr=NAV?NAV.surface(x,z,feet):tourAt(x,z);
     const nearer=deck=>y>=deck-.25&&Math.abs(deck-h)>.1&&Math.abs(feet-deck)+.04<Math.abs(feet-h);
     if(tr&&tr.d<tr.half&&nearer(tr.y+.14)){h=tr.y+.14;GI.n.set(-tr.grade*tr.tx,1,-tr.grade*tr.tz).normalize();GI.water=false;GI.roof=true;}
     if(realm==='central'){
@@ -1254,20 +1302,45 @@ const cloudTex = canvasTex(256, 128, (g, w, h) => {
 
 // sky
 const skyMat = new THREE.ShaderMaterial({
-  uniforms: { grain:{value:WindPanorama.texture(THREE)},evening:{value:0},night:{value:0},top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new V3(0, 1, 0) },stars:{value:0},clock:{value:0},localSky:{value:0},cloudColour:{value:new THREE.Color()},cloudCover:{value:0},cloudForm:{value:0} },
+  uniforms: { grain:{value:WindPanorama.texture(THREE)},evening:{value:0},night:{value:0},top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new V3(0, 1, 0) },stars:{value:0},clock:{value:0},localSky:{value:0},islandAir:{value:new THREE.Vector4()},reef:{value:0},cloudColour:{value:new THREE.Color()},cloudCover:{value:0},cloudForm:{value:0} },
   vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars;uniform float clock;uniform float localSky;uniform vec3 cloudColour;uniform float cloudCover;uniform float cloudForm;uniform sampler2D grain;uniform float evening;uniform float night;varying vec3 vDir;
+  fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars;uniform float clock;uniform float localSky;uniform vec4 islandAir;uniform vec3 cloudColour;uniform float cloudCover;uniform float cloudForm;uniform sampler2D grain;uniform float evening;uniform float night;varying vec3 vDir;
     void main(){ float cloudOpacity=0.0; vec3 d = normalize(vDir); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(hor, bot, clamp(-h*4.0,0.0,1.0));
     float s = max(dot(d, normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 0.5 + pow(s, 14.0) * 0.12 + pow(s, 3.0) * 0.045);
     c = mix(c, hor * 1.04 + sunCol * 0.04, exp(-abs(h) * 16.0) * 0.55);
-    if(localSky>.5){
-      float drift=clock*.003;float broad=sin(d.x*11.0+d.z*7.0+drift)+.45*sin(d.x*23.0-d.z*19.0-drift*1.7);
-      float streak=sin(h*95.0+d.x*4.0+d.z*3.0+drift)*.32+broad*.25;
-      float billow=sin(d.x*19.0+sin(d.z*13.0)+drift)*.35+broad*.45;
-      float cloud=smoothstep(1.0-cloudCover,1.35-cloudCover,mix(streak,billow,cloudForm)) * smoothstep(.015,.12,h)*(1.0-smoothstep(.35,.75,h));
-      cloudOpacity=cloud*.55;c=mix(c,cloudColour,cloudOpacity);
+    // Island skies use the same periodic grain at three scales. A low
+    // broken bank becomes a tall monsoon cloud where the coast turns south.
+    if(localSky>0.&&h>0.){
+      vec2 horizon=d.xz/(h+.18);
+      vec2 drift=vec2(clock*.0017,clock*.00054);
+      vec2 band=horizon*vec2(.088,.12+(.09-.08*cloudForm))+drift;
+      float base=texture2D(grain,band).r;
+      float curl=texture2D(grain,band*2.41-drift*.43).r;
+      float detail=texture2D(grain,band*5.6+drift).g;
+      float sheet=texture2D(grain,vec2(dot(d.xz,vec2(.4,-.35)),h*1.68)+drift*.56).r;
+      float body=base*.76+curl*.24+.15*(detail-.5);
+      float shelf=smoothstep(.03,.12,h)*(1.-smoothstep(.10,.25+islandAir.x*.31,h));
+      float edge=.69-.37*cloudCover;
+      float bank=smoothstep(edge,edge+.16,body+.12*shelf);
+      float veil=smoothstep(.51,.88,sheet)*.37;
+      float mask=(bank*.85+veil*(1.-bank))*smoothstep(.012,.066,h);
+      float halo=pow(s,14.);
+      vec3 under=mix(top*.65,cloudColour,.64);
+      vec3 lit=mix(cloudColour,vec3(1.,.69,.39),islandAir.y*.63);
+      vec3 cloud=mix(under,lit,clamp(.4+curl*.48+.28*halo-.28*bank,0.,1.));
+      cloud+=vec3(1.,.67,.38)*(.14+halo*.38)*shelf*(1.-bank);
+      vec3 isle=c+vec3(.98,.38,.105)*islandAir.y*(.23+.25*halo)*exp(-h*7.);
+      isle+=vec3(.34,.18,.05)*pow(s,88.)*(1.-islandAir.z);
+      isle=mix(isle,cloud,mask);
+      isle+=vec3(1.,.86,.6)*(1.-smoothstep(.021,.028,length(d-normalize(sunDir))))*(1.-mask*.86)*(1.-islandAir.z*.84);
+      if(islandAir.w>.0){
+        float curtain=sin(atan(d.z,d.x)*4.+clock*.024)*.062+.28;
+        isle+=vec3(.05,.59,.38)*exp(-abs(h-curtain)*13.)*islandAir.w*(.3+.7*detail)*(1.-mask);
+      }
+      c=mix(c,isle,localSky);cloudOpacity=mask*localSky;
     }
-    if(localSky<.5&&h>.0){
+    if(localSky<1.&&h>.0){
+      vec3 maritime=c;
       // Sample repeatable layers on the sky dome. The smaller ripples on their edges
       // drift more quickly, whilst the apparent horizon stays still during a turn.
       float dusk=evening*(1.0-night);
@@ -1298,6 +1371,7 @@ const skyMat = new THREE.ShaderMaterial({
         c+=stars*vec3(.076,.072,.13)*exp(-band*9.0)*(.36+eddy+vapour)*(1.0-cloudOpacity);
         c+=stars*vec3(.75,.84,.99)*(1.0-cloudOpacity)*(.15*pow(max(0.0,dot(d,moon)),66.0)+1.0-smoothstep(.012,.019,length(d-moon)));
       }
+      c=mix(c,maritime,localSky);
     }
     if(stars>.001){vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.0,1.0))/3.14159265+.5)*vec2(360.0,180.0);
     vec2 cell=floor(uv);float rnd=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
@@ -1540,6 +1614,7 @@ const countOf = (rng, d) => Math.floor(d) + (rng() < d % 1 ? 1 : 0);
 function landColourSampler(){
   const w = newW(), c = [0, 0, 0], hi = [0, 0, 0], rk = [0, 0, 0], sh = [0, 0, 0];
   return (col,v,x,y,z,slope)=>{
+    if(realm==='monsoon'){col.set(y<0?[.49,.57,.47]:MON.colour(x,z,slope),v*3);return;}
     biomeW(x, z, w);
     let amp = 0, off = 0; c.fill(0); hi.fill(0); rk.fill(0); sh.fill(0);
     for (let b = 0; b < NB; b++) {
@@ -1569,10 +1644,11 @@ function landColourSampler(){
   };
 }
 function buildChunkTerrain(ch) { drain(terrainSteps(ch)); }
+function islandHeight(x,z){return z<3500?-42:MON.terrain(x,z);}
 function* terrainSteps(ch) {
-  const n = SEGS, step = CH / n, x0 = ch.x0, z0 = ch.z0, W = n + 3;
+  const n = realm==='monsoon'?36:SEGS, step = CH / n, x0 = ch.x0, z0 = ch.z0, W = n + 3;
   const hs = new Float32Array(W * W);
-  for (let j = 0; j < W; j++) { for (let i = 0; i < W; i++) hs[j * W + i] = heightAt(x0 + (i - 1) * step, z0 + (j - 1) * step); yield; }
+  for (let j = 0; j < W; j++) { for (let i = 0; i < W; i++) hs[j * W + i] = (realm==='monsoon'?islandHeight:heightAt)(x0 + (i - 1) * step, z0 + (j - 1) * step); yield; }
   const nv = (n + 1) * (n + 1), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
   const colour=landColourSampler(); let minH = Infinity;
   for (let j = 0; j <= n; j++) {
@@ -1596,7 +1672,7 @@ function* terrainSteps(ch) {
   geo.computeBoundingSphere();
   ch.land=geo;
   const terrainMesh=new THREE.Mesh(geo,terrainMat);terrainMesh.userData.surface='terrain';ch.group.add(terrainMesh);
-  if (minH < WATER && !(realm==='central'&&biomeMode==='journey'&&WindPanorama.contains(ch.cx,ch.cz))) { const wm = new THREE.Mesh(waterGeo, waterMat); wm.position.set(x0 + CH / 2, WATER, z0 + CH / 2); ch.group.add(wm); }
+  if (realm!=='monsoon' && minH < WATER && !(realm==='central'&&biomeMode==='journey'&&WindPanorama.contains(ch.cx,ch.cz))) { const wm = new THREE.Mesh(waterGeo, waterMat); wm.position.set(x0 + CH / 2, WATER, z0 + CH / 2); ch.group.add(wm); }
 }
 
 function buildChunkRoads(ch, rng) {
@@ -3043,31 +3119,15 @@ function buildCanyon(ch){
 }
 function buildFeaturedRoad(ch) {
   if (biomeMode !== 'journey') return;
-  const road = new Merger(), stone = new Merger(), lining = new Merger(), paint = new THREE.Color(0xcfc6ad), asphalt = new THREE.Color(0x646461),snowRoad=new THREE.Color(0xb0b9bd),roadStart=new THREE.Color(),roadEnd=new THREE.Color(),roadMix=new THREE.Color(),vergeStart=new THREE.Color(),vergeEnd=new THREE.Color(),roadSavedStart=new THREE.Color(),roadSavedEnd=new THREE.Color();
+  const road = new Merger(), stone = new Merger(), lining = new Merger(), asphalt = new THREE.Color(0x646461),snowRoad=new THREE.Color(0xb0b9bd),roadMix=new THREE.Color(),vergeStart=new THREE.Color();
   const course=[],shoulder=[],concrete=new Merger(),boundary=[],earthTint=[],colour=landColourSampler();
-  const vertex=(p,side,up=.14)=>{const x=p.x+p.nx*side,z=p.z+p.nz*side,y=p.rawY!==undefined?MON.atlas.mergeHeight(x,z,p.rawY):p.y;return new V3(x,y+up,z);};
-  for (const path of TOURS.paths) for (const seg of path.segments) {
+  const vertex=(p,side,up=.14)=>{const x=p.x+p.nx*side,z=p.z+p.nz*side,y=p.y;return new V3(x,y+up,z);};
+  for (const path of TOURS.paths) if(path.realm!=='monsoon') for (const seg of path.segments) {
     const a = seg.a, b = seg.b, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
     if (Math.floor(x / CH) !== ch.cx || Math.floor(z / CH) !== ch.cz) continue;
-    if(path.atlas&&MON.atlas.nodes.some(n=>n.plaza&&Math.hypot(x-n.x,z-n.z)<75))continue;
     const h = seg.half, yaw = Math.atan2(seg.tx, seg.tz), y = (a.y + b.y) / 2, mode = path.id === 'mountain' ? TOURS.tunnel(x) : null,roof=TOURS.hasPanel(seg),roofY=TOURS.shelterHeight;
-    const strip = (off,width,up,colour,gradient=0,verge=false,endOff=off,endWidth=width) => {
-      const p=vertex(a,off+width,up),q=vertex(a,off-width,up),r=vertex(b,endOff+endWidth,up),s=vertex(b,endOff-endWidth,up);
-      if(gradient){const A=verge?vergeStart:roadStart,B=verge?vergeEnd:roadEnd;for(const [v,c]of [[p,A],[r,B],[q,A],[q,A],[r,B],[s,B]]){road.p.push(v.x,v.y,v.z);road.c.push(c.r*gradient,c.g*gradient,c.b*gradient);}}
-      else {road.tri(p,r,q,colour);road.tri(q,r,s,colour);}
-    };
     const high=y-heightAt(x,z);
-    const sampler=path.realm==='monsoon'?MON.stage(x,z):null;
-    let startTrack=h,endTrack=h;
-    if(sampler){const start=MON.stage(a.x,a.z),end=MON.stage(b.x,b.z);startTrack=lerp(start.previous.track,start.track,start.blend);endTrack=lerp(end.previous.track,end.track,end.blend);roadStart.setHex(start.previous.road).lerp(roadMix.setHex(start.road),start.blend);roadEnd.setHex(end.previous.road).lerp(roadMix.setHex(end.road),end.blend);vergeStart.setHex(start.previous.verge).lerp(roadMix.setHex(start.verge),start.blend);vergeEnd.setHex(end.previous.verge).lerp(roadMix.setHex(end.verge),end.blend);}
-    // Adjacent surfaces share edges; no coplanar shoulder overlay or depth flicker.
-    if(sampler){
-      const start=MON.stage(a.x,a.z),end=MON.stage(b.x,b.z),wear=q=>lerp(q.previous.ruts??0,q.ruts??0,q.blend),sa=wear(start),sb=wear(end),bands=[-1,-.68,-.44,-.20,.20,.44,.68,1],A=roadSavedStart.copy(roadStart),B=roadSavedEnd.copy(roadEnd);
-      for(let i=0;i<bands.length-1;i++){const lo=bands[i],hi=bands[i+1],rut=i===1||i===5,centre=(lo+hi)/2,width=(hi-lo)/2;
-        roadStart.copy(A).multiplyScalar(rut?1-.18*sa:1+.045*sa);roadEnd.copy(B).multiplyScalar(rut?1-.18*sb:1+.045*sb);
-        strip(centre*startTrack,width*startTrack,.14,asphalt,1,false,centre*endTrack,width*endTrack);
-      }roadStart.copy(A);roadEnd.copy(B);
-    }else{
+    {
       // One continuous surface, including the paint. Keep common edges at
       // variable-width roaming joins, even across independently built chunks.
       const [width,kind,earth]=WindPanorama.profile(path);
@@ -3140,22 +3200,15 @@ function buildFeaturedRoad(ch) {
         }
       }
     }
-    if(sampler){
-      for(const side of [-1,1])strip(side*(startTrack+(h-startTrack)/2),(h-startTrack)/2,.14,asphalt,1,true,side*(endTrack+(h-endTrack)/2),(h-endTrack)/2);
-      if(['bay','khaosan','donmueang'].includes(sampler.id)){
-        for(const off of [-h+1,h-1])strip(off,.11,.17,paint);
-        if(Math.floor(seg.s/24)%2===0)strip(0,.12,.17,paint);
-      }
-    }
     const prev = path.segments[Math.max(0,seg.index-1)];
     for(const side of [-1,1]) {
       // Weathered verge markers give speed parallax without walls through a dodge corridor.
-      if(Math.floor(seg.s/24)%3===0 && !mode && (!sampler||['bay','khaosan','donmueang'].includes(sampler.id))) {
-        const inset=!sampler&&high>6?-.26:1.8,off=side*(h+inset);
-        const px=x-seg.tz*off,pz=z+seg.tx*off,base=sampler?y:high>6?y:terrainRoot(ch,px,pz)-.12;
-        if(sampler||Math.abs(base-y)<2&&!TOURS.candidates(px,pz).some(r=>r.path!==path&&r.d<r.half+2)){
-          stone.add(G.box,M(px,base+(sampler?.7:.65),pz,yaw,sampler?.22:.18,sampler?1.4:1.3,sampler?.22:.18),0xa9a597);
-          if(!sampler)stone.add(G.box,M(px,base+1.07,pz,yaw,.19,.24,.19),0x433d34);
+      if(Math.floor(seg.s/24)%3===0 && !mode) {
+        const inset=high>6?-.26:1.8,off=side*(h+inset);
+        const px=x-seg.tz*off,pz=z+seg.tx*off,base=high>6?y:terrainRoot(ch,px,pz)-.12;
+        if(Math.abs(base-y)<2&&!TOURS.candidates(px,pz).some(r=>r.path!==path&&r.d<r.half+2)){
+          stone.add(G.box,M(px,base+.65,pz,yaw,.18,1.3,.18),0xa9a597);
+          stone.add(G.box,M(px,base+1.07,pz,yaw,.19,.24,.19),0x433d34);
         }
       }
       if(mode && (mode==='tunnel'||side<0||Math.floor(seg.s/24)%3===0)) {
@@ -3184,22 +3237,16 @@ function buildFeaturedRoad(ch) {
         for(const side of [-1,1]) stone.add(G.box,M(x-seg.tz*side*(h+3),y+roofY/2,z+seg.tx*side*(h+3),yaw,1.4,roofY,3),0xa29d90);
       }
     }
-    if(high>6&&sampler){
-      for(const side of [-1,1]){
-        const p=vertex(a,side*h,-1.2),q=vertex(b,side*h,-1.2),r=vertex(a,side*h,.05),s=vertex(b,side*h,.05);
-        stone.tri(p,q,r,0x9a978a);stone.tri(r,q,s,0x9a978a);
-      }
-    }
     if(high>6&&Math.floor(seg.s/24)%4===0&&!lineReserved(x,z,45)&&highway(x,z).d>HW_HALF+30){
       for(const side of [-1,1]){
         const px=x-seg.tz*side*(h+2),pz=z+seg.tx*side*(h+2);
         if(tourReserved(px,pz,1))continue;
-        const foot=sampler?Math.max(rawHeight(x,z),WATER-3):Math.min(heightAt(px,pz),terrainRoot(ch,px,pz))-.65,top=y-1.3;
-        if(top-foot<=2||!sampler&&(heightAt(px,pz)>top-4.2||roadDist(px,pz)<13||
+        const foot=Math.min(heightAt(px,pz),terrainRoot(ch,px,pz))-.65,top=y-1.3;
+        if(top-foot<=2||(heightAt(px,pz)>top-4.2||roadDist(px,pz)<13||
           TOURS.candidates(px,pz).some(r=>r.path!==path&&r.d<r.half+7)))continue;
         stone.add(G.box,M(px,(foot+top)/2,pz,yaw,2.5,top-foot,4),0x9f9b90);
         addCollider(px,pz,yaw,1.25,2,foot,top);
-        if(!sampler){
+        {
           // Each corbel ties an outboard pier into the deck. Its underside
           // clears lower crossings and leaves the full route open above.
           const offset=side*(h-.55);
@@ -3258,11 +3305,9 @@ function buildFeaturedVista() {
   if(featuredVista)disposeGroup(featuredVista);
   relics=[];featuredVista=new THREE.Group();scene.add(featuredVista);
   if(biomeMode!=='journey')return;
-  if(realm==='tokyo'){
+  if(realm==='monsoon'){
     BAY.build({THREE,G,M,Merger,canvasTex,sky:skyMat.uniforms,colliders:HOME.colliders},featuredVista,TOURS);
-    rebuildGlobals();return;
-  }
-  if(realm==='monsoon'){MON.build({THREE,G,M,Merger,heightAt,addSolid:(x,z,yaw,hw,hd,bottom,top)=>HOME.colliders.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,bottom,top})},featuredVista,TOURS);rebuildGlobals();return;}
+    MON.build({THREE,G,M,Merger,heightAt,sky:skyMat.uniforms,addSolid:(x,z,yaw,hw,hd,bottom,top)=>HOME.colliders.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,bottom,top})},featuredVista,TOURS);rebuildGlobals();return;}
   const addSite=(x,z,style,scale=1)=>{
     const clearance=(style==='aqueduct'?125:95)*scale+20;
     if(tourReserved(x,z,clearance)||lineReserved(x,z,clearance)||highway(x,z).d<clearance||lakeE(x,z)<1.12)return;
@@ -3501,7 +3546,7 @@ function featuredCards() {
   }
 }
 function musicRegion() {
-  if(realm==='tokyo')return 'monsoon-bay';
+  if(bayGround(P.pos.z))return 'monsoon-bay';
   if(realm==='monsoon')return 'monsoon-'+MON.stage(P.pos.x,P.pos.z).id;
   const key=biomeMode==='journey'?BKEYS[dominant(biomeW(P.pos.x,P.pos.z,newW()))]:biomeMode;
   if(biomeMode==='journey') {const r=tourAt(P.pos.x,P.pos.z);if(r&&r.d<300)return r.path.id==='silk'?(P.pos.x>66000?'desert':'mountain'):r.path.region||r.path.id;if(P.pos.x>71000&&P.pos.x<88000)return 'desert';}
@@ -3575,51 +3620,43 @@ function journeyLog(){
 const regionalBirds=WindRegionalAtmosphere.createBirds(THREE,scene);
 let returnDeparture='desert',returnVisit=null,gateUntil=0,gateQueued=false,gateArmed=true;
 function realmGate(){
- if(realm==='monsoon'){const p=TOURS.at(MON.path,90);return{x:p.x+p.tz*90,z:p.z-p.tx*90,to:'central'};}
+ if(realm==='monsoon'){const p=TOURS.at(MON.path,155);return{x:p.x-p.tz*118,z:p.z+p.tx*118,to:'central'};}
  const p=TOURS.at('lake',TOURS.paths.find(p=>p.id==='lake').length*.53);return{x:p.x-p.tz*65,z:p.z+p.tx*65,to:'monsoon'};
 }
 function updateRealmGate(){
- if(realm==='tokyo')return;
+ if(inBay())return;
  if(!started||paused||P.dead||gateQueued)return;const gate=realmGate(),distance=Math.hypot(P.pos.x-gate.x,P.pos.z-gate.z);
  if(distance>22)gateArmed=true;if(!gateArmed||t<gateUntil)return;
  if(distance>11||Math.abs(P.pos.y-heightAt(gate.x,gate.z)-HOVER)>4)return;
  const source=realm;gateArmed=false;gateQueued=true;setTimeout(()=>{gateQueued=false;if(realm===source&&started&&!P.dead)travelRealm(gate.to);},0);
 }
 function refreshRealmControls(){
- const bay=realm==='tokyo';
- $('#bayStops').hidden=!bay;$('#bayTrip2').hidden=bay;
+ const bay=realm==='monsoon';
+ $('#bayStops').hidden=!bay;$('#asiaChoices').hidden=bay;
  for(const button of document.querySelectorAll('.ride-modes [data-ride=hunt]'))button.hidden=bay;
  refreshRideModes();
  $('#forkNote').hidden=realm!=='central'||vehKey!=='horse'||biomeMode!=='journey';
  $('#journeyLog').hidden=realm!=='central';
- for(const id of ['realmWarp','realmWarp2'])document.getElementById(id).textContent=realm==='monsoon'?'旅の門：中央アジアへ戻る':'旅の門：日本・東南アジアへ';
+ $('#realmWarp2').textContent=bay?'中央アジアの旅に戻る':'列島口から走りだす';
  document.getElementById('monsoonStops').hidden=realm!=='monsoon';if(realm==='monsoon'&&MON.atlas)MON.atlas.drawMap(document.getElementById('atlasMap'),P.pos);
 }
 function rememberReturn(){
   if(TOURS.definitions.some(d=>d.id===featured))returnDeparture=featured;
   returnVisit={x:P.pos.x,z:P.pos.z,yaw:P.yaw,speed:Math.max(8,Math.hypot(P.vel.x,P.vel.z)),world:biomeMode,featured,lake:lakeJourney};
 }
-let bayArea;
-function travelTokyo(stop='toyosu'){
-  const rebuild=realm!=='tokyo';
-  if(realm==='central'&&featured!=='tokyo')rememberReturn();
-  realm='tokyo';biomeMode='journey';featured='tokyo';lakeJourney=WindJourneyClimate.create();
-  BAY.install(TOURS);applyRealmSkin();clearShells();clearDrones();
-  const p=TOURS.at(BAY.path,BAY.starts[stop]);
-  P.pos.set(p.x,p.y+HOVER,p.z);
-  if(rebuild)rebuildAll();
-  placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),Math.max(8,S.cruise*.9));
-  Object.assign(P,{dead:false,reached:false,hull:3,flow:.25,stalled:false,invuln:4,stopT:0,barrage:false,
-    routeTrack:null,routeOffset:0,lean:0,leanV:0,sway:0,hold:0,cornerPace:S.maxSpeed,inTunnel:false});
-  steerSm=0;bayArea=stop;updatePalette(0,true);refreshCards();
-  toast(BAY.names[stop],'東京湾岸　残照の廃都',2400);
-  window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
-}
+// Passing another district updates its banner but keeps the chosen departure.
+let bayArea,islandDeparture='bay';
+function travelTokyo(stop='toyosu'){travelRealm('monsoon',stop);}
+for(const b of document.querySelectorAll('[data-crossing]'))b.addEventListener('click',()=>{
+  const stop=b.dataset.crossing;
+  if(!started){featured='monsoon:'+stop;biomeMode='journey';begin(false);}
+  else{travelRealm('monsoon',stop);closeSheet('#menuSheet');}
+});
 for(const id of ['bayTrip','bayTrip2'])document.getElementById(id).addEventListener('click',()=>{
   if(!started){featured='tokyo';biomeMode='journey';begin(false);}
   else{travelTokyo();closeSheet('#menuSheet');}
 });
-$('#bayReturn').addEventListener('click',()=>{travelRealm('central');closeSheet('#menuSheet');});
+
 for(const [key,name] of Object.entries(BAY.names)){
   const button=document.createElement('button');
   button.className='ghost';button.type='button';button.textContent=name;button.dataset.bayStop=key;
@@ -3636,12 +3673,20 @@ function travelRealm(target='monsoon',zoneId='bay'){
   }else travelFeatured(returnDeparture);
   refreshRealmControls();return;
  }
- if(realm==='central'&&featured!=='monsoon')rememberReturn();
- realm='monsoon';const path=MON.install(TOURS);NAV=WindRouteGuidance.install(TOURS,x=>{const slope=railZd(x),l=Math.hypot(1,slope);return{x,z:railZ(x),y:railY(x)+.02,tx:1/l,tz:slope/l,s:x,path:null};});
+ const rebuild=realm!=='monsoon';
+ if(rebuild&&featured!=='tokyo'&&!featured?.startsWith('monsoon'))rememberReturn();
+ realm='monsoon';MON.install(TOURS);
+ if(rebuild)NAV=WindRouteGuidance.install(TOURS,x=>{const slope=railZd(x),l=Math.hypot(1,slope);return{x,z:railZ(x),y:railY(x)+.02,tx:1/l,tz:slope/l,s:x,path:null};});
  biomeMode='journey';featured='monsoon';lakeJourney=WindJourneyClimate.create();clearShells();clearDrones();applyRealmSkin();
- const i=Math.max(0,MON.zones.findIndex(z=>z.id===zoneId)),p=MON.departure(MON.zones[i].id);P.pos.set(p.x,p.y+HOVER,p.z);rebuildAll();placeAt(p.x,p.z,p.yaw,Math.max(8,S.cruise*.9));
+ const port=Object.hasOwn(BAY.starts,zoneId);
+ const p=port?TOURS.at(BAY.path,BAY.starts[zoneId]):MON.departure(zoneId);
+ const title=port?BAY.names[zoneId]:MON.zones.find(z=>z.id===zoneId)?.name||'潮風大橋';
+ islandDeparture=zoneId;bayArea=port?zoneId:null;
+ P.pos.set(p.x,p.y+HOVER,p.z);
+ if(rebuild)rebuildAll();else updateChunks(true);
+ placeAt(p.x,p.z,p.yaw??Math.atan2(p.tx,p.tz),Math.max(8,S.cruise*.9));
  Object.assign(P,{dead:false,reached:false,hull:3,flow:.25,stalled:false,invuln:4,stopT:0,barrage:false,routeTrack:null,routeOffset:0,lean:0,leanV:0,sway:0,hold:0,cornerPace:S.maxSpeed});inp.jx=inp.jy=inp.kx=inp.ky=0;inp.keys={};steerSm=0;
- camBaseY=P.pos.y;suspY=suspV=0;WindTravelCamera.reset(travelCam);updatePalette(0,true);refreshCards();refreshRealmControls();toast(MON.zones[i].name,'日本と南の海を巡る、短い旅',2400);window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
+ camBaseY=P.pos.y;suspY=suspV=0;WindTravelCamera.reset(travelCam);updatePalette(0,true);refreshCards();toast(title,port?'東京湾岸　残照の廃都':zoneId==='return'?'お台場・豊洲方面':'日本・東南アジア',2400);window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
 }
 for(const id of ['realmWarp','realmWarp2'])document.getElementById(id).addEventListener('click',()=>{if(!started){featured='monsoon';biomeMode='journey';begin(false);}else travelRealm(realm==='monsoon'?'central':'monsoon');closeSheet('#menuSheet');});
 document.getElementById('btnMenu').addEventListener('click',()=>{if(realm==='monsoon')MON.atlas.drawMap(document.getElementById('atlasMap'),P.pos);});
@@ -3661,7 +3706,7 @@ function advanceChunk(job) {
 function buildChunk(cx, cz) { const job = chunkJob(cx, cz); while (!advanceChunk(job)) {} }
 function* chunkSteps(ch, rng) {
   yield* terrainSteps(ch);
-  if(realm==='monsoon'){buildFeaturedRoad(ch);yield;world.add(ch.group);chunks.set(ch.key,ch);return;}
+  if(realm==='monsoon'){yield;world.add(ch.group);chunks.set(ch.key,ch);return;}
   buildChunkRoads(ch, rng); yield;
   buildChunkHighway(ch); yield;
   buildFeaturedRoad(ch); yield;
@@ -4145,8 +4190,10 @@ function cancelStreaming() {
   if (streamingFar) { streamingFar.return(); streamingFar = null; }
 }
 function updateChunks(force) {
-  if(realm==='tokyo'){
-    if(force){
+  if(realm==='monsoon'&&P.pos.z<1950){
+    if(force||chunks.size||farMesh){
+      cancelStreaming();farKey=null;
+      for(const c of chunks.values())disposeGroup(c.group);chunks.clear();rebuildGlobals();
       for(const mesh of [farMesh,farLine,rangeMesh])if(mesh){mesh.geometry.dispose();scene.remove(mesh);}
       farMesh=farLine=rangeMesh=null;
     }
@@ -4191,7 +4238,10 @@ function* farSteps(cx, cz) {
   const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), w = newW(), lo = [0, 0, 0], hi = [0, 0, 0], wc = [0, 0, 0];
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
-      const v = j * (n + 1) + i, x = x0 + i * step, z = z0 + j * step, h = heightAt(x, z), wet = h < WATER;
+      const v = j * (n + 1) + i, x = x0 + i * step, z = z0 + j * step, h = (realm==='monsoon'?islandHeight:heightAt)(x, z), wet = h < WATER;
+      if(realm==='monsoon'){
+        pos.set([x,h-4,z],v*3);col.set(h<0?[.25,.44,.48]:MON.colour(x,z),v*3);continue;
+      }
       pos[v * 3] = x; pos[v * 3 + 1] = (wet ? WATER - 0.6 : h) - 3; pos[v * 3 + 2] = z;
       biomeW(x, z, w); let amp = 0, off = 0; lo.fill(0); hi.fill(0);
       for (let b = 0; b < NB; b++) { if (!w[b]) continue; const t = BIOMES[BKEYS[b]].terrain, p = PAL[b]; amp += w[b] * t.amp; off += w[b] * t.off; for (let k = 0; k < 3; k++) { lo[k] += w[b] * p.low[k]; hi[k] += w[b] * p.high[k]; } }
@@ -4212,7 +4262,7 @@ function* farSteps(cx, cz) {
   farMesh = new THREE.Mesh(g, farMat); farMesh.renderOrder = -1;farMesh.userData.surface='far-terrain';scene.add(farMesh);
   // The line continues beyond the detailed tiles, so a distant span can be approached rather than popping in.
   if (farLine) { farLine.geometry.dispose(); scene.remove(farLine); farLine = null; }
-  if (biomeMode === 'journey') {
+  if (biomeMode === 'journey'&&realm==='central') {
     const m = new Merger(), colour = new THREE.Color(0x9c9586);
     for (let x = Math.floor(x0 / 64) * 64; x < x0 + FAR; x += 64) {
       if (!railOn(x + 32) || railBroken(x + 32)) continue;
@@ -4887,8 +4937,8 @@ function placeAt(x, z, yaw, speed) {
   sfx.stopHooves();
   horseWake.clear();flowEffects.clear();passage.clear();waymark.hidden=true;
   WindTravelCamera.reset(travelCam);
-  const deck=realm==='tokyo'?BAY.near(x,z):biomeMode==='journey'?TOURS.nearest(x,z):null;
-  const g = ground(x,z,(realm==='tokyo'||vehKey==='horse')&&deck&&deck.d<deck.half?deck.y+HOVER:Infinity);
+  const deck=biomeMode==='journey'?TOURS.nearest(x,z):null;
+  const g = ground(x,z,(realm==='monsoon'||vehKey==='horse')&&deck&&deck.d<deck.half?deck.y+HOVER:Infinity);
   // A mounted departure starts on its road, without falling half a metre or landing on a canopy.
   P.pos.set(x,g.h+HOVER+(vehKey==='horse'?0:.5),z);P.yaw=yaw;P.grind=null;P.grounded=vehKey==='horse';P.air=vehKey==='horse'?0:.01;P.n.copy(g.n);
   fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); P.vel.copy(fwd).multiplyScalar(speed);
@@ -4896,7 +4946,7 @@ function placeAt(x, z, yaw, speed) {
   camOff.copy(camPos).sub(P.pos);camBaseY=P.pos.y;lookAng=0;
   trailCount = 0; for (const p of scarfPts) p.copy(P.pos).add(new V3(0, 1.6, 0));
 }
-function respawn() { if(realm==='tokyo')travelTokyo(bayArea);else placeHome(S.cruise * 0.45); }
+function respawn() { if(realm==='monsoon')travelRealm('monsoon',islandDeparture);else placeHome(S.cruise * 0.45); }
 function recover() { placeAt(P.pos.x, P.pos.z, P.yaw, Math.max(S.minSpeed, Math.hypot(P.vel.x, P.vel.z))); P.pos.y += 3; }
 
 // prevailing wind: slowly turns across the land
@@ -5362,7 +5412,15 @@ function cutAt(hw, x, z) {
   return { dk, cut: Math.min(rawHeight(A[0], A[1]), rawHeight(B[0], B[1])) - dk, span: dk - rawHeight(A[0], A[1]) > 3 || dk - rawHeight(B[0], B[1]) > 3, even: ((a0 / 8) % 2 + 2) % 2 === 0, u };
 }
 function tunnelWalls() {
-  if(realm==='tokyo'){P.inTunnel=false;BAY.parapet(P);return;}
+  if(realm==='monsoon'){
+    P.inTunnel=false;
+    const r=rideRoute(P.pos.x,P.pos.z,P.pos.y);
+    if(r.path===BAY.path){
+      const open=Math.abs(r.s-BAY.fork)<45&&((P.pos.x-r.cx)*r.nx+(P.pos.z-r.cz)*r.nz)<0;
+      if(!open)BAY.parapet(P,r);
+    }else if(r.segment?.rails&&r.d<r.half+4&&Math.abs(P.pos.y-r.y)<9)BAY.parapet(P,r);
+    return;
+  }
   if (featuredWalls()) return;
   P.inTunnel = stationShelter(P.pos.x, P.pos.z, P.pos.y);
   if (P.grind) return;
@@ -5500,14 +5558,14 @@ function collectFinds() {
 // ---------------------------------------------------------------- bombardment: the slower you go, the closer the shells land; stop and the guns walk onto you
 const pan={id:null,x:0,y:0,yaw:0,pitch:0,turn:0,tilt:0};
 function onJourney(){return realm==='central'&&vehKey==='horse'&&biomeMode==='journey';}
-function touring(){return (onJourney()||realm==='tokyo'&&vehKey==='horse')&&rideStyle==='tour'&&!shellsOn;}
+function touring(){return (onJourney()||realm==='monsoon'&&vehKey==='horse')&&rideStyle==='tour'&&!shellsOn;}
 function refreshRideModes(){
-  const mode=shellsOn?(realm==='tokyo'?'journey':rideStyle==='hunt'?'hunt':'journey'):rideStyle==='tour'?'tour':'quiet';
+  const mode=shellsOn?(realm==='monsoon'?'journey':rideStyle==='hunt'?'hunt':'journey'):rideStyle==='tour'?'tour':'quiet';
   for(const group of document.querySelectorAll('.ride-modes')){
-    group.hidden=vehKey!=='horse'||realm==='monsoon';
+    group.hidden=vehKey!=='horse';
     for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(mode===button.dataset.ride));
     group.querySelector('small').textContent={
-      journey:realm==='tokyo'?'港の警備機を弓で射抜く。橋の上ではひと息。':'弾をかわし、馬上から弓を引く。時には巨鳥も現れます。',
+      journey:realm==='monsoon'?'警備機を弓で射抜く。海峡の橋ではひと息。':'弾をかわし、馬上から弓を引く。時には巨鳥も現れます。',
       tour:'襲撃なし。画面上部で見回し、馬の下で手綱を前へ倒すと疾走。',
       hunt:'左右の翼の光を射抜き、開いた胸の核を狙う。',
       quiet:'襲撃オフで疾走。「風景を巡る」でゆっくり見回せます。'
@@ -5594,10 +5652,12 @@ function arrive() {
 function retry() {
   if (P.reached) { closeSheet('#overSheet'); clearShells(); clearDrones(); P.dead = false; P.hull = 3; P.flow = 0; P.stopT = 0; P.danger = 0; P.brakeHeat = 0; P.barrage = false; fireT = 4; placeHome(S.cruise * 0.45); vignette(0); return; }
   closeSheet('#overSheet'); clearShells(); P.dead = false; P.barrage = false; P.stalled = false; clearDrones(); P.hull = 3; P.stopT = 0; P.danger = 0; P.brakeHeat = 0; fireT = 4;
-  if(realm==='tokyo'){
-    const r=BAY.near(P.pos.x,P.pos.z,P.pos.y);
-    const p=TOURS.at(BAY.path,r.s-40);
-    placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),S.cruise*.7);P.invuln=3;vignette(0);return;
+  if(realm==='monsoon'){
+    const r=rideRoute(P.pos.x,P.pos.z,P.pos.y);
+    if(!r.path){travelRealm('monsoon',islandDeparture);return;}
+    const dir=r.tx*Math.sin(P.yaw)+r.tz*Math.cos(P.yaw)<0?-1:1;
+    const p=TOURS.at(r.path,r.s-dir*40);
+    placeAt(p.x,p.z,Math.atan2(p.tx*dir,p.tz*dir),S.cruise*.7);P.invuln=3;vignette(0);return;
   }
   P.flow = 0; placeAt(P.pos.x - fwd.x * 40, P.pos.z - fwd.z * 40, P.yaw, S.cruise * 0.7); P.invuln = 3; vignette(0);
 }
@@ -5607,8 +5667,8 @@ function vignette(v) { vigLevel = Math.max(vigLevel, v); }
 const routeHeat = () => biomeMode === 'journey' ? lowlandZone(P.pos.z / funnel(P.pos.x)) * smooth(1500, 5000, P.pos.x) + 0.35 * (1 - smooth(1500, 5000, P.pos.x)) : 0.5;
 const waymark=$('#waymark');
 function updateWaymark(road){
-  const hint=realm==='central'&&vehKey==='horse'&&biomeMode==='journey'&&!P.dead&&!P.inTunnel&&
-    bow.id===null&&NAV.fork(road,P.yaw,P.pos.x);
+  const hint=vehKey==='horse'&&biomeMode==='journey'&&!P.dead&&!P.inTunnel&&bow.id===null&&
+    (realm==='monsoon'?MON.atlas.hint(P):NAV.fork(road,P.yaw,P.pos.x));
   if(realm==='central'&&vehKey==='horse'&&!P.dead&&biomeMode==='journey'&&road.path?.roaming&&road.d<road.half&&
     Math.min(road.s,road.path.length-road.s)>road.path.length*.40)rememberPassage(road.path.id);
   const hide=!hint;if(waymark.hidden!==hide)waymark.hidden=hide;
@@ -5622,9 +5682,9 @@ function updateEncounters(dt){
   const road=rideRoute(P.pos.x,P.pos.z,P.pos.y);let bend=0;
   if(road.path){const dir=P.vel.x*road.tx+P.vel.z*road.tz>=0?1:-1,a=NAV.ahead(road.path,road.s,clamp(P.vel.length()*.75,45,110),dir);bend=Math.atan2(road.tx*dir*a.tz-road.tz*dir*a.tx,road.tx*dir*a.tx+road.tz*dir*a.tz);}
   let opening=Math.abs(bend)<.28;
-  const bayView=realm==='tokyo'&&BAY.quiet(road.s);
+  const bayView=realm==='monsoon'&&(road.path===BAY.path?BAY.quiet(road.s):road.path===MON.atlas.bridge||road.segment?.rails||MON.plazaAt(P.pos.x,P.pos.z));
   if(bayView)opening=false;
-  if(realm==='tokyo'&&road.path){
+  if(realm==='monsoon'&&road.path===BAY.path){
     const next=BAY.area(road.s);
     if(next!==bayArea&&road.s>BAY.starts[next]+12){
       bayArea=next;toast(BAY.names[next],'東京湾岸',1950);
@@ -6086,7 +6146,7 @@ function spawnFormation(forceMode,giant=false) {
     const margin=Math.min(nearTour?nearTour.d-nearTour.half:Infinity,railMargin,nearHW.d-HW_HALF,roadDist(sx,sz)-6);
     const clear=colliders.every(c=>Math.hypot(c.x-sx,c.z-sz)>c.hw+c.hd+7);
     // A cut, viaduct, shoreline or building is not a suitable emplacement. Keep an aerial slot instead.
-    if(Math.abs(floor-deck)<10&&margin>5&&floor>(realm==='tokyo'?1:WATER+2)&&clear){
+    if(Math.abs(floor-deck)<10&&margin>5&&floor>(inBay()?1:WATER+2)&&clear){
       const d=f.drones[n-1];d.set(sx,floor+3.45,sz);d.sentry=true;d.yaw=Math.atan2(-tx,-tz);
     }else f.score=WindPatrolScore.plan(encounter.cycle,false,innerWidth/innerHeight,landscape,realm==='central');
   }
@@ -7067,8 +7127,8 @@ function updatePalette(dt, snap) {
   skyMat.uniforms.evening.value=lakeSky.sunset*lakeBlend;
   skyMat.uniforms.night.value=lakeSky.night*lakeBlend;
   // A little cool fill keeps the rider legible against dark tarmac in the widest view.
-  const bayDistance=realm==='tokyo'?BAY.near(P.pos.x,P.pos.z,P.pos.y)?.s??0:0;
-  const moon=realm==='tokyo'?BAY.nightAt(bayDistance):skyMat.uniforms.night.value,skin=models.horse.skin;
+  const bayDistance=inBay()?BAY.near(P.pos.x,P.pos.z,P.pos.y)?.s??BAY.fork:BAY.fork;
+  const moon=inBay()?BAY.nightAt(bayDistance):skyMat.uniforms.night.value,skin=models.horse.skin;
   skin.coat.emissive.setRGB(.115*moon,.105*moon,.12*moon);
   skin.cloth.emissive.setRGB(.08*moon,.15*moon,.18*moon);
   skin.pale.emissive.setRGB(.24*moon,.25*moon,.29*moon);
@@ -7104,17 +7164,22 @@ function updatePalette(dt, snap) {
   { let r = 0, g = 0, bl = 0; for (let i = 0; i < NB; i++) { const w = _wp[i]; if (!w) continue; r += PAL[i].water[0] * w; g += PAL[i].water[1] * w; bl += PAL[i].water[2] * w; } waterMat.color.setRGB(r, g, bl); }
   sun.color.copy(pal.sunLight).lerp(moodSun, mk * 0.6); sun.intensity = pal.sunI * .78 * lakeLight; sun.position.copy(pal.sunDir).normalize();
   sun.color.lerp(lakeSkyMix.setHex(0xffb176),.72*lakeSky.sunset*lakeBlend).lerp(lakeSkyMix.setHex(0x93b8ef),lakeSky.night*lakeBlend);
-  for (const c of clouds) { c.visible=realm==='monsoon';c.material.color.copy(pal.cloud).lerp(moodHor,.25); c.material.opacity=.62; }
+  for (const c of clouds) { c.visible=realm==='monsoon'&&P.pos.z>2300;c.material.color.copy(pal.cloud).lerp(moodHor,.25); c.material.opacity=.62; }
   for (const c of cloudSea) { c.material.color.copy(pal.cloud).lerp(moodHor, 0.3); c.material.opacity = altK * 0.85; c.visible = altK > 0.02; }
-  skyMat.uniforms.localSky.value=realm==='monsoon'?1:0;
+  const islandDay=realm==='monsoon'?smooth(2300,4500,P.pos.z):0;
+  skyMat.uniforms.localSky.value=islandDay;
   if(realm==='monsoon'){
     const zone=MON.stage(P.pos.x,P.pos.z),weather=MON.weather(P.pos.x,P.pos.z,t);
     monsoonSkyTop.setRGB(...weather.top);monsoonSkyHor.setRGB(...weather.hor);skyMat.uniforms.top.value.lerp(monsoonSkyTop,.92);skyMat.uniforms.hor.value.lerp(monsoonSkyHor,.92);skyMat.uniforms.bot.value.lerp(monsoonSkyHor,.78);skyMat.uniforms.stars.value=weather.stars;skyMat.uniforms.cloudColour.value.setRGB(...weather.cloudColour);skyMat.uniforms.cloudCover.value=weather.cover;skyMat.uniforms.cloudForm.value=weather.form;scene.fog.color.copy(skyMat.uniforms.hor.value);renderer.setClearColor(scene.fog.color);scene.fog.near=320;scene.fog.far=weather.fog;waterMat.color.setHex(['okinawa','ryukyu','straits'].includes(zone.id)?0x419baf:0x659b9b);
-    pal.sunDir.set(.3,weather.elevation,-.7).normalize();skyMat.uniforms.sunDir.value.copy(pal.sunDir);sun.position.copy(pal.sunDir);sun.color.setHex(0xffeed6).lerp(lakeSkyMix.setHex(0xffbf8b),1-weather.elevation);skyMat.uniforms.sunCol.value.copy(sun.color);for(const c of clouds){c.material.opacity=weather.cloud;c.material.color.setRGB(...weather.cloudColour);}
+    skyMat.uniforms.islandAir.value.set(weather.bank,weather.glow,weather.night,weather.aurora);
+    skyMat.uniforms.reef.value=weather.reef*islandDay;
+    skyMat.uniforms.night.value=weather.night*.7;
+    hemi.intensity*=1-.31*weather.night;sun.intensity*=1-.53*weather.night;
+    pal.sunDir.set(weather.sunX,weather.elevation,weather.sunZ).normalize();skyMat.uniforms.sunDir.value.copy(pal.sunDir);sun.position.copy(pal.sunDir);sun.color.setHex(0xffeed6).lerp(lakeSkyMix.setHex(0xffbf8b),1-weather.elevation);skyMat.uniforms.sunCol.value.copy(sun.color);for(const c of clouds){c.material.opacity=weather.cloud*islandDay;c.material.color.setRGB(...weather.cloudColour);}
 
   }
-  if(realm==='tokyo'){
-    BAY.light({scene,sky:skyMat.uniforms,renderer,hemi,sun},bayDistance);
+  if(realm==='monsoon'&&islandDay<1){
+    BAY.light({scene,sky:skyMat.uniforms,renderer,hemi,sun},bayDistance,1-islandDay);
     return;
   }
   // announce a new land when it clearly takes over
@@ -7166,12 +7231,12 @@ function updateVisuals(dt) {
     camOff.lerp(tmp2, 1 - Math.exp(-7 * cameraDt));
     camBaseY += (P.pos.y - camBaseY) * (1 - Math.exp(-14 * dt));
     camPos.set(P.pos.x + camOff.x, camBaseY + camOff.y, P.pos.z + camOff.z);
-    const gh = ground(camPos.x, camPos.z,realm==='tokyo'?P.pos.y:undefined).h + 1.2; if (camPos.y < gh) camPos.y = gh;
+    const gh = ground(camPos.x, camPos.z,realm==='monsoon'?P.pos.y:undefined).h + 1.2; if (camPos.y < gh) camPos.y = gh;
     camera.position.copy(camPos);
     const rumble = vehKey==='horse'?shake*.25:sf * sf * 0.006 + shake;
     if (dt > 0 && rumble > 0) { camera.position.x += (Math.random() - 0.5) * rumble; camera.position.y += (Math.random() - 0.5) * rumble; }
     camera.position.y += suspY * (vehKey==='horse'?.02:.08); // the ride comes through to the eye, softened
-    if(realm==='tokyo')BAY.frame(cameraRoad,camera.position);
+    if(inBay()&&cameraRoad?.path===BAY.path)BAY.frame(cameraRoad,camera.position);
     const anchor={x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},fraction=WindTravelCamera.boomFraction(anchor,camera.position,colliders);
     travelCam.boom=fraction<travelCam.boom?fraction:lerp(travelCam.boom,fraction,1-Math.exp(-2.5*cameraDt));
     camera.position.set(lerp(anchor.x,camera.position.x,travelCam.boom),lerp(anchor.y,camera.position.y,travelCam.boom),lerp(anchor.z,camera.position.z,travelCam.boom));
@@ -7203,7 +7268,7 @@ function updateVisuals(dt) {
     if(ch.crops)ch.crops.visible=near;
   }
   sky.position.copy(camera.position);
-  if(realm==='tokyo')BAY.clearView(P.pos,camera.position);
+  if(inBay())BAY.clearView(P.pos,camera.position);
   if(realm==='central'&&vehKey==='horse'&&started&&!P.dead&&biomeMode==='journey'&&!reducedJourneyMotion){
     const road=P.routeTrack,detour=road?.endsWith('-roam');
     const id=detour?road.slice(0,-5):road==='rail'&&P.pos.x>71000&&P.pos.x<88000?'desert':road;
@@ -7220,7 +7285,7 @@ function updateVisuals(dt) {
       if(clear&&Math.abs(tmp.x)<.94&&Math.abs(tmp.y)<.94&&Math.abs(tmp.z)<1)rememberPassage('seen:'+id);
     }
   }else passage.clear();
-  if(realm==='tokyo')regionalBirds.update(BAY.flocks,t,!reducedJourneyMotion);
+  if(inBay())regionalBirds.update(BAY.flocks,t,!reducedJourneyMotion);
   else regionalBirds.update(realm==='monsoon'?MON.stage(P.pos.x,P.pos.z):null,t,realm==='monsoon');
 
   const MD = models[vehKey], V = VEHICLES[vehKey];
@@ -7651,7 +7716,8 @@ const cpNeedle = $('#cpNeedle');
 let cpA = 0, cpV = 0;
 function updateCompass(dt) {
   if (!dt) return;
-  const next=realm==='tokyo'?TOURS.at(BAY.path,(BAY.near(P.pos.x,P.pos.z,P.pos.y)?.s||0)+145):null;
+  const r=realm==='monsoon'&&rideRoute(P.pos.x,P.pos.z,P.pos.y);
+  const next=r?.path?NAV.ahead(r.path,r.s,145,r.tx*Math.sin(P.yaw)+r.tz*Math.cos(P.yaw)<0?-1:1):null;
   const camYaw = Math.atan2(camDir.x, camDir.z)+pan.yaw, gyaw = next?Math.atan2(next.x-P.pos.x,next.z-P.pos.z):biomeMode === 'journey' ? Math.atan2(GOAL.x - P.pos.x, GOAL.z - P.pos.z) : Math.PI / 2;
   const target = -(gyaw - camYaw), diff = Math.atan2(Math.sin(target - cpA), Math.cos(target - cpA));
   const ride = started && P.grounded ? (P.onRoad ? 0.4 : 1.6) * clamp(P.vel.length() / 60, 0, 1) : 0;
@@ -7970,6 +8036,6 @@ window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lak
 window.__wlAudio = { getContext() { sfx.init(); return sfx.context; }, getDestination() { sfx.init(); return sfx.output; }, get soundOn() { return sfx.on; } };
 })();
 </script>
-<script type="module" src="../music/game-music.mjs?v=20261213-ridge" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
+<script type="module" src="../music/game-music.mjs?v=20261227-islands" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
 </body>
 </html>

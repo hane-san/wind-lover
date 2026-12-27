@@ -102,7 +102,7 @@ try:
   page.locator('#btnMenu').click()
   page.locator('#menuSheet [data-ride=tour]').click()
   page.locator('[data-bay-stop=bridge]').click()
-  assert page.evaluate("__wl.realm==='tokyo'&&__wl.P.grounded&&__wl.musicRegion()==='monsoon-bay'&&__wl.forms.length===0")
+  assert page.evaluate("__wl.realm==='monsoon'&&__wl.P.grounded&&__wl.musicRegion()==='monsoon-bay'&&__wl.forms.length===0")
   print('menu',flush=True)
   for key in ['toyosu','ariake','odaiba','bridge','coil','harumi']:
    result=page.evaluate('''key=>{
@@ -138,7 +138,7 @@ try:
    page.screenshot(path=args.out/f'{s}.png')
    assert not errors,errors
   page.locator('#btnMenu').click()
-  page.locator('#bayReturn').click()
+  page.locator('#realmWarp2').click()
   assert page.evaluate('''()=>{
     let count=0;__wl.scene.traverse(m=>{if(m.userData.tokyo)count++});
     return __wl.realm==='central'&&count===0&&__wl.chunks.size>0;
@@ -146,11 +146,11 @@ try:
   page.locator('#btnMenu').click()
   page.locator('#bayTrip2').click()
   page.locator('#btnMenu').click()
-  page.locator('#realmWarp2').click()
+  page.locator("#monsoonStops").evaluate("(e)=>e.open=true");page.locator("[data-monsoon-zone=edo]").click()
   assert page.evaluate("__wl.realm==='monsoon'&&__wl.monsoon.zones.length===14")
   page.locator('#btnMenu').click()
-  page.locator('#bayTrip2').click()
-  assert page.evaluate("__wl.realm==='tokyo'&&__wl.tours.paths.filter(p=>p.id==='tokyo-bay').length===1")
+  page.locator("[data-bay-stop=toyosu]").click()
+  assert page.evaluate("__wl.realm==='monsoon'&&__wl.tours.paths.filter(p=>p.id==='tokyo-bay').length===1")
   assert not errors,errors
   print('return, atlas and re-entry passed',flush=True)
   browser.close()

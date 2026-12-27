@@ -1,4 +1,4 @@
-import { RIDING_TRACKS } from './quiet-score.mjs?v=20261213-ridge';
+import { RIDING_TRACKS } from './quiet-score.mjs?v=20261227-islands';
 const brave=new Set(RIDING_TRACKS.filter(t=>t.energy==='brave').map(t=>t.id));
 // Visits and complete musical phrases choose songs; menus and boundary noise never churn playback.
 export const ROUTE_POOLS = Object.freeze({
@@ -8,19 +8,19 @@ export const ROUTE_POOLS = Object.freeze({
   steppe: ['white-saddle','last-caravan','blue-viaduct','jailoo-wind','felt-and-stars','dune-riders','tian-shan-charge','steppe-signal','saffron-riders','pass-of-thunder'],
   city: ['sunken-bells','rust-horizon','glass-current','forgotten-siding','shoreline-afterglow','railbound-heart','skyward-current','cities-in-the-wind','steppe-signal','turquoise-cavalcade'],
   'monsoon-bay':['bay-glass','rain-on-lattice','reef-after-rain','runway-swallow','skyward-current','glass-current'],
-  'monsoon-edo':['crows-at-dusk','sunset-reins','rain-on-lattice','birch-lake','vermillion-tide','indigo-gorge'],
-  'monsoon-angkor':['stone-and-rain','lotus-stone','roots-of-the-sky','birch-lake','straits-tide','river-neon'],
-  'monsoon-khaosan':['khaosan-afterlight','river-neon','lotus-stone','stone-and-rain','straits-tide','roots-of-the-sky'],
-  'monsoon-donmueang':['runway-swallow','bay-glass','rain-on-lattice','skyward-current','river-neon','reef-after-rain'],
-  'monsoon-straits':['straits-tide','vermillion-tide','reef-after-rain','river-neon','lotus-stone','birch-lake'],
-  'monsoon-kanazawa':['rain-on-lattice','bay-glass','crows-at-dusk','sunset-reins','birch-lake','indigo-gorge'],
-  'monsoon-shikoku':['indigo-gorge','sunset-reins','birch-lake','rain-on-lattice','karst-eagle','stone-and-rain'],
-  'monsoon-inner':['roots-of-the-sky','stone-and-rain','lotus-stone','birch-lake','straits-tide','karst-eagle'],
-  'monsoon-thai':['river-neon','khaosan-afterlight','stone-and-rain','lotus-stone','straits-tide','roots-of-the-sky'],
-  'monsoon-ryukyu':['vermillion-tide','sunset-reins','crows-at-dusk','straits-tide','reef-after-rain','birch-lake'],
-  'monsoon-okinawa':['reef-after-rain','straits-tide','vermillion-tide','river-neon','bay-glass','rain-on-lattice'],
-  'monsoon-ainu':['birch-lake','rain-on-lattice','straits-tide','roots-of-the-sky','sunset-reins','indigo-gorge'],
-  'monsoon-hagiang':['karst-eagle','indigo-gorge','stone-and-rain','roots-of-the-sky','straits-tide','river-neon'],
+  'monsoon-edo':['crows-at-dusk','last-ferry','sunset-reins','rain-on-lattice','birch-lake','vermillion-tide'],
+  'monsoon-angkor':['stone-and-rain','stone-steps','lotus-stone','roots-of-the-sky','birch-lake','straits-tide'],
+  'monsoon-khaosan':['khaosan-afterlight','runway-lights','river-neon','lotus-stone','stone-and-rain','straits-tide'],
+  'monsoon-donmueang':['runway-swallow','runway-lights','bay-glass','rain-on-lattice','skyward-current','river-neon'],
+  'monsoon-straits':['straits-tide','salt-and-silk','vermillion-tide','reef-after-rain','river-neon','lotus-stone'],
+  'monsoon-kanazawa':['rain-on-lattice','green-light','bay-glass','crows-at-dusk','sunset-reins','birch-lake'],
+  'monsoon-shikoku':['indigo-gorge','cloud-spine','sunset-reins','birch-lake','rain-on-lattice','karst-eagle'],
+  'monsoon-inner':['roots-of-the-sky','stone-steps','stone-and-rain','lotus-stone','birch-lake','straits-tide'],
+  'monsoon-thai':['river-neon','runway-lights','khaosan-afterlight','stone-and-rain','lotus-stone','straits-tide'],
+  'monsoon-ryukyu':['vermillion-tide','salt-and-silk','sunset-reins','crows-at-dusk','straits-tide','reef-after-rain'],
+  'monsoon-okinawa':['reef-after-rain','salt-and-silk','straits-tide','vermillion-tide','river-neon','bay-glass'],
+  'monsoon-ainu':['birch-lake','green-light','rain-on-lattice','straits-tide','roots-of-the-sky','sunset-reins'],
+  'monsoon-hagiang':['karst-eagle','cloud-spine','indigo-gorge','stone-and-rain','roots-of-the-sky','straits-tide'],
 });
 export function chooseRouteTrack(region, previous, random = Math.random) {
   const pool = ROUTE_POOLS[region] || ROUTE_POOLS.steppe;
@@ -35,8 +35,13 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
   let region = null, rotating=false,pendingRegion=null;const history=[music.state.track];
   function nextTrack(){
     const pool=ROUTE_POOLS[region]||ROUTE_POOLS.steppe;
-    // Inside a district, alternate its two local arrangements rather than importing an unrelated scene.
-    if(region?.startsWith('monsoon-')){const id=pool.slice(0,2).find(id=>id!==music.state.track)||pool[0];history.push(id);if(history.length>4)history.shift();return id;}
+    // The bay keeps its two selections. Elsewhere a local theme opens into
+    // a second piece and an answering arrangement before the theme returns.
+    if(region?.startsWith('monsoon-')){
+      const cycle=pool.slice(0,region==='monsoon-bay'?2:3);
+      const id=cycle[(cycle.indexOf(music.state.track)+1)%cycle.length];
+      history.push(id);if(history.length>4)history.shift();return id;
+    }
     // Establish a regional gallop before the first stretch of quieter music.
     // On a return visit avoid the saved song and let the normal rotation take over.
     if(history.length===1&&pool[0]!==music.state.track){

@@ -32,7 +32,7 @@ The tests use Python Playwright and Chromium. Recorded-output checks also need N
 | Mechanical birds | `world/sky-warden.js` owns the shared rig, articulated target positions and regional patterns. The core owns airspace, scheduling, projectiles, damage and interruption. |
 | Central birds and discoveries | `world/central-passage.js`, `route-guidance.js`, core `updateWaymark`, `journeyLog` and `updateVisuals`. |
 | [Tokyo Bay](TOKYO-BAY.md) | `world/tokyo-coast.js` contains processed GSI rings. `tokyo-bay.js` owns the circuit, deck queries and camera limits. `tokyo-vista.js` builds the harbour and controls light, water and signs. |
-| Optional atlas | `world/monsoon-world.js`, `monsoon-atlas.js`, `regional-atmosphere.js`; core portal, skin and shared input integration. |
+| [Japan/SE Asia](ISLAND-CROSSING.md) | `world/archipelago.js` defines island shores, roads and the bay connection. `sea-roads.js` builds decks and towers. `monsoon-atlas.js` handles departures, navigation and heights. `monsoon-world.js`, `island-vista.js` and `regional-atmosphere.js` build the districts and skies. The six additional pieces live in `music/island-score.mjs`. |
 | Music and effects | `music/game-music.mjs`, `journey-music.mjs`, related playlist/score modules, `assets/music/quiet/`, `world/weapon-audio.js` and core `sfx`. |
 
 ## Implementation contracts
@@ -62,7 +62,7 @@ Do not run every historical harness automatically. Start with relevant units and
 | Road graph or collision corridors | `featured-browser.py --full-only --vehicle horse`, `roaming-browser.py`, `northern-road-browser.py`, relevant network checks and `world-smoke.py`. |
 | Camera | `journey-camera-browser.py`, `camera-panorama-browser.py`, current paused-camera/guidance coverage and relevant tunnel/native-aim checks. |
 | Tokyo Bay | `tokyo-bay.test.mjs` and `tokyo-bay-browser.py` cover the mapped shoreline, both spiral levels, full lap, combat, steering, looking around and transfers. Inspect the skyline, shop signs and the underpass in the saved frames. |
-| Shared input/realm or atlas | `monsoon-browser.py`, `atlas-network-browser.py`, current bow/input checks and both portal directions. |
+| Shared input and islands | Run `monsoon-browser.py` for regional departures, the loop, portals and combat. Use `atlas-network-browser.py` for links, `islands-browser.py` for two-way bridge travel, junctions and physical decks, and the three regional, atlas and monsoon music browser checks for crossfades. |
 | Sound/music/scheduling | Relevant score/playlist units; `weapon-audio-browser.py`, `music-browser.py`. Changed recordings: `quiet-music-browser.py --recordings`; regional policy: applicable atlas/regional music harnesses. |
 | Streaming or original vehicle/world compatibility | `world-smoke.py`, relevant `dodge-browser.py` and terrain/mask checks. Report simulation work separately from software rendering. |
 

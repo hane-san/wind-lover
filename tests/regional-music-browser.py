@@ -21,12 +21,26 @@ try:
   page.locator('#btnMenu').click();page.locator('#menuSound').click();page.locator('#menuClose').click();page.evaluate('''()=>{window.__regionalFreeze=true;__regionalQA.paused=false;const original=__wlMusic.inspect;__wlMusic.inspect=()=>({...original(),playingSeconds:Math.max(16,original().playingSeconds)});const chunks=[],r=new MediaRecorder(audioProbe.contexts[0].capture.stream,{mimeType:'audio/webm;codecs=opus'});r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};window.recording={r,chunks,stopped:new Promise(resolve=>r.onstop=resolve)};r.start();}''');page.wait_for_timeout(1000)
   report={'changes':[]}
   themes={'edo':'crows-at-dusk','angkor':'stone-and-rain','khaosan':'khaosan-afterlight','donmueang':'runway-swallow','straits':'straits-tide','bay':'bay-glass'}
+  def setup(zone):
+   return page.evaluate('''zone=>{
+     const w=__wl,n=w.monsoon.atlas.nodes.find(n=>n.id===zone),edge=n.edges[0],path=edge.path,dir=n.ring?1:-edge.dir;
+     for(let back=100;back<Math.min(path.length,9000);back+=60){
+       const q=w.tours.at(path,edge.s-dir*back);
+       if(w.monsoon.stage(q.x,q.z).id===zone)continue;
+       const p=w.tours.at(path,edge.s-dir*(back+120));
+       w.placeAt(p.x,p.z,Math.atan2(p.tx*dir,p.tz*dir),28);
+       w.P.routeTrack=path.id;w.P.hull=3;w.P.dead=false;
+       return w.musicRegion();
+     }
+     throw Error('Missing approach to '+zone);
+   }''',zone)
   def ride_to(zone):
    return page.evaluate('''zone=>{const w=__wl,q=__regionalQA,start=w.P.dist;for(let i=0;i<120*120;i++){w.stepPhysics(1/120);if(i%6===0)q.updateVisuals(.05);if(i%24===0)w.loadStep();if(w.P.hull!==3||w.P.dead)throw Error('The natural music ride hit scenery');if(w.monsoon.stage(w.P.pos.x,w.P.pos.z).id===zone)return{zone,travelled:w.P.dist-start,position:w.monsoon.near(w.P.pos.x,w.P.pos.z).s};}throw Error('Did not reach '+zone);}''',zone)
   for zone,track in themes.items():
+   source=setup(zone);page.wait_for_function('region=>__wlPlaylist.region===region',arg=source,timeout=15000);page.wait_for_function("__wlMusic.state.status==='playing'",timeout=15000);page.wait_for_function('__wlMusic.inspect().voices===1',timeout=15000)
    row=ride_to(zone);before=page.evaluate('__wlMusic.inspect().playingTrack');page.wait_for_function('id=>__wlMusic.inspect().playingTrack===id',arg=track,timeout=20000);page.wait_for_function('__wlMusic.inspect().voices===1',timeout=15000);assert page.evaluate('__wlMusic.inspect().fadeSeconds>2.99&&__wlMusic.inspect().cached.length<=2');row.update({'from':before,'track':track});report['changes'].append(row);print('Natural scene change:',json.dumps(row),flush=True)
   # Manual selection must remain manual across the same actual riding boundary.
-  page.locator('#btnMenu').click();page.select_option('#musicTrack','lotus-stone');page.wait_for_function("__wlMusic.inspect().playingTrack==='lotus-stone'");page.wait_for_function('__wlMusic.inspect().voices===1',timeout=15000);page.locator('#menuClose').click();page.evaluate('__regionalQA.paused=false');ride_to('edo');page.wait_for_timeout(3500);assert page.evaluate("!__wlPlaylist.automatic&&__wlMusic.inspect().playingTrack==='lotus-stone'")
+  page.locator('#btnMenu').click();page.select_option('#musicTrack','lotus-stone');page.wait_for_function("__wlMusic.inspect().playingTrack==='lotus-stone'");page.wait_for_function('__wlMusic.inspect().voices===1',timeout=15000);page.locator('#menuClose').click();page.evaluate('__regionalQA.paused=false');setup('edo');ride_to('edo');page.wait_for_timeout(3500);assert page.evaluate("!__wlPlaylist.automatic&&__wlMusic.inspect().playingTrack==='lotus-stone'")
   data=page.evaluate('''async()=>{const q=recording;q.r.stop();await q.stopped;const bytes=new Uint8Array(await new Blob(q.chunks).arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}''');file=args.out/'natural-scene-music.webm';file.write_bytes(base64.b64decode(data));pcm=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(file),'-f','f32le','-ac','2','-ar','24000','-']),dtype='<f4').reshape(-1,2)[24000:-4800];rms=[float(np.sqrt(np.mean(pcm[i:i+2400]**2)))for i in range(0,len(pcm)-2400,2400)];step=float(np.max(np.abs(np.diff(pcm,axis=0))));assert min(rms)>.001 and step<.3,{'minimumRMS':min(rms),'step':step};assert not errors,errors
   report.update({'sixNaturalBoundaries':True,'manualSurvivesBoundary':True,'sharedContext':page.evaluate('audioProbe.contexts.length===1'),'seconds':len(pcm)/24000,'minimum100msRMS':min(rms),'maximumOutputStep':step,'pageErrors':errors});(args.out/'result.json').write_text(json.dumps(report,indent=2));print('PASS:',json.dumps(report),flush=True);browser.close()
 finally:server.shutdown();server.server_close()
