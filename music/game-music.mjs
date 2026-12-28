@@ -1,5 +1,5 @@
-import { createJourneyMusic, TRACKS } from './journey-music.mjs?v=20261227-islands';
-import { createRoutePlaylist } from './route-playlist.mjs?v=20261227-islands';
+import { createJourneyMusic, TRACKS } from './journey-music.mjs?v=20261228-pacing';
+import { createRoutePlaylist } from './route-playlist.mjs?v=20261228-pacing';
 
 const settings = document.querySelector('#musicSettings');
 const toggle = document.querySelector('#musicToggle');
@@ -41,16 +41,20 @@ select.addEventListener('change', () => {
 });
 volume.addEventListener('input', () => music.setVolume(Number(volume.value) / 100));
 
-// Unlock only on deliberate gestures. Opening the menu or changing a world never restarts a playing loop.
+// Opening the menu must not race the district debounce or replay a saved
+// song while the first destination is still building its scenery.
 document.addEventListener('click', event => {
+  if (!music.state.enabled) return;
   if (event.target.closest('[data-journey-route], #bayTrip, #bayTrip2, [data-bay-stop], [data-crossing], #realmWarp, #realmWarp2, [data-monsoon-zone], [data-atlas-warp], #btnGo, #btnRandom, #btnMenu, #menuClose')) {
-    // Resume inside the gesture; selection below can finish preparing asynchronously.
-    if (music.state.enabled) music.unlock();
-    queueMicrotask(() => { if(window.__wl?.started) playlist.enter(window.__wl.musicRegion()); });
+    music.resume().catch(() => {});
   }
 }, true);
 window.addEventListener('wl:music-region', event => {
-  if (window.__wl?.started) playlist.enter(event.detail.region, event.detail.visit);
+  if (!window.__wl?.started) return;
+  candidate = null;
+  playlist.enter(event.detail.region, event.detail.visit);
+  // A saved manual choice, or the same opening theme, needs no new selection.
+  if (music.state.enabled) music.unlock();
 });
 // Short scenic chapters announce themselves after two seconds; longer journeys retain their debounce.
 let candidate=null,since=0;

@@ -201,12 +201,14 @@
 
  // Avoid drawing an entire continent of leaves, windows and rafters on every
  // frame. Keep the triangles and materials intact and use local bounding spheres.
- function tile(T,parent){
+ function tile(T,parent,bay=false){
   for(const mesh of [...parent.children]){
-   if(!mesh.userData.monsoon||!mesh.userData.sceneryKind||mesh.geometry.index)continue;
+   const split=bay?['landmarks','beacons'].includes(mesh.userData.tokyo):
+     mesh.userData.monsoon&&mesh.userData.sceneryKind;
+   if(!split||mesh.geometry.index)continue;
    const attrs=mesh.geometry.attributes,p=attrs.position.array,groups=new Map();
    for(let i=0;i<p.length;i+=9){
-    const key=Math.floor(p[i]/1024)*100+Math.floor(p[i+2]/1024);
+    const size=bay?720:1024,key=Math.floor(p[i]/size)*100+Math.floor(p[i+2]/size);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(i/3);
    }
@@ -228,5 +230,27 @@
    parent.remove(mesh);mesh.geometry.dispose();
   }
  }
- globalThis.WindIslandVista={build,tile};
+ // The sea uses its own horizon shader. All other stationary batches
+ // disappear only after the entire bounding sphere is beyond opaque fog.
+ const staticViews=new WeakMap();
+ function index(T,parent){
+  const bounds=[];
+  parent.updateMatrixWorld(true);
+  parent.traverse(mesh=>{
+   if(!mesh.isMesh||mesh.material.fog!==true||mesh.userData.tokyo==='sign')return;
+   if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
+   const sphere=mesh.geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
+   bounds.push({mesh,x:sphere.center.x,y:sphere.center.y,z:sphere.center.z,r:sphere.radius});
+   mesh.matrixAutoUpdate=false;
+  });
+  staticViews.set(parent,{bounds,forward:new T.Vector3()});
+ }
+ function cull(parent,camera,far){
+  const data=staticViews.get(parent);
+  if(!data)return;
+  const d=data.forward.set(0,0,-1).applyQuaternion(camera.quaternion),p=camera.position;
+  const horizon=far+p.dot(d)+2;
+  for(const b of data.bounds)b.mesh.visible=b.x*d.x+b.y*d.y+b.z*d.z-b.r<horizon;
+ }
+ globalThis.WindIslandVista={build,tile,index,cull};
 })();

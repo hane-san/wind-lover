@@ -55,16 +55,17 @@
  function terrain(x,z){
   const depth=WindIslands.coast(x,z);
   if(depth< -115)return -42;
-  const p=near(x,z),q=stage(x,z);
-  let h=q.weights.reduce((n,v)=>n+regionTerrain(v.zone.id,p,x,z)*v.w,0);
+  const p=near(x,z);
+  let h=0;
+  for(const v of atlas.blendAt(x,z))h+=regionTerrain(v.zone.id,p,x,z)*v.w;
   h=mix(-42,h,smooth(-115,65,depth));
   for(const patch of patchGrid.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))||[]){const a=local(patch,x,z),dx=Math.abs(a.x)-patch.hw,dz=Math.abs(a.z)-patch.hd,w=1-smooth(8,23,Math.max(dx,dz));if(w>0)h=mix(h,patch.floor,w);}
   return atlas.ground(h,x,z,p);
  }
  function waterAt(x,z){let top=null;for(const p of patchGrid.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))||[]){if(p.water===null)continue;const q=local(p,x,z);if(Math.abs(q.x)<p.hw-1.5&&Math.abs(q.z)<p.hd-1.5)top=top===null?p.water:Math.max(top,p.water);}return top;}
  function colour(x,z,slope=0){
-  const q=stage(x,z),a=q.previous.ground,b=q.ground,n=.94+.06*Math.sin(x/29)*Math.sin(z/41),rock=q.id==='straits'?smooth(.15,.55,slope)*q.blend:0;
-  const result=[16,8,0].map((shift,k)=>mix(mix((a>>shift)&255,(b>>shift)&255,q.blend)/255*n,[.58,.61,.53][k],rock));
+  const weights=atlas.blendAt(x,z),q=weights[0],a=atlas.previousColour(weights,'ground'),b=q.zone.ground,n=.94+.06*Math.sin(x/29)*Math.sin(z/41),rock=q.zone.id==='straits'?smooth(.15,.55,slope)*q.w:0;
+  const result=[16,8,0].map((shift,k)=>mix(mix((a>>shift)&255,(b>>shift)&255,q.w)/255*n,[.58,.61,.53][k],rock));
   return result;
  }
  function pose(routes,s,off=0){const p=siteAt(routes,s);return{...p,x:p.x-p.tz*off,z:p.z+p.tx*off,yaw:Math.atan2(p.tx,p.tz)};}

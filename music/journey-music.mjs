@@ -183,16 +183,17 @@ export async function loadTrackAssets(id, context) {
   throw lastError;
 }
 
-export async function loadQuietTrack(id, context) {
+export async function loadQuietTrack(id, context, signal) {
   const score=buildScore(id);
   try {
-    const response=await fetch(new URL('../assets/music/quiet/'+id+'.ogg',import.meta.url));
+    const response=await fetch(new URL('../assets/music/quiet/'+id+'.ogg',import.meta.url),{signal});
     if(!response.ok)throw new Error('Quiet recording unavailable: '+response.status);
     const buffer=await context.decodeAudioData(await response.arrayBuffer());
     if(Math.abs(buffer.duration-score.seconds)>.02)throw new Error('Unexpected quiet loop length');
     alignLoopSeam(buffer);
     return {id,buffer,score,bytes:buffer.length*buffer.numberOfChannels*4};
-  } catch {
+  } catch (error) {
+    if(signal?.aborted)throw error;
     // Browsers without Vorbis can render the identical score once, then use the same loop path.
     return renderTrack(id);
   }
@@ -209,8 +210,8 @@ export function createJourneyMusic(options = {}) {
   if (typeof volume !== 'number' || !Number.isFinite(volume)) volume = 0.6;
   volume = clamp(volume, 0, 1);
   let context = options.context || null, ownContext = !context, master = null, disposed = false, epoch = 0;
-  let active = null, outgoing = null, resumeOffset = 0, offsetTrack = null, status = 'off', lastError = null, hidden = false;
-  let renderChain = Promise.resolve(), switchTimer = null;
+  let active = null, resumeOffset = 0, offsetTrack = null, status = 'off', lastError = null, hidden = !!globalThis.document?.hidden;
+  let renderChain = Promise.resolve(), request = null, requestedPlayback = false;
   const cache = new Map(), pending = new Map(), allVoices = new Set();
   const state = () => ({ enabled, track: selected, title: TRACKS.find(t => t.id === selected).title, volume, status, error: lastError, cachedBytes: [...cache.values()].reduce((n,t) => n + t.bytes, 0) });
   const notify = () => { try { options.onChange?.(state()); } catch {} };
@@ -232,72 +233,128 @@ export function createJourneyMusic(options = {}) {
     }
     return context;
   }
-  const gainAt = (voice, at) => voice.end <= voice.at ? voice.to : voice.from + (voice.to - voice.from) * clamp((at - voice.at) / (voice.end - voice.at), 0, 1);
-  function ramp(voice, value, seconds) {
-    const now = context.currentTime, current = gainAt(voice, now), param = voice.gain.gain;
-    param.cancelScheduledValues(now); param.setValueAtTime(current, now); param.linearRampToValueAtTime(value, now + seconds);
-    Object.assign(voice, { from: current, to: value, at: now, end: now + seconds });
+  // A gesture may resume the audio clock without starting the saved song.
+  // The destination event is the sole owner of the departure selection.
+  async function resume() {
+    if (disposed || !enabled || hidden) return;
+    const audio = ensureContext();
+    if (audio.state !== 'running') await audio.resume();
   }
-  function retire(voice, seconds) {
-    if (!voice || voice.stopping) return;
-    voice.stopping = true; ramp(voice, 0, seconds); voice.source.stop(context.currentTime + seconds + 0.03);
+  function cancelRequest() {
+    epoch++;
+    request?.controller.abort();
+    request = null;
+  }
+  function finish(voice) {
+    if (!allVoices.delete(voice)) return;
+    voice.source.onended = null;
+    voice.source.disconnect();
+    voice.gain.disconnect();
+    voice.resolve();
+  }
+  // Keep the exact envelope for platforms without cancelAndHoldAtTime.
+  function hold(voice, now) {
+    const param = voice.gain.gain;
+    let [start, level] = voice.points[0];
+    if (now < start) level = 0;
+    else for (const [end, value] of voice.points.slice(1)) {
+      if (now < end) { level += (value-level)*(now-start)/(end-start); break; }
+      start = end; level = value;
+    }
+    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+    else { param.cancelScheduledValues(now); param.setValueAtTime(level, now); }
+    voice.points = [[now, level]];
+    return level;
+  }
+  function fadeTo(voice, time, gain) {
+    voice.gain.gain.linearRampToValueAtTime(gain, time);
+    voice.points.push([time, gain]);
+  }
+  function retire(voice, now, end) {
+    const level = hold(voice, now);
+    if (end-now > .1) fadeTo(voice, end-.055, level*.48);
+    fadeTo(voice, end, 0);
+    voice.source.stop(end);
+    voice.stopAt = end;
   }
   function stop() {
-    epoch++; clearTimeout(switchTimer); switchTimer = null;
-    if (active && context) { resumeOffset = modulo(context.currentTime - active.started + active.offset, active.track.buffer.duration); offsetTrack = active.track.id; }
-    for (const voice of allVoices) {
-      if (voice.stopping) { ramp(voice, 0, 0.2); continue; }
-      retire(voice, 0.2);
+    cancelRequest();
+    if (active) {
+      resumeOffset = modulo(Math.max(0,context.currentTime-active.started)+active.offset,active.track.buffer.duration);
+      offsetTrack = active.track.id;
     }
-    active = null; outgoing = null;
+    for (const voice of allVoices) {
+      const now = context.currentTime;
+      if (voice.started >= now || context.state !== 'running') {
+        voice.source.stop(now);
+        finish(voice);
+      } else if (!(voice.stopAt <= now+.09)) retire(voice, now, now+.09);
+    }
+    active = null;
   }
-  function prepare(id) {
-    if (cache.has(id)) return Promise.resolve(cache.get(id));
-    if (pending.has(id)) return pending.get(id);
+  async function prepare(id, signal) {
+    if (cache.has(id)) return cache.get(id);
+    // Serialise decode and offline synthesis. Wait for a fading buffer to be
+    // released before allocating another one, even after a quick OFF/ON.
     const job = renderChain.then(async () => {
-      if (disposed || id !== selected || !enabled || hidden) return null;
-      // Evict an unused loop before decoding another, keeping the live pair bounded.
+      if (signal.aborted) return null;
       for (const key of cache.keys()) if (key !== active?.track.id) cache.delete(key);
-      const track = await (options.loadTrack || loadQuietTrack)(id, context);
-      if (!disposed && id === selected && enabled) {
-        cache.set(id, track);
-        while (cache.size > 2) cache.delete([...cache.keys()].find(key => key !== id && key !== active?.track.id));
-      }
+      const track = await (options.loadTrack || loadQuietTrack)(id, context, signal);
+      if (!signal.aborted) cache.set(id, track);
       return track;
     });
     pending.set(id, job); renderChain = job.catch(() => {});
-    job.finally(() => pending.delete(id)).catch(() => {}); return job;
+    try { return await job; }
+    finally { if (pending.get(id) === job) pending.delete(id); }
   }
-  function activate(track, token,fade=.9) {
-    if (!track || token !== epoch || disposed || !enabled || hidden) return false;
-    if (active?.track.id === track.id) { status = 'playing'; notify(); return true; }
-    if (outgoing && context.currentTime < outgoing.end + 0.04) {
-      clearTimeout(switchTimer); switchTimer = setTimeout(() => activate(track, token,fade), Math.max(30, (outgoing.end + 0.05 - context.currentTime) * 1000));
-      return true;
-    }
-    const now = context.currentTime, source = context.createBufferSource(), gain = context.createGain();
+  function activate(track, fade) {
+    // Schedule both halves on the same audio clock. Only one melody is
+    // audible at a time. Even a stalled animation frame cannot open a gap.
+    const now = context.currentTime, previous = active;
+    const out = previous ? Math.min(.62,fade*.33) : 0;
+    const start = now+.02+out;
+    const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = track.buffer; source.loop = true; source.loopStart = 0; source.loopEnd = track.buffer.duration;
     source.connect(gain); gain.connect(master); gain.gain.value = 0;
-    const offset = offsetTrack === track.id ? resumeOffset : 0, voice = { source, gain, track, started: now + 0.02, offset, from: 0, to: 0, at: now, end: now, stopping: false };
+    const offset = offsetTrack === track.id ? resumeOffset : 0;
+    const voice = { source, gain, track, started:start, offset, points:[[start,0]], fade };
+    voice.ended = new Promise(resolve => { voice.resolve = resolve; });
+    source.onended = () => finish(voice);
+    gain.gain.setValueAtTime(0, start);
+    fadeTo(voice, start+.055, .52);
+    fadeTo(voice, start+fade-out, 1);
+    source.start(start, offset);
     allVoices.add(voice);
-    source.onended = () => { source.disconnect(); gain.disconnect(); allVoices.delete(voice); if (outgoing === voice) outgoing = null; };
-    source.start(voice.started, modulo(offset, track.buffer.duration));
-    if (active) { outgoing = active; retire(outgoing, fade); }
-    active = voice; ramp(voice, 1, fade); offsetTrack = null; resumeOffset = 0; lastError = null; status = 'playing'; notify();
+    if (previous) retire(previous, now, start);
+    active = voice; offsetTrack = null; resumeOffset = 0;
+    lastError = null; status = 'playing'; notify();
     return true;
   }
   async function unlock(fade=.9) {
-    if (disposed || !enabled || hidden) return false;
-    const token = ++epoch;
-    try {
-      const audio = ensureContext();
-      // Called synchronously from the gesture before awaiting any asset preparation.
-      if (audio.state !== 'running') await audio.resume();
-      if (token !== epoch || disposed || !enabled || hidden) return false;
-      if (active?.track.id === selected) { status = 'playing'; notify(); return true; }
-      status = active ? 'switching' : 'preparing'; lastError = null; notify();
-      return activate(await prepare(selected), token,fade);
-    } catch (error) { return token === epoch ? fail(error) : false; }
+    if (disposed || !enabled) return false;
+    requestedPlayback = true;
+    if (hidden) return false;
+    if (request?.id === selected) return request.job;
+    cancelRequest();
+    const id = selected, token = epoch, controller = new AbortController();
+    const job = (async () => {
+      try {
+        await resume();
+        if (token !== epoch) return false;
+        if (active?.track.id === id) { status = 'playing'; lastError = null; notify(); return true; }
+        status = active ? 'switching' : 'preparing'; lastError = null; notify();
+        for (const voice of allVoices) if (voice !== active) {
+          await voice.ended;
+          if (token !== epoch) return false;
+        }
+        const track = await prepare(id, controller.signal);
+        if (token !== epoch || !track) return false;
+        return activate(track, fade);
+      } catch (error) { return token === epoch ? fail(error) : false; }
+      finally { if (request?.token === token) request = null; }
+    })();
+    request = { id, token, controller, job };
+    return job;
   }
   function setEnabled(value) {
     if (disposed) return Promise.resolve(false);
@@ -317,20 +374,36 @@ export function createJourneyMusic(options = {}) {
     if (master && context) master.gain.setTargetAtTime(volume * 0.7, context.currentTime, 0.035);
     notify(); return volume;
   }
-  const visibility = () => {
-    hidden = Boolean(globalThis.document?.hidden);
+  const visibility = event => {
+    const background = event.type === 'pagehide' || Boolean(globalThis.document?.hidden);
+    if (background === hidden || disposed) return;
+    hidden = background;
+    if (!requestedPlayback) return;
     if (hidden) { stop(); status = enabled ? 'paused' : 'off'; notify(); }
     else if (enabled) unlock();
   };
   globalThis.document?.addEventListener('visibilitychange', visibility);
+  globalThis.addEventListener?.('pagehide', visibility);
+  globalThis.addEventListener?.('pageshow', visibility);
   async function dispose() {
     if (disposed) return;
     stop(); disposed = true; cache.clear(); globalThis.document?.removeEventListener('visibilitychange', visibility);
-    if (context?.state !== 'running') for (const voice of allVoices) { voice.source.disconnect(); voice.gain.disconnect(); }
+    globalThis.removeEventListener?.('pagehide', visibility);
+    globalThis.removeEventListener?.('pageshow', visibility);
+    if (context?.state !== 'running') for (const voice of allVoices) finish(voice);
     if (context && ownContext) { await new Promise(resolve => setTimeout(resolve, 250)); await context.close().catch(() => {}); }
     else if (master) setTimeout(() => master.disconnect(), 250);
   }
-  return { unlock, setEnabled, select, setVolume, dispose, get state() { return state(); },
-    inspect: () => ({ voices: allVoices.size, playingTrack: active?.track.id || null,playingSeconds:active?Math.max(0,context.currentTime-active.started+active.offset):0,duration:active?.track.buffer.duration||0,fadeSeconds:active?active.end-active.at:0, cached: [...cache.keys()], pending: [...pending.keys()], contextState: context?.state || 'none', ownContext }) };
+  function inspect() {
+    const now = context?.currentTime || 0;
+    // A source scheduled for later does not count towards musical dwell.
+    const playing = [...allVoices].find(v => v.started <= now && !(v.stopAt <= now));
+    return {
+      voices: allVoices.size, playingTrack: playing?.track.id || null,
+      playingSeconds: playing ? now - playing.started + playing.offset : 0,
+      duration: playing?.track.buffer.duration || 0, fadeSeconds: active?.fade || 0,
+      cached: [...cache.keys()], pending: [...pending.keys()], contextState: context?.state || 'none', ownContext
+    };
+  }
+  return { resume, unlock, setEnabled, select, setVolume, dispose, inspect, get state() { return state(); } };
 }
-

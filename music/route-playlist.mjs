@@ -32,7 +32,7 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
   const key = 'windlover.route-music.v1';
   let automatic = true;
   try { automatic = storage?.getItem(key) !== 'manual'; } catch {}
-  let region = null, rotating=false,pendingRegion=null;const history=[music.state.track];
+  let region = null, rotating=0,pendingRegion=null;const history=[music.state.track];
   function nextTrack(){
     const pool=ROUTE_POOLS[region]||ROUTE_POOLS.steppe;
     // The bay keeps its two selections. Elsewhere a local theme opens into
@@ -58,7 +58,8 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
   const isSampler=id=>Boolean(id?.startsWith('monsoon-'));
   const themes={bay:'bay-glass',edo:'crows-at-dusk',angkor:'stone-and-rain',khaosan:'khaosan-afterlight',donmueang:'runway-swallow',straits:'straits-tide',kanazawa:'rain-on-lattice',shikoku:'indigo-gorge',inner:'roots-of-the-sky',thai:'river-neon',ryukyu:'vermillion-tide',okinawa:'reef-after-rain',ainu:'birch-lake',hagiang:'karst-eagle'};
   async function sampleChange(boundary=false){
-    if(rotating)return false;rotating=true;const requested=region;
+    if(rotating&&!boundary)return false;
+    rotating++;const requested=region;
     try{
       let id=boundary?themes[region?.slice(8)]:null;
       if(id===music.state.track){if(pendingRegion===requested)pendingRegion=null;return false;}
@@ -66,7 +67,7 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
       else {history.push(id);if(history.length>4)history.shift();}
       const changed=await music.select(id,{fade:3});
       if(pendingRegion===requested)pendingRegion=null;return changed;
-    }finally{rotating=false;}
+    }finally{rotating--;}
   }
   function enter(next, force = false) {
     if (!next || (!force && region === next)) return Promise.resolve(false);
@@ -82,18 +83,22 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
     return automatic ? music.select(nextTrack(),{fade:2.4}) : Promise.resolve(false);
   }
   async function tick({active=true,phase='scenic',moving=true}={}){
+    if(!automatic||!region||!active||rotating||music.state.status!=='playing')return false;
+    const info=music.inspect();
+    // An outgoing piece may have reached its rotation age. Never apply that
+    // age to its replacement in the fraction of a second before it starts.
+    if(info.playingTrack && info.playingTrack!==music.state.track)return false;
     if(isSampler(region)){
-      if(!automatic||!active||!moving||rotating||music.state.status!=='playing')return false;
-      const age=music.inspect().playingSeconds;
+      if(!moving)return false;
+      const age=info.playingSeconds;
       if(pendingRegion&&age>=14)return sampleChange(true);
       if(!pendingRegion&&age>=38)return sampleChange(false);
       return false;
     }
-    if(!automatic||!region||!active||rotating||music.state.status!=='playing'||!['scenic','release'].includes(phase))return false;
-    const info=music.inspect();
+    if(!['scenic','release'].includes(phase))return false;
     if(!(info.playingSeconds>=Math.max(55,info.duration-.9)))return false;
-    rotating=true;
-    try{return await music.select(nextTrack(),{fade:2.4});}finally{rotating=false;}
+    rotating++;
+    try{return await music.select(nextTrack(),{fade:2.4});}finally{rotating--;}
   }
   function setAutomatic(value) {
     automatic = Boolean(value);

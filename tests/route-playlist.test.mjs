@@ -91,3 +91,31 @@ test('arriving while the destination theme is playing preserves its live voice',
  const list=createRoutePlaylist(music,{storage:null});await list.enter('monsoon-kanazawa',true);
  assert.deepEqual(calls,[]);assert.equal(list.pendingRegion,null);
 });
+
+test('a second departure wins while the first district theme is loading',async()=>{
+  const calls=[],finish=[];
+  const music={state:{track:'rust-horizon',status:'playing'},select(id){
+    calls.push(id);this.state.track=id;
+    return new Promise(resolve=>finish.push(resolve));
+  }};
+  const list=createRoutePlaylist(music,{storage:null});
+  const first=list.enter('monsoon-shikoku',true);
+  const second=list.enter('monsoon-kanazawa',true);
+  assert.deepEqual(calls,['indigo-gorge','rain-on-lattice']);
+  finish[0](false);await first;
+  assert.equal(list.pendingRegion,'monsoon-kanazawa');
+  finish[1](true);await second;
+  assert.equal(list.pendingRegion,null);
+  assert.equal(music.state.track,'rain-on-lattice');
+});
+
+test('the outgoing playback clock cannot rotate the incoming district theme',async()=>{
+  const calls=[];
+  const music={state:{track:'rust-horizon',status:'playing'},
+    inspect:()=>({playingSeconds:61,playingTrack:'rust-horizon'}),
+    async select(id){calls.push(id);this.state.track=id;return true;}};
+  const list=createRoutePlaylist(music,{storage:null});
+  await list.enter('monsoon-kanazawa',true);
+  assert.equal(await list.tick(),false);
+  assert.deepEqual(calls,['rain-on-lattice']);
+});

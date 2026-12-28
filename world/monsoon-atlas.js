@@ -23,11 +23,45 @@
    r.side=(x-r.cx)*r.nx+(z-r.cz)*r.nz;
    return r;
   }
+  // Terrain vertices only need the three weights. Keep their scratch
+  // arrays private and copy values out for district and weather snapshots.
+  const distances=new Float64Array(4),order=new Int32Array(4);
+  const localWeights=Array.from({length:3},()=>({zone:null,w:0,index:0}));
+  function blendAt(x,z){
+   distances.fill(Infinity);
+   for(let i=0;i<zones.length;i++){
+    const q=zones[i],dx=x-q.x,dz=z-q.z,d=dx*dx+dz*dz;
+    if(d>distances[3])continue;
+    let j=3;
+    while(j>0&&d<=distances[j-1]){
+     distances[j]=distances[j-1];order[j]=order[j-1];j--;
+    }
+    distances[j]=d;order[j]=i;
+   }
+   const edge=Math.sqrt(distances[3])/1000;
+   let sum=0;
+   for(let i=0;i<3;i++){
+    const item=localWeights[i],v=edge-Math.sqrt(distances[i])/1000;
+    item.index=order[i];item.zone=zones[order[i]];
+    item.w=Math.max(.0000001,v*v*v*v);sum+=item.w;
+   }
+   for(const item of localWeights)item.w/=sum;
+   return localWeights;
+  }
+  function previousColour(weights,key){
+   const [,b,c]=weights,denom=Math.max(.000001,1-weights[0].w);
+   let value=0;
+   for(let shift=0;shift<=16;shift+=8){
+    value|=Math.round((((b.zone[key]>>shift)&255)*b.w+((c.zone[key]>>shift)&255)*c.w)/denom)<<shift;
+   }
+   return value;
+  }
   function stage(x,z){
-   const nearest=[];for(let i=0;i<zones.length;i++){const q=zones[i],d=Math.hypot(x-q.x,z-q.z)/1000,entry={q,d,i};let j=0;while(j<nearest.length&&nearest[j].d<d)j++;nearest.splice(j,0,entry);if(nearest.length>4)nearest.pop();}
-   const edge=nearest[3].d,raw=nearest.slice(0,3).map(a=>Math.max(.0000001,(edge-a.d)**4)),sum=raw.reduce((a,b)=>a+b,0),weights=raw.map((w,i)=>({zone:nearest[i].q,w:w/sum,index:nearest[i].i})),a=nearest[0].q,blend=weights[0].w,previous={...nearest[1].q};
-   for(const key of ['top','hor','ground','road','verge']){let value=0;for(const shift of [16,8,0]){const c=weights.slice(1).reduce((n,v)=>n+((v.zone[key]>>shift)&255)*v.w,0)/Math.max(.000001,1-blend);value|=Math.round(c)<<shift;}previous[key]=value;}
-   previous.ruts=weights.slice(1).reduce((n,v)=>n+v.zone.ruts*v.w,0)/Math.max(.000001,1-blend);previous.track=weights.slice(1).reduce((n,v)=>n+v.zone.track*v.w,0)/Math.max(.000001,1-blend);return{...a,index:nearest[0].i,previous,blend,weights};
+   const weights=blendAt(x,z).map(item=>({...item}));
+   const [first,b,c]=weights,blend=first.w,previous={...b.zone};
+   for(const key of ['top','hor','ground','road','verge'])previous[key]=previousColour(weights,key);
+   for(const key of ['ruts','track'])previous[key]=(b.zone[key]*b.w+c.zone[key]*c.w)/Math.max(.000001,1-blend);
+   return {...first.zone,index:first.index,previous,blend,weights};
   }
   const squares=junctions.filter(n=>n.plaza);
   function plazaAt(x,z){let best=null,d=Infinity;for(const n of squares){const r=Math.hypot(x-n.x,z-n.z);if(r<96&&r<d){best=n;d=r;}}return best;}
@@ -217,7 +251,7 @@
    P.yaw+=clamp(angle*4,-1.48,1.48)*dt;P.reinVergeScale=.1;
    P.assistLean=mix(P.assistLean,clamp(-angle*.4,-.3,.3),1-Math.exp(-8*dt));return true;
   }
-  return{zones,nodes,roads,waterPatches,build,hint,bridge,near,stage,ground,plazaAt,surface,departure,terrain,weather,guide,reset,drawMap};
+  return{zones,nodes,roads,waterPatches,build,hint,bridge,near,stage,blendAt,previousColour,ground,plazaAt,surface,departure,terrain,weather,guide,reset,drawMap};
  }
  globalThis.WindAtlas=Object.freeze({create,additions});
 })();

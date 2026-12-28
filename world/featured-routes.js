@@ -75,10 +75,19 @@
     if(candidateCache?.x===x&&candidateCache.z===z&&candidateCache.radius===radius)return candidateCache.result;
     const found=new Map();
     for(const seg of grid.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))||[]){
-      const u=clamp(((x-seg.a.x)*seg.dx+(z-seg.a.z)*seg.dz)/(seg.length*seg.length),0,1),cx=seg.a.x+seg.dx*u,cz=seg.a.z+seg.dz*u,d=Math.hypot(x-cx,z-cz);
-      if(d>radius||d>=(found.get(seg.path.id)?.d??Infinity))continue;
-      found.set(seg.path.id,{d,cx,cz,nx:-seg.tz,nz:seg.tx,tx:seg.tx,tz:seg.tz,y:lerp(seg.a.y,seg.b.y,u),grade:seg.grade,half:seg.half,s:seg.s+u*seg.length,path:seg.path,segment:seg});
-    }const result=[...found.values()];candidateCache={x,z,radius,result};return result;
+      const u=clamp(((x-seg.a.x)*seg.dx+(z-seg.a.z)*seg.dz)/(seg.length*seg.length),0,1);
+      const cx=seg.a.x+seg.dx*u,cz=seg.a.z+seg.dz*u,dx=x-cx,dz=z-cz,q=dx*dx+dz*dz;
+      if(q>radius*radius)continue;
+      let hit=found.get(seg.path.id);
+      if(hit && q>=hit.d)continue;
+      if(!hit)found.set(seg.path.id,hit={});
+      hit.d=q;hit.cx=cx;hit.cz=cz;hit.nx=-seg.tz;hit.nz=seg.tx;hit.tx=seg.tx;hit.tz=seg.tz;
+      hit.y=lerp(seg.a.y,seg.b.y,u);hit.grade=seg.grade;hit.half=seg.half;
+      hit.s=seg.s+u*seg.length;hit.path=seg.path;hit.segment=seg;
+    }
+    const result=[...found.values()];
+    for(const hit of result)hit.d=Math.sqrt(hit.d);
+    candidateCache={x,z,radius,result};return result;
   }
   function at(path,s) {
     if(typeof path==='string')path=paths.find(p=>p.id===path);

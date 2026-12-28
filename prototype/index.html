@@ -448,22 +448,23 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/regional-atmosphere.js?v=20261227-islands"></script>
 <script src="../world/tokyo-coast.js?v=20261227-islands"></script>
 <script src="../world/tokyo-bay.js?v=20261227-islands"></script>
-<script src="../world/tokyo-vista.js?v=20261227-islands"></script>
+<script src="../world/tokyo-vista.js?v=20261228-pacing"></script>
 <script src="../world/archipelago.js?v=20261227-islands"></script>
-<script src="../world/island-vista.js?v=20261227-islands"></script>
+<script src="../world/island-vista.js?v=20261228-pacing"></script>
 <script src="../world/sea-roads.js?v=20261227-islands"></script>
-<script src="../world/monsoon-atlas.js?v=20261227-islands"></script>
-<script src="../world/monsoon-world.js?v=20261227-islands"></script>
+<script src="../world/monsoon-atlas.js?v=20261228-pacing"></script>
+<script src="../world/monsoon-world.js?v=20261228-pacing"></script>
 
 <script src="../world/scenic-journey.js?v=20261211-journey"></script>
 <script src="../world/route-guidance.js?v=20261225-passages"></script>
-<script src="../world/featured-routes.js?v=20261212-wind"></script>
+<script src="../world/featured-routes.js?v=20261228-pacing"></script>
 <script src="../world/horse-riding.js?v=20261030-reins"></script>
 <script src="../world/horse-gait.js?v=20261212-saddle"></script>
 <script src="../world/horse-sound.js?v=20261024-phrase"></script>
 <script src="../world/horse-wake.js?v=20261022-voyage"></script>
 <script src="../world/flow-effects.js?v=20261024-bow"></script>
 <script src="../world/journey-climate.js?v=20261022-voyage"></script>
+<script src="../world/nearby-solids.js?v=20261228-pacing"></script>
 <script src="../world/travel-camera.js?v=20261213-seat"></script>
 <script src="../world/horse-archery.js?v=20261025-bow-response"></script>
 <script src="../world/encounter-director.js?v=20261211-sky-patrol"></script>
@@ -1053,6 +1054,9 @@ function ageLand(colour, offset) {
 
 // ---------------------------------------------------------------- world state (global views rebuilt from loaded chunks)
 let colliders = [], rails = [], streams = [], updrafts = [], motes = [], finds = [];
+const sceneryIndex=WindNearbySolids.create();
+const nearby=(x,z,reach)=>sceneryIndex.near(colliders,x,z,reach);
+const cameraBoxes=(a,b)=>nearby(a.x,a.z,Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))+1);
 const gotMotes = new Set(), foundKeys = new Set(store.get('windlover.found4', []));
 let CUR = null; // chunk/landmark being built
 let T = BIOMES.azure; // prop palette of the chunk being built
@@ -1112,8 +1116,7 @@ function ground(x, z, y) {
     }
     const tr=NAV?NAV.surface(x,z,y-HOVER):tourAt(x,z);
     if (tr && tr.d < tr.half + 0.5 && y >= tr.y - 0.25 && tr.y + 0.14 >= h - 0.05) { h = tr.y + 0.14; GI.n.set(-tr.grade * tr.tx, 1, -tr.grade * tr.tz).normalize(); GI.water = false; GI.roof = true; }
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
+    for (const c of nearby(x,z)) {
       if (c.ramp) {
         if (!inFoot(c, x, z, 0)) continue;
         const dx = x - c.x, dz = z - c.z, lz = dx * c.s + dz * c.c, hr = rampH(c, lz);
@@ -1262,7 +1265,11 @@ const quality = { ratio: renderer.getPixelRatio(), averageMs: 16.7, slow: 0, fas
 function adaptResolution(dt, frameMs) {
   if (document.hidden || !started || paused || frameMs > 1000) { quality.slow = quality.fast = 0; return; }
   const elapsed = Math.min(frameMs / 1000, 0.1);
-  quality.averageMs += (Math.min(frameMs, 100) - quality.averageMs) * 0.04; quality.cooldown -= elapsed;
+  // A single long frame should not cause a canvas resize. Follow sustained
+  // load over the same wall-clock interval on 60 Hz and high-refresh screens.
+  const weight = 1 - Math.exp(-Math.min(elapsed, .04) / .42);
+  quality.averageMs += (Math.min(frameMs, 65) - quality.averageMs) * weight;
+  quality.cooldown -= elapsed;
   quality.slow = quality.averageMs > 23 ? quality.slow + elapsed : 0;
   quality.fast = quality.averageMs < 17.5 ? quality.fast + elapsed : 0;
   const ceiling = Math.min(devicePixelRatio || 1, LOWQ ? 1.5 : 2);
@@ -1643,6 +1650,21 @@ function landColourSampler(){
     ageLand(col, v * 3);
   };
 }
+// Share immutable terrain indices by resolution. Each geometry owns its GPU
+// buffer so unloading one tile never invalidates a neighbouring tile.
+const tileIndices=new Map();
+function terrainIndex(n){
+  if(tileIndices.has(n))return new THREE.BufferAttribute(tileIndices.get(n),1);
+  const indices=new Uint16Array(n*n*6);
+  let k=0;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;
+    indices[k++]=a;indices[k++]=c;indices[k++]=b;
+    indices[k++]=b;indices[k++]=c;indices[k++]=d;
+  }
+  tileIndices.set(n,indices);
+  return new THREE.BufferAttribute(indices,1);
+}
 function buildChunkTerrain(ch) { drain(terrainSteps(ch)); }
 function islandHeight(x,z){return z<3500?-42:MON.terrain(x,z);}
 function* terrainSteps(ch) {
@@ -1664,11 +1686,9 @@ function* terrainSteps(ch) {
     }
     yield;
   }
-  const idx = [];
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(terrainIndex(n));
   geo.computeBoundingSphere();
   ch.land=geo;
   const terrainMesh=new THREE.Mesh(geo,terrainMat);terrainMesh.userData.surface='terrain';ch.group.add(terrainMesh);
@@ -2723,10 +2743,11 @@ function garden(ch,m,x,z,yaw,d,route,tint){
     m.plants.add(G.box,M(a,root(u,v)-.08,b,yaw+.13*Math.sin(i),1.22,.26,.54),shade(0xa6977d,.91+i*.045));
   }
 }
-function buildHamlet(ch,m){
+function* hamletSteps(ch,m){
   const ground=new Merger();ground.plot=[];ground.plants=new Merger();
   if(!hamlets.size)indexHamlets();
   for(const {x,z,yaw,tint,route} of hamlets.get(ch.key)||[]){
+    yield;
     if(!scenicClear(x,z,13))continue;
     const silk=route==='silk',alpine=route==='mountain';
     const variant=hash(Math.floor(x),Math.floor(z),483);
@@ -2870,10 +2891,11 @@ function poplarCrown(m,B,h,leaf,phase){
       r*k,h*(.216+.018*i),r*k,shade(leaf,.76+.12*i),a);
   }
 }
-function buildScenicJourney(ch){
+function* scenicSteps(ch){
   if(biomeMode!=='journey')return;
   const solid=new Merger(),leaves=new Merger(),firstCollider=CUR.colliders.length;let count=0;
   for(const site of scenicJourney.at(ch.cx,ch.cz)){
+    yield;
     const {x,z,yaw,style,seed}=site,snow=site.route==='mountain'?WindJourneyClimate.mountain(x,z,heightAt(x,z)).snow:0;
     if(style==='fins'||style==='white-bands'){
       const pale=style==='white-bands',parts=3+(seed%3);
@@ -2952,7 +2974,7 @@ function buildScenicJourney(ch){
     }
   }
   for(let i=firstCollider;i<CUR.colliders.length;i++)CUR.colliders[i].scenic=true;
-  buildHamlet(ch,solid);
+  yield* hamletSteps(ch,solid);
   for(const [m,mat]of [[solid,propMat],[leaves,propMat]])if(m.p.length){const mesh=new THREE.Mesh(m.build(),mat);mesh.userData.scenicJourney={count,styles:[...new Set(scenicJourney.at(ch.cx,ch.cz).map(s=>s.style))]};ch.group.add(mesh);}
 }
 // A group of short blades shares a root, not a row of upright cones.
@@ -3037,12 +3059,14 @@ function indexHighlandGroves(){
     }
   }
 }
-function buildHighlandGroves(ch){
+function* groveSteps(ch){
   if(ch.x0<5800||ch.x0>49000||(ch.x0>24800&&ch.x0<31200))return;
   if(!highlandGroves.size)indexHighlandGroves();
   const sites=highlandGroves.get(ch.key);if(!sites)return;
   const m=new Merger();
+  let batch=0;
   for(const {x,z,pass,height,tint} of sites){
+    if(++batch%12===0)yield;
     if(!scenicClear(x,z,4))continue;
     const y=heightAt(x,z);
     if(Math.abs(heightAt(x+3,z)-y)>2||Math.abs(heightAt(x,z+3)-y)>2)continue;
@@ -3117,14 +3141,23 @@ function buildCanyon(ch){
   }
   for(const [merger,material,tag]of [[rocks,propMat,'canyon-rock'],[river,canyonWaterMat,'canyon-river']])if(merger.p.length){const mesh=new THREE.Mesh(merger.build(),material);mesh.userData.surface=tag;ch.group.add(mesh);}
 }
-function buildFeaturedRoad(ch) {
+// Preserve construction order at intersections without scanning the
+// entire Central road network on every 480 m tile.
+const roadTiles=new Map();
+for(const path of TOURS.paths)if(path.realm!=='monsoon')for(const seg of path.segments){
+  const key=Math.floor((seg.a.x+seg.b.x)/(2*CH))+','+Math.floor((seg.a.z+seg.b.z)/(2*CH));
+  if(!roadTiles.has(key))roadTiles.set(key,[]);
+  roadTiles.get(key).push(seg);
+}
+function* featuredRoadSteps(ch) {
   if (biomeMode !== 'journey') return;
   const road = new Merger(), stone = new Merger(), lining = new Merger(), asphalt = new THREE.Color(0x646461),snowRoad=new THREE.Color(0xb0b9bd),roadMix=new THREE.Color(),vergeStart=new THREE.Color();
   const course=[],shoulder=[],concrete=new Merger(),boundary=[],earthTint=[],colour=landColourSampler();
   const vertex=(p,side,up=.14)=>{const x=p.x+p.nx*side,z=p.z+p.nz*side,y=p.y;return new V3(x,y+up,z);};
-  for (const path of TOURS.paths) if(path.realm!=='monsoon') for (const seg of path.segments) {
-    const a = seg.a, b = seg.b, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
-    if (Math.floor(x / CH) !== ch.cx || Math.floor(z / CH) !== ch.cz) continue;
+  let batch=0;
+  for (const seg of roadTiles.get(ch.key)||[]) {
+    if(++batch%6===0)yield;
+    const {path,a,b}=seg,x=(a.x+b.x)/2,z=(a.z+b.z)/2;
     const h = seg.half, yaw = Math.atan2(seg.tx, seg.tz), y = (a.y + b.y) / 2, mode = path.id === 'mountain' ? TOURS.tunnel(x) : null,roof=TOURS.hasPanel(seg),roofY=TOURS.shelterHeight;
     const high=y-heightAt(x,z);
     {
@@ -3257,6 +3290,7 @@ function buildFeaturedRoad(ch) {
     }
   }
   for(const junction of TOURS.junctions){
+    if(Math.abs(junction.x-ch.x0-CH/2)>CH/2+70||Math.abs(junction.z-ch.z0-CH/2)>CH/2+70)continue;
     const r=TOURS.nearest(junction.x,junction.z),yaw=Math.atan2(r.tx,r.tz);let point=null;
     for(const distance of [38,-38,52,-52,68,-68]){
       const x=junction.x+r.nx*distance,z=junction.z+r.nz*distance;
@@ -3307,7 +3341,8 @@ function buildFeaturedVista() {
   if(biomeMode!=='journey')return;
   if(realm==='monsoon'){
     BAY.build({THREE,G,M,Merger,canvasTex,sky:skyMat.uniforms,colliders:HOME.colliders},featuredVista,TOURS);
-    MON.build({THREE,G,M,Merger,heightAt,sky:skyMat.uniforms,addSolid:(x,z,yaw,hw,hd,bottom,top)=>HOME.colliders.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,bottom,top})},featuredVista,TOURS);rebuildGlobals();return;}
+    MON.build({THREE,G,M,Merger,heightAt,sky:skyMat.uniforms,addSolid:(x,z,yaw,hw,hd,bottom,top)=>HOME.colliders.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hw,hd,bottom,top})},featuredVista,TOURS);
+    WindIslandVista.index(THREE,featuredVista);rebuildGlobals();return;}
   const addSite=(x,z,style,scale=1)=>{
     const clearance=(style==='aqueduct'?125:95)*scale+20;
     if(tourReserved(x,z,clearance)||lineReserved(x,z,clearance)||highway(x,z).d<clearance||lakeE(x,z)<1.12)return;
@@ -3709,13 +3744,13 @@ function* chunkSteps(ch, rng) {
   if(realm==='monsoon'){yield;world.add(ch.group);chunks.set(ch.key,ch);return;}
   buildChunkRoads(ch, rng); yield;
   buildChunkHighway(ch); yield;
-  buildFeaturedRoad(ch); yield;
+  yield* featuredRoadSteps(ch); yield;
   buildCanyon(ch); yield;
   buildMountainRiver(ch); yield;
-  buildScenicJourney(ch); yield;
+  yield* scenicSteps(ch); yield;
   buildChunkRailway(ch); yield;
   yield* propSteps(ch, rng);
-  if(biomeMode==='journey'){buildHighlandGroves(ch);yield;yield* waysideSteps(ch);}
+  if(biomeMode==='journey'){yield* groveSteps(ch);yield;yield* waysideSteps(ch);}
   if(biomeMode==='journey')shadeFootings(ch);
   buildChunkWinds(ch, rng); yield;
   if (rng() < 0.34 && (ch.cx || ch.cz)) {
@@ -4189,17 +4224,27 @@ function cancelStreaming() {
   if (streamingChunk) { streamingChunk.steps.return(); disposeGroup(streamingChunk.ch.group); streamingChunk = null; }
   if (streamingFar) { streamingFar.return(); streamingFar = null; }
 }
+let settledTile = null;
 function updateChunks(force) {
   if(realm==='monsoon'&&P.pos.z<1950){
     if(force||chunks.size||farMesh){
-      cancelStreaming();farKey=null;
-      for(const c of chunks.values())disposeGroup(c.group);chunks.clear();rebuildGlobals();
+      cancelStreaming();farKey=null;settledTile=null;
+      for(const c of chunks.values())disposeGroup(c.group);chunks.clear();detailFootprint.update(chunks);
       for(const mesh of [farMesh,farLine,rangeMesh])if(mesh){mesh.geometry.dispose();scene.remove(mesh);}
       farMesh=farLine=rangeMesh=null;
     }
     return;
   }
-  const at = performance.now(), deadline = at + 3, pcx = Math.floor(P.pos.x / CH), pcz = Math.floor(P.pos.z / CH);
+  const at = performance.now(), deadline = at + (quality.averageMs>22?1.25:2), pcx = Math.floor(P.pos.x / CH), pcz = Math.floor(P.pos.z / CH);
+  // Landmark and mountain boundaries need not coincide with terrain tiles.
+  // Skip the neighbourhood scan only once all three have settled.
+  if (!force && settledTile?.x===pcx && settledTile.z===pcz &&
+      (realm==='monsoon'||(lastRX===Math.floor(P.pos.x/RG) && lastRZ===Math.floor(P.pos.z/RG) &&
+       rangeX!==null && Math.abs(P.pos.x-rangeX)<=5000))) {
+    streamStats.lastMs=0;
+    return;
+  }
+  settledTile=null;
   let dirty = false;
   if (force) cancelStreaming();
   for (const [k, c] of chunks) if (Math.abs(c.cx - pcx) > RAD + 1 || Math.abs(c.cz - pcz) > RAD + 1) { disposeGroup(c.group); chunks.delete(k); dirty = true; }
@@ -4219,9 +4264,17 @@ function updateChunks(force) {
     if (!streamingFar && !need.length) updateFar(false);
     while (streamingFar && performance.now() < deadline) if (streamingFar.next().done) { streamingFar = null; streamStats.farUpdates++; }
   }
-  if ((force || performance.now() < deadline) && (force || rangeX === null || Math.abs(P.pos.x - rangeX) > 5000)) buildRanges(Math.round(P.pos.x / 1000) * 1000);
-  if (updateLandmarks(force, deadline)) dirty = true;
-  if (dirty) rebuildGlobals();
+  // Island chunks contain only relief. The road and solid batches have
+  // already been installed. Keep the live collision and projectile grids.
+  if (realm==='monsoon') {
+    if(dirty)detailFootprint.update(chunks);
+  } else {
+    if ((force || performance.now() < deadline) && (force || rangeX === null || Math.abs(P.pos.x - rangeX) > 5000)) buildRanges(Math.round(P.pos.x / 1000) * 1000);
+    if (updateLandmarks(force, deadline)) dirty = true;
+    if (dirty) rebuildGlobals();
+  }
+  if ((force || !need.length) && !streamingChunk && !streamingFar && farKey===pcx+','+pcz &&
+      (realm==='monsoon' || !landmarkQueue.length)) settledTile={x:pcx,z:pcz};
   if (!force) { streamStats.lastMs = performance.now() - at; streamStats.maxMs = Math.max(streamStats.maxMs, streamStats.lastMs); }
 }
 const FAR = 7600, FAR_SEG = LOWQ ? 76 : 104;
@@ -4251,13 +4304,11 @@ function* farSteps(cx, cz) {
     }
     yield;
   }
-  const idx = [];
-  // The live footprint masks even partial triangles and restores the coarse floor when detail unloads.
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d);
-  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(terrainIndex(n));
+  g.computeVertexNormals();
+  yield;
   if (farMesh) { farMesh.geometry.dispose(); scene.remove(farMesh); }
   farMesh = new THREE.Mesh(g, farMat); farMesh.renderOrder = -1;farMesh.userData.surface='far-terrain';scene.add(farMesh);
   // The line continues beyond the detailed tiles, so a distant span can be approached rather than popping in.
@@ -4419,21 +4470,52 @@ function rebuildAll() {
 }
 
 // ---------------------------------------------------------------- fx tied to loaded features
-let streamPts = null, streamParts = [], updraftPts = null, updraftParts = [], motePts = null;
+// Reuse the three point batches across publications. A new tile can change
+// the number of particles without forcing a material and GPU buffer rebuild.
+function particleBatch(size,color,opacity=1,blending=THREE.NormalBlending) {
+  const points=new THREE.Points(new THREE.BufferGeometry(),
+    new THREE.PointsMaterial({size,map:dotTex,transparent:true,depthWrite:false,color,opacity,blending}));
+  points.frustumCulled=false;
+  fxGroup.add(points);
+  return points;
+}
+const streamPts=particleBatch(.55,0xffffff,.9),updraftPts=particleBatch(.9,0xfffbea,.85);
+const motePts=particleBatch(2.4,0xfff0a8,1,THREE.AdditiveBlending);
+const streamParts=[],updraftParts=[],particlePhases=new WeakMap();
+function sizeParticles(points,count) {
+  if(count>(points.geometry.attributes.position?.count||0)){
+    const capacity=THREE.MathUtils.ceilPowerOfTwo(count);
+    points.geometry.dispose();
+    points.geometry=new THREE.BufferGeometry();
+    points.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage));
+  }
+  points.geometry.setDrawRange(0,count);
+  points.visible=count>0;
+}
 function rebuildFx() {
-  for (const o of [streamPts, updraftPts, motePts]) if (o) { o.geometry.dispose(); o.material.dispose(); fxGroup.remove(o); }
   const per = streams.length ? Math.min(150, Math.floor((LOWQ ? 1100 : 1700) / streams.length)) : 0;
-  streamParts = [];
-  for (let s = 0; s < streams.length; s++) for (let i = 0; i < per; i++) streamParts.push({ s, u: Math.random(), ox: (Math.random() - 0.5) * 3, oy: (Math.random() - 0.5) * 2.2, sp: 0.8 + Math.random() * 0.5 });
-  streamPts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, streamParts.length) * 3), 3)),
-    new THREE.PointsMaterial({ size: 0.55, map: dotTex, transparent: true, depthWrite: false, color: 0xffffff, opacity: 0.9 }));
-  updraftParts = [];
-  for (let u = 0; u < updrafts.length; u++) for (let i = 0; i < 60; i++) updraftParts.push({ u, a: Math.random() * TAU, r: Math.random(), t: Math.random(), sp: 0.6 + Math.random() * 0.6 });
-  updraftPts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, updraftParts.length) * 3), 3)),
-    new THREE.PointsMaterial({ size: 0.9, map: dotTex, transparent: true, depthWrite: false, color: 0xfffbea, opacity: 0.85 }));
-  motePts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, motes.length) * 3), 3)),
-    new THREE.PointsMaterial({ size: 2.4, map: dotTex, transparent: true, depthWrite: false, color: 0xfff0a8, blending: THREE.AdditiveBlending }));
-  for (const o of [streamPts, updraftPts, motePts]) { o.frustumCulled = false; fxGroup.add(o); }
+  // Preserve each feature's phase when an unrelated tile arrives or leaves.
+  streamParts.length=0;
+  for(const stream of streams){
+    let parts=particlePhases.get(stream);
+    if(!parts)particlePhases.set(stream,parts=[]);
+    for(let i=0;i<per;i++){
+      if(!parts[i])parts.push({stream,u:Math.random(),ox:(Math.random()-.5)*3,oy:(Math.random()-.5)*2.2,sp:.8+Math.random()*.5});
+      streamParts.push(parts[i]);
+    }
+  }
+  updraftParts.length=0;
+  for(const updraft of updrafts){
+    let parts=particlePhases.get(updraft);
+    if(!parts){
+      parts=Array.from({length:60},()=>({updraft,a:Math.random()*TAU,r:Math.random(),t:Math.random(),sp:.6+Math.random()*.6}));
+      particlePhases.set(updraft,parts);
+    }
+    updraftParts.push(...parts);
+  }
+  sizeParticles(streamPts,streamParts.length);
+  sizeParticles(updraftPts,updraftParts.length);
+  sizeParticles(motePts,motes.length);
 }
 // clouds follow the traveller
 const clouds = [];
@@ -4452,6 +4534,7 @@ for (let i = 0; i < (LOWQ ? 26 : 40); i++) {
   const sc = 380 + Math.random() * 420; sp.scale.set(sc, sc * 0.42, 1); sp.visible = false; scene.add(sp); cloudSea.push(sp);
 }
 // wind seeds: drift with the prevailing wind around the rider
+let seedPhase=0;
 const SEEDS = LOWQ ? 90 : 140, seedPos = new Float32Array(SEEDS * 3), seeds = [];
 const seedPts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(seedPos, 3)),
   new THREE.PointsMaterial({ size: 0.35, map: dotTex, transparent: true, depthWrite: false, color: 0xffffff, opacity: 0.8 }));
@@ -5311,7 +5394,7 @@ function autoHop() {
   if (P.ajCD > 0 || P.dead || !(P.grounded || P.coyote > 0)) return;
   const hs = Math.hypot(P.vel.x, P.vel.z); if (hs < 12) return;
   const ux = P.vel.x / hs, uz = P.vel.z / hs, feet = P.pos.y - HOVER, reach = hs * 0.6;
-  const near = colliders.filter((c) => !c.noHop && !(c.hw < 0.6 && c.hd < 0.6) && Math.hypot(c.x - P.pos.x, c.z - P.pos.z) < reach + Math.max(c.hw, c.hd) + 6);
+  const near = nearby(P.pos.x,P.pos.z,reach+6).filter((c) => !c.noHop && !(c.hw < 0.6 && c.hd < 0.6) && Math.hypot(c.x - P.pos.x, c.z - P.pos.z) < reach + Math.max(c.hw, c.hd) + 6);
   if (!near.length) return;
   for (let d = 2; d <= reach; d += 2) {
     const qx = P.pos.x + ux * d, qz = P.pos.z + uz * d; let need = -Infinity;
@@ -5352,7 +5435,7 @@ function crash() {
   if (shellsOn && vehKey!=='horse') { spawnFormation('chase'); const f = forms[forms.length - 1]; f.pos.set(P.pos.x - fwd.x * 260, P.pos.y + 40, P.pos.z - fwd.z * 260); for (const d of f.drones) d.copy(f.pos); }
 }
 function collide() {
-  for (const c of colliders) {
+  for (const c of nearby(P.pos.x,P.pos.z,6)) {
     if (c.hw < 0.6 && c.hd < 0.6) continue; // lamp posts and poles: ride straight through
     const dx = P.pos.x - c.x, dz = P.pos.z - c.z, r = Math.max(c.hw, c.hd) + 4;
     if (dx * dx + dz * dz > r * r * 2) continue;
@@ -6144,7 +6227,7 @@ function spawnFormation(forceMode,giant=false) {
     const floor=surfaceAt(sx,sz),deck=a?.y??('loop'in road?routeY(road,x):deckAt(x,z));
     const nearTour=tourAt(sx,sz),nearRail=railway(sx,sz),railMargin=nearRail.d-nearRail.half,nearHW=highway(sx,sz);
     const margin=Math.min(nearTour?nearTour.d-nearTour.half:Infinity,railMargin,nearHW.d-HW_HALF,roadDist(sx,sz)-6);
-    const clear=colliders.every(c=>Math.hypot(c.x-sx,c.z-sz)>c.hw+c.hd+7);
+    const clear=nearby(sx,sz,7).every(c=>Math.hypot(c.x-sx,c.z-sz)>c.hw+c.hd+7);
     // A cut, viaduct, shoreline or building is not a suitable emplacement. Keep an aerial slot instead.
     if(Math.abs(floor-deck)<10&&margin>5&&floor>(inBay()?1:WATER+2)&&clear){
       const d=f.drones[n-1];d.set(sx,floor+3.45,sz);d.sentry=true;d.yaw=Math.atan2(-tx,-tz);
@@ -6174,13 +6257,13 @@ function assaultMove(f,dt,fx,fz,hs){
 }
 function clearEnemyBody(d){
   d.y=Math.max(d.y,surfaceAt(d.x,d.z)+9,surfaceAt(d.x-7,d.z)+4,surfaceAt(d.x+7,d.z)+4,surfaceAt(d.x,d.z-7)+4,surfaceAt(d.x,d.z+7)+4);
-  for(const c of colliders){const x=(d.x-c.x)*c.c-(d.z-c.z)*c.s,z=(d.x-c.x)*c.s+(d.z-c.z)*c.c;
+  for(const c of nearby(d.x,d.z,13)){const x=(d.x-c.x)*c.c-(d.z-c.z)*c.s,z=(d.x-c.x)*c.s+(d.z-c.z)*c.c;
     if(Math.abs(x)<c.hw+9&&Math.abs(z)<c.hd+9&&d.y>c.bottom-9&&d.y<c.top+9)d.y=c.top+10;
   }
 }
 function defenceVisible(d,onScreen=false){
   if(onScreen){camera.updateMatrixWorld();const p=d.clone().project(camera);if(Math.abs(p.x)>1.02||Math.abs(p.y)>1.02||p.z< -1||p.z>1)return false;}
-  const eye={x:P.pos.x,y:P.pos.y+2.8,z:P.pos.z};if(WindTravelCamera.boomFraction(eye,d,colliders)<.98)return false;
+  const eye={x:P.pos.x,y:P.pos.y+2.8,z:P.pos.z};if(WindTravelCamera.boomFraction(eye,d,cameraBoxes(eye,d))<.98)return false;
   for(const u of [.2,.4,.6,.8])if(surfaceAt(lerp(eye.x,d.x,u),lerp(eye.z,d.z,u))>lerp(eye.y,d.y,u)-.2)return false;
   return true;
 }
@@ -6333,7 +6416,7 @@ function updateSweeper(d,f,dt,previous,fx,fz,canQueue){
   }else if(s.phase!=='gone'){
     WindSweeper.position(s,sweeperPosition);d.set(sweeperPosition.x,sweeperPosition.y,sweeperPosition.z);
     if((s.phase==='dive'||wasDiving)&&dt>0){
-      let blocked=WindTravelCamera.boomFraction(sweeperBefore,d,colliders)<.999;
+      let blocked=WindTravelCamera.boomFraction(sweeperBefore,d,cameraBoxes(sweeperBefore,d))<.999;
       for(const u of [.25,.5,.75,1])if(surfaceAt(lerp(sweeperBefore.x,d.x,u),lerp(sweeperBefore.z,d.z,u))+.8>lerp(sweeperBefore.y,d.y,u))blocked=true;
       if(blocked){d.copy(sweeperBefore);WindSweeper.abortDive(s,d);return true;}
       const hit=WindMissiles.swept(sweeperBefore.x-previous.x,sweeperBefore.y-previous.y-HIT_HEIGHT,sweeperBefore.z-previous.z,d.x-P.pos.x,d.y-P.pos.y-HIT_HEIGHT,d.z-P.pos.z);
@@ -6875,7 +6958,7 @@ function saddleScreen(){
 }
 function clearBowLine(d){
   const eye={x:P.pos.x,y:P.pos.y+2.8,z:P.pos.z};
-  if(WindTravelCamera.boomFraction(eye,d,colliders)<.98)return false;
+  if(WindTravelCamera.boomFraction(eye,d,cameraBoxes(eye,d))<.98)return false;
   for(const u of [.25,.5,.75])if(surfaceAt(lerp(eye.x,d.x,u),lerp(eye.z,d.z,u))>lerp(eye.y,d.y,u)-.2)return false;
   return true;
 }
@@ -7150,7 +7233,7 @@ function updatePalette(dt, snap) {
   scene.fog.color.copy(skyMat.uniforms.hor.value); renderer.setClearColor(scene.fog.color);
   scene.fog.near = lerp(280, 650, altK); scene.fog.far = lerp(lerp(4300,5800,altK),lakeSky.fog,lakeBlend);
   rangeMat.color.setScalar(0.62*lerp(1,.42,lakeSky.night*lakeBlend)); rangeMat.emissive.copy(scene.fog.color).multiplyScalar(0.42 - altK * 0.12);
-  for(const mesh of featuredVista.children)if(mesh.userData.foldedRange){
+  if(journey)for(const mesh of featuredVista.children)if(mesh.userData.foldedRange){
     mesh.material.color.setRGB(1,1,1).lerp(lakeSkyMix.setHex(0xf1aaa1),.7*lakeSky.sunset*lakeBlend).lerp(lakeSkyMix.setHex(0x273955),lakeSky.night*lakeBlend);
   }
   hemi.color.copy(pal.hemiSky); hemi.groundColor.copy(pal.hemiGround); hemi.intensity = pal.hemiI * .91 * lerp(1,.65,1-lakeLight);
@@ -7169,7 +7252,7 @@ function updatePalette(dt, snap) {
   const islandDay=realm==='monsoon'?smooth(2300,4500,P.pos.z):0;
   skyMat.uniforms.localSky.value=islandDay;
   if(realm==='monsoon'){
-    const zone=MON.stage(P.pos.x,P.pos.z),weather=MON.weather(P.pos.x,P.pos.z,t);
+    const zone=MON.stage(P.pos.x,P.pos.z),weather=WindRegionalAtmosphere.weather(zone,t);
     monsoonSkyTop.setRGB(...weather.top);monsoonSkyHor.setRGB(...weather.hor);skyMat.uniforms.top.value.lerp(monsoonSkyTop,.92);skyMat.uniforms.hor.value.lerp(monsoonSkyHor,.92);skyMat.uniforms.bot.value.lerp(monsoonSkyHor,.78);skyMat.uniforms.stars.value=weather.stars;skyMat.uniforms.cloudColour.value.setRGB(...weather.cloudColour);skyMat.uniforms.cloudCover.value=weather.cover;skyMat.uniforms.cloudForm.value=weather.form;scene.fog.color.copy(skyMat.uniforms.hor.value);renderer.setClearColor(scene.fog.color);scene.fog.near=320;scene.fog.far=weather.fog;waterMat.color.setHex(['okinawa','ryukyu','straits'].includes(zone.id)?0x419baf:0x659b9b);
     skyMat.uniforms.islandAir.value.set(weather.bank,weather.glow,weather.night,weather.aurora);
     skyMat.uniforms.reef.value=weather.reef*islandDay;
@@ -7237,7 +7320,7 @@ function updateVisuals(dt) {
     if (dt > 0 && rumble > 0) { camera.position.x += (Math.random() - 0.5) * rumble; camera.position.y += (Math.random() - 0.5) * rumble; }
     camera.position.y += suspY * (vehKey==='horse'?.02:.08); // the ride comes through to the eye, softened
     if(inBay()&&cameraRoad?.path===BAY.path)BAY.frame(cameraRoad,camera.position);
-    const anchor={x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},fraction=WindTravelCamera.boomFraction(anchor,camera.position,colliders);
+    const anchor={x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},fraction=WindTravelCamera.boomFraction(anchor,camera.position,cameraBoxes(anchor,camera.position));
     travelCam.boom=fraction<travelCam.boom?fraction:lerp(travelCam.boom,fraction,1-Math.exp(-2.5*cameraDt));
     camera.position.set(lerp(anchor.x,camera.position.x,travelCam.boom),lerp(anchor.y,camera.position.y,travelCam.boom),lerp(anchor.z,camera.position.z,travelCam.boom));
     if(P.inTunnel&&cameraRoad?.path){const off=(camera.position.x-cameraRoad.cx)*cameraRoad.nx+(camera.position.z-cameraRoad.cz)*cameraRoad.nz;
@@ -7268,6 +7351,7 @@ function updateVisuals(dt) {
     if(ch.crops)ch.crops.visible=near;
   }
   sky.position.copy(camera.position);
+  if(realm==='monsoon')WindIslandVista.cull(featuredVista,camera,scene.fog.far);
   if(inBay())BAY.clearView(P.pos,camera.position);
   if(realm==='central'&&vehKey==='horse'&&started&&!P.dead&&biomeMode==='journey'&&!reducedJourneyMotion){
     const road=P.routeTrack,detour=road?.endsWith('-roam');
@@ -7444,40 +7528,44 @@ function updateVisuals(dt) {
   lineGeo.attributes.position.needsUpdate = true;
   lineMat.opacity = 0; // Wind is carried by the grass and floating seeds, not racing streaks.
 
-  // wind seeds, recycled in a box around the rider
+  // Keep every mote moving at the display rate. Only re-sample its floor
+  // after wrapping or on its turn. Physics and missiles still use live heights.
+  if(dt>0)seedPhase=(seedPhase+1)%6;
   for (let i = 0; i < SEEDS; i++) {
     const s = seeds[i];
     s.x += windDir.x * 26 * dt + Math.sin(t * 2 + i) * 0.4 * dt; s.z += windDir.z * 26 * dt; s.y += Math.sin(t * 1.3 + i * 1.7) * 0.6 * dt;
     let rx = s.x - P.pos.x, rz = s.z - P.pos.z;
     if (rx > 60) s.x -= 120; if (rx < -60) s.x += 120; if (rz > 60) s.z -= 120; if (rz < -60) s.z += 120;
     if (Math.abs(s.x - P.pos.x) > 60 || Math.abs(s.z - P.pos.z) > 60) { s.x = P.pos.x + (Math.random() - 0.5) * 120; s.z = P.pos.z + (Math.random() - 0.5) * 120; }
-    const gh = surfaceAt(s.x, s.z);
-    if (s.y < gh + 0.4 || s.y > gh + 9) s.y = gh + 0.5 + Math.random() * 7;
+    if(Math.abs(rx)>60||Math.abs(rz)>60||i%6===seedPhase){
+      const gh = surfaceAt(s.x, s.z);
+      if (s.y < gh + 0.4 || s.y > gh + 9) s.y = gh + 0.5 + Math.random() * 7;
+    }
     seedPos[i * 3] = s.x; seedPos[i * 3 + 1] = s.y; seedPos[i * 3 + 2] = s.z;
   }
   seedPts.geometry.attributes.position.needsUpdate = true;
 
-  if (streamPts && streams.length) {
+  if (streamPts.visible) {
     const sp = streamPts.geometry.attributes.position.array;
     for (let i = 0; i < streamParts.length; i++) {
-      const q = streamParts[i], s = streams[q.s];
+      const q = streamParts[i], s = q.stream;
       q.u += (34 * q.sp / s.len) * dt; q.u -= Math.floor(q.u);
       const f = q.u * (s.pts.length - 1), j = Math.min(Math.floor(f), s.pts.length - 1), w = f - j, a = s.pts[j], b = s.pts[Math.min(j + 1, s.pts.length - 1)], tg = s.tans[j];
       sp[i * 3] = lerp(a.x, b.x, w) - tg.z * q.ox; sp[i * 3 + 1] = lerp(a.y, b.y, w) + q.oy; sp[i * 3 + 2] = lerp(a.z, b.z, w) + tg.x * q.ox;
     }
     streamPts.geometry.attributes.position.needsUpdate = true;
   }
-  if (updraftPts && updrafts.length) {
+  if (updraftPts.visible) {
     const up = updraftPts.geometry.attributes.position.array;
     for (let i = 0; i < updraftParts.length; i++) {
-      const q = updraftParts[i], u = updrafts[q.u];
+      const q = updraftParts[i], u = q.updraft;
       q.t += dt * q.sp * 14 / (u.top - u.base); q.t -= Math.floor(q.t); q.a += dt * 0.8;
       const r = u.r * Math.sqrt(q.r);
       up[i * 3] = u.x + Math.cos(q.a) * r; up[i * 3 + 1] = u.base + q.t * (u.top - u.base); up[i * 3 + 2] = u.z + Math.sin(q.a) * r;
     }
     updraftPts.geometry.attributes.position.needsUpdate = true;
   }
-  if (motePts && motes.length) {
+  if (motePts.visible) {
     const mp = motePts.geometry.attributes.position.array;
     for (let i = 0; i < motes.length; i++) { const m = motes[i]; mp[i * 3] = m.p.x; mp[i * 3 + 1] = m.got ? -9999 : m.p.y + Math.sin(t * 2 + m.ph) * 0.35; mp[i * 3 + 2] = m.p.z; }
     motePts.geometry.attributes.position.needsUpdate = true;
@@ -7535,6 +7623,13 @@ const sfx = (() => {
       eng.a.start(); eng.b.start(); eng.lfo.start();
     } catch (e) { ctx = null; }
   }
+  // The engine and wind are continuous nodes. Silence them while stationary
+  // behind a menu or in a background tab, leaving the music bus independent.
+  function syncEffects() {
+    if (!master) return;
+    const level = on && !document.hidden && !paused ? .7 : 0;
+    master.gain.setTargetAtTime(level,ctx.currentTime,.025);
+  }
   function burst(freq, q, dur, vol, sweep) {
     if (!ctx) return;
     const now = ctx.currentTime, src = ctx.createBufferSource(); src.buffer = noiseBuf;
@@ -7549,7 +7644,8 @@ const sfx = (() => {
     get context() { return ctx; },
     get on() { return on; },
     get output() { return mix; },
-    toggle() { on = !on;if(!on)weaponPlayer?.stop(); if (master) master.gain.setTargetAtTime(on ? 0.7 : 0, ctx.currentTime, .025); return on; },
+    syncEffects,
+    toggle() { on = !on; if(!on)weaponPlayer?.stop(); syncEffects(); return on; },
     resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); },
     carve(k, water) {
       if (!ctx) return; const now = ctx.currentTime;
@@ -7793,8 +7889,8 @@ function setVehicle(k) {
 }
 
 let last = performance.now();
-function openSheet(sel) { resetRidingInput();$(sel).hidden = false; paused = true;sfx.stopHooves();sfx.stopWeapons(); }
-function closeSheet(sel) { $(sel).hidden = true;if(sel==='#tuneSheet')$('#tuneSheet').classList.remove('previewing'); paused = false; last = performance.now();if(started){renderer.domElement.tabIndex=0;renderer.domElement.focus({preventScroll:true});} }
+function openSheet(sel) { resetRidingInput();$(sel).hidden = false; paused = true;sfx.stopHooves();sfx.stopWeapons();sfx.syncEffects(); }
+function closeSheet(sel) { $(sel).hidden = true;if(sel==='#tuneSheet')$('#tuneSheet').classList.remove('previewing'); paused = false; sfx.syncEffects(); last = performance.now();if(started){renderer.domElement.tabIndex=0;renderer.domElement.focus({preventScroll:true});} }
 
 const TUNE = [
   ['maxSpeed', '最高速度', 20, 180, 1, (v) => Math.round(v * 3.6) + 'km/h'],
@@ -7917,6 +8013,8 @@ function begin(randomStart) {
     (isTouch ? 'ドラッグで操作　上で前傾・下でブレーキ・下＋左右でドリフト' : 'A・D 曲がる　W 前傾　S ブレーキ　S＋A・D ドリフト　R 立て直す') + '<br>段差は最高速で滑空、越えられる障害物は自動で跳ぶ';
   renderer.domElement.tabIndex=0;renderer.domElement.focus({preventScroll:true});
   setTimeout(() => { hint.style.opacity = 0; }, 7000);
+  if(randomStart||!featured||biomeMode!=='journey')
+    window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
   if(randomStart||!featured)toast(randomStart ? 'どこかの道の上' : '太陽の方へ', '針は、奥を指している', 3000);
 }
 $('#btnGo').addEventListener('click', () => begin(false));
@@ -8003,13 +8101,21 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { inp.keys[e.code] = false; keyAxis(); if (e.code === 'Space') inp.jumpHeld = false; });
 window.addEventListener('blur', () => { resetRidingInput();sfx.stopHooves();sfx.stopWeapons();inp.keys = {}; keyAxis(); inp.jumpHeld = false; store.set('windlover.dist4', P.dist); });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetRidingInput();sfx.stopHooves();sfx.stopWeapons();}});
-window.addEventListener('resize', () => { resetRidingInput();renderer.setSize(innerWidth, innerHeight); applyLens();if(!$('#tuneSheet').hidden)buildTune(); });
+document.addEventListener('visibilitychange',()=>{last=performance.now();lastMenuDraw=-Infinity;sfx.syncEffects();if(document.hidden){resetRidingInput();sfx.stopHooves();sfx.stopWeapons();}});
+window.addEventListener('resize', () => { lastMenuDraw=-Infinity;resetRidingInput();renderer.setSize(innerWidth, innerHeight); applyLens();if(!$('#tuneSheet').hidden)buildTune(); });
 
 // ---------------------------------------------------------------- loop
+let lastMenuDraw=-Infinity;
 function frame(now) {
   requestAnimationFrame(frame);
   const frameMs = Math.max(0, now - last), dt = clamp(frameMs / 1000, 0, 0.05); last = now;
+  if (document.hidden) return;
+  // The sheet is live DOM. A still world underneath it needs only occasional
+  // redraws. The camera editor and inspection tools retain their full cadence.
+  if (paused && $('#tuneSheet').hidden && !window.__wlCam && !window.__turretHold) {
+    if (now-lastMenuDraw<250) return;
+    lastMenuDraw=now;
+  } else lastMenuDraw=-Infinity;
   adaptResolution(dt, frameMs);
   if (started && !paused) {
     playerPrevious.copy(P.pos);
@@ -8036,6 +8142,6 @@ window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lak
 window.__wlAudio = { getContext() { sfx.init(); return sfx.context; }, getDestination() { sfx.init(); return sfx.output; }, get soundOn() { return sfx.on; } };
 })();
 </script>
-<script type="module" src="../music/game-music.mjs?v=20261227-islands" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
+<script type="module" src="../music/game-music.mjs?v=20261228-pacing" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
 </body>
 </html>

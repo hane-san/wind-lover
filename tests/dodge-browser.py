@@ -40,7 +40,7 @@ try:
               get pendingChunk(){return streamingChunk}, get pendingFar(){return streamingFar}, get landmarkQueue(){return landmarkQueue},
               get buffers(){return {bPos,bVel,bLife,bGraze}}, get paused(){return paused}, set paused(v){paused=v},
               set attack(v){shellsOn=v}, set time(v){t=v}, get time(){return t},
-              get rounds(){const a=[];for(let i=0;i<BUL;i++)if(bLife[i]>0)a.push({p:Array.from(bPos.subarray(i*3,i*3+3)),v:Array.from(bVel.subarray(i*3,i*3+3))});return a;}
+              get rounds(){const a=[];for(let i=0;i<BUL;i++)if(bLife[i]>0)a.push({p:Array.from(bPos.subarray(i*3,i*3+3)),v:Array.from(bVel.subarray(i*3,i*3+3)),gravity:bGravity[i]});return a;}
             };'''
             source = source.replace('window.__wl = {', access + '\nwindow.__wl = {')
             route.fulfill(body=source, content_type='text/html')
@@ -71,9 +71,9 @@ try:
           for(let pat=0;pat<w.combat.patternNames.length;pat++){
             reset();const x=17000;P.pos.set(x,w.railY(x)+1,w.railZ(x));
             const f={pos:P.pos.clone().add(new THREE.Vector3(230,26,0)),pat,pending:[]};q.assaultVolley(f);
-            const rounds=q.rounds.map(b=>({p:b.p,v:b.v,delay:0})).concat(f.pending.map(b=>({p:b.p.toArray(),v:b.v.toArray(),delay:b.at-q.time})));
-            check(rounds.length >= [16,19,24,20,28,32,20,28,32][pat],'Insufficient density in pattern '+pat);
-            const targets=rounds.map(b=>{const flight=230/(60-b.v[0]);return {z:b.p[2]+b.v[2]*flight-P.pos.z,y:b.p[1]+b.v[1]*flight-P.pos.y-.45};}).filter(p=>Math.abs(p.y)<w.combat.hitRadius+.35).map(p=>p.z);
+            const rounds=q.rounds.map(b=>({...b,delay:0})).concat(f.pending.map(b=>({p:b.p.toArray(),v:b.v.toArray(),gravity:b.gravity,delay:b.at-q.time})));
+            check(rounds.length >= [16,19,24,20,28,32,20,28,32,30,48,36][pat],'Insufficient density in pattern '+pat);
+            const targets=rounds.map(b=>{const flight=(b.p[0]-P.pos.x-60*b.delay)/(60-b.v[0]);return {z:b.p[2]+b.v[2]*flight-P.pos.z,y:b.p[1]+b.v[1]*flight-.5*b.gravity*flight*flight-P.pos.y-.45};}).filter(p=>Math.abs(p.y)<w.combat.hitRadius+.35).map(p=>p.z);
             const safe=[];let run=0,longest=0;for(let z=-12;z<=12;z+=.2){if(targets.every(a=>Math.abs(a-z)>w.combat.hitRadius+.3)){safe.push(z);run++;longest=Math.max(longest,run);}else run=0;}
             if(pat===0||pat===5||pat>=6)check(longest*.2>5,'A curtain closed every route through the road');
             patterns.push({pat,rounds:rounds.length,safeRoadMetres:safe.length*.2,longestRoadGap:longest*.2});
@@ -126,7 +126,10 @@ try:
           check(w.combat.bullets===800,'The stress workload dropped live rounds');
           q.clearDrones();
           // Resolution can recover, and never changes handling or bullet count.
-          q.paused=false;const before=q.quality.ratio;for(let i=0;i<240;i++)q.adaptResolution(1/60,35);const low=q.quality.ratio;
+          q.paused=false;const before=q.quality.ratio;
+          q.adaptResolution(.05,200);for(let i=0;i<120;i++)q.adaptResolution(1/60,16);
+          check(q.quality.ratio===before,'A single long frame resized the canvas');
+          for(let i=0;i<240;i++)q.adaptResolution(1/60,35);const low=q.quality.ratio;
           check(low<before && low>=.75,'Sustained load did not reduce render resolution');
           for(let i=0;i<1000;i++)q.adaptResolution(1/60,16);check(q.quality.ratio>low,'Resolution did not recover');const recovered=q.quality.ratio;for(let i=0;i<120;i++)q.adaptResolution(.05,180);check(q.quality.ratio<recovered,'Very slow frames disabled adaptive resolution');q.quality.ratio=before;q.renderer.setPixelRatio(before);q.paused=true;
           q.renderer.render=render;return{streamingMs:stats(frames),bullet800Ms:stats(bullets),atomicScenery:true,cancelStaleWork:true,adaptiveResolution:true};
@@ -145,7 +148,7 @@ try:
         result = {'vehicle': args.vehicle, 'combat': combat, 'drivingDodge': dodge, 'performance': performance, 'pageErrors': errors}
         (args.out / 'dodge-result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2))
         browser.close()
-        print('PASS: small swept hit area, rewarding grazes, nine open patterns, streaming and bounded CPU work.', flush=True)
+        print('PASS: small swept hit area, rewarding grazes, twelve open patterns, streaming and bounded CPU work.', flush=True)
 finally:
     server.shutdown()
     server.server_close()

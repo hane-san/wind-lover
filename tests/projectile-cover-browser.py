@@ -25,7 +25,9 @@ try:
   def probe(r):
    source=(root/'prototype/index.html').read_text()
    source=source.replace('function frame(now) {','function frame(now) {if(window.__coverFreeze){requestAnimationFrame(frame);return;}')
-   source=source.replace('const surfaceAt = (x, z) => Math.max(heightAt(x, z), WATER);','const surfaceAt = (x, z) => window.__coverTerrain?window.__coverTerrain(x,z):Math.max(heightAt(x,z),WATER);')
+   hook='const surfaceAt = (x, z) => '
+   assert source.count(hook)==1,'Missing terrain probe'
+   source=source.replace(hook,hook+'window.__coverTerrain?window.__coverTerrain(x,z):')
    source=source.replace('window.__wl = {','window.__coverQA={cover:projectileCover,shoot,updateBullets,updateDrones,updateVisuals,clearDrones,killDrone,defenceVisible,sfx,get time(){return t},set attack(v){shellsOn=v},set paused(v){paused=v}};window.__wl = {')
    r.fulfill(body=source,content_type='text/html')
   page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000)

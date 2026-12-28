@@ -584,6 +584,7 @@
     }
     for(const block of blocks.values())finish(block,'skyline',windows);
     finish(shadows,'foundations',new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.31,side:T.DoubleSide,depthWrite:false}));
+    WindIslandVista.tile(T,root,true);
     orb.dispose();ring.dispose();
   }
   // Fade overhead boards before the follow camera crosses them at saddle height.

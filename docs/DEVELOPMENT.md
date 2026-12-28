@@ -21,7 +21,7 @@ The tests use Python Playwright and Chromium. Recorded-output checks also need N
 | Area | Entry points |
 | --- | --- |
 | Main loop, settings, player, UI | `prototype/index.html`; search its section headers and named functions. `index.html` is the Pages entry. |
-| Physical terrain and streaming | Core `heightAt`, `ground`, `chunkSteps`, `updateChunks`, `rebuildGlobals`; `world/terrain-mask.js`. |
+| Physical terrain and streaming | Core `heightAt`, `ground`, `chunkSteps`, `updateChunks`, `rebuildGlobals`, `world/terrain-mask.js` and `world/nearby-solids.js`. |
 | Central route graph and landscape | `world/featured-routes.js`, core network preparation, `world/route-guidance.js`, `world/scenic-journey.js`, `world/regional-culture.js`; core `buildCultureStops` and visible-component vista solids. |
 | Mounted handling and appearance | `world/horse-riding.js`, `horse-gait.js`, `horse-sound.js`, `horse-wake.js`, `flow-effects.js`; core model/physics. |
 | Bow/input/target identity | `world/horse-archery.js`; core pointer routing, `bowTargets`, `updateArchery`, bow drawing and arrows. |
@@ -62,9 +62,9 @@ Do not run every historical harness automatically. Start with relevant units and
 | Road graph or collision corridors | `featured-browser.py --full-only --vehicle horse`, `roaming-browser.py`, `northern-road-browser.py`, relevant network checks and `world-smoke.py`. |
 | Camera | `journey-camera-browser.py`, `camera-panorama-browser.py`, current paused-camera/guidance coverage and relevant tunnel/native-aim checks. |
 | Tokyo Bay | `tokyo-bay.test.mjs` and `tokyo-bay-browser.py` cover the mapped shoreline, both spiral levels, full lap, combat, steering, looking around and transfers. Inspect the skyline, shop signs and the underpass in the saved frames. |
-| Shared input and islands | Run `monsoon-browser.py` for regional departures, the loop, portals and combat. Use `atlas-network-browser.py` for links, `islands-browser.py` for two-way bridge travel, junctions and physical decks, and the three regional, atlas and monsoon music browser checks for crossfades. |
-| Sound/music/scheduling | Relevant score/playlist units; `weapon-audio-browser.py`, `music-browser.py`. Changed recordings: `quiet-music-browser.py --recordings`; regional policy: applicable atlas/regional music harnesses. |
-| Streaming or original vehicle/world compatibility | `world-smoke.py`, relevant `dodge-browser.py` and terrain/mask checks. Report simulation work separately from software rendering. |
+| Shared input and islands | Run `monsoon-browser.py` for regional departures, the loop, portals and combat. Use `atlas-network-browser.py` for links, `islands-browser.py` for two-way bridge travel, junctions and physical decks, and the three regional, atlas and monsoon music browser checks for district handovers. |
+| Sound/music/scheduling | Run the score and playlist units, `weapon-audio-browser.py` and `music-browser.py`. The last check records PCM and checks source start and stop times. Use `quiet-music-browser.py --recordings` for changed recordings and the atlas and regional checks for automatic selection. |
+| Streaming or original vehicle/world compatibility | `world-smoke.py`, relevant `dodge-browser.py` and terrain/mask checks. Use `frame-pacing-browser.py` for six repeated approaches. Report simulation work separately from software rendering. |
 
 For a substantial shared gameplay change, the current unit suite is:
 
@@ -75,6 +75,8 @@ node --test --test-isolation=none tests/*.test.mjs
 Examples of focused browser runs:
 
 ```sh
+python tests/frame-pacing-browser.py --three /absolute/path/three.min.js
+python tests/music-browser.py --three /absolute/path/three.min.js
 python tests/tokyo-bay-browser.py --three /absolute/path/three.min.js
 python tests/road-trip-browser.py --three /absolute/path/three.min.js
 python tests/central-journey-browser.py --suite wind --three /absolute/path/three.min.js
