@@ -24,12 +24,12 @@
     const dusk=ease(1400,6100,s)*fade,night=nightAt(s);
     const mix=(a,b,c)=>(a+(b-a)*dusk)*(1-night)+c*night;
     const colour=(out,a,b,c)=>out.setRGB(mix(a[0],b[0],c[0]),mix(a[1],b[1],c[1]),mix(a[2],b[2],c[2]));
-    colour(sky.top.value,[.065,.26,.46],[.095,.115,.31],[.023,.032,.114]);
-    colour(sky.hor.value,[1,.805,.625],[1,.52,.34],[.43,.36,.52]);
+    colour(sky.top.value,[.035,.30,.54],[.095,.115,.31],[.023,.032,.114]);
+    colour(sky.hor.value,[1,.84,.68],[1,.52,.34],[.43,.36,.52]);
     colour(sky.bot.value,[.25,.4,.49],[.405,.31,.41],[.12,.14,.25]);
     colour(sky.cloudColour.value,[.94,.85,.79],[.85,.42,.38],[.32,.23,.43]);
     sky.evening.value=.24+.64*dusk;sky.night.value=night;sky.stars.value=night*.94;
-    sky.cloudForm.value=.48;sky.cloudCover.value=.57-.15*dusk;
+    sky.cloudForm.value=.48;sky.cloudCover.value=.43-.12*dusk;
     sky.sunDir.value.set(-.932,.34-.244*dusk-.16*night,-.37).normalize();
     sky.sunCol.value.setRGB(1,.84-.17*dusk,.54).multiplyScalar(1-.95*night);
     scene.fog.near=160;scene.fog.far=3850-450*night;
@@ -73,10 +73,10 @@
     mat.customProgramCacheKey=()=>windows?'bay-facades':'bay-salt';
     mat.onBeforeCompile=shader=>{
       shader.uniforms.grain=sky.grain;
-      shader.uniforms.night=sky.night;
+      shader.uniforms.night=sky.night;shader.uniforms.reflectedSky=sky.hor;
       shader.vertexShader='varying vec3 bayLocal,bayNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n bayLocal=position;bayNormal=normal;');
-      shader.fragmentShader='uniform sampler2D grain;uniform float night;varying vec3 bayLocal,bayNormal;\n'+
+      shader.fragmentShader='uniform sampler2D grain;uniform float night;uniform vec3 reflectedSky;varying vec3 bayLocal,bayNormal;\n'+
         shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
           vec3 n=abs(bayNormal);bool wall=n.y<.45;
           vec2 p=wall?vec2(n.x>n.z?bayLocal.z:bayLocal.x,bayLocal.y):bayLocal.xz;
@@ -101,6 +101,8 @@
               float pane=texture2D(grain,(floor(cell)+.5)/256.).g;
               float glint=smoothstep(.63,.89,pane)*smoothstep(.39,.68,grime.r);
               vec3 glass=mix(vec3(.06,.084,.123),vec3(.39,.5,.54),pane*grime.r);
+              float reflection=smoothstep(.38,.83,grime.r)*(.24+.16*pane);
+              glass+=mix(vec3(.09,.34,.49),reflectedSky,.62)*reflection;
               diffuseColor.rgb=mix(diffuseColor.rgb,glass,mask);
               totalEmissiveRadiance+=mask*vec3(.98,.47,.14)*glint*(.36+.9*night);
             }` : ''}
@@ -111,7 +113,7 @@
   function build({THREE:T,G,M,Merger,canvasTex,sky,colliders},parent,routes){
     let seed=91784;
     const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-    const salt=patina(T,sky,false),windows=patina(T,sky,true),lamps=new T.MeshBasicMaterial({vertexColors:true});
+    const asphalt=WindCoastalLight.road(T,sky),salt=patina(T,sky,false),windows=patina(T,sky,true),lamps=new T.MeshBasicMaterial({vertexColors:true});
     const cream=0xd3cbbc,slate=0x404554,red=0xb54e36,teal=0x477876,iron=0x634947,amber=0xffbb60;
     const {path,starts,X}=bay;
     const V=(x,y,z)=>new T.Vector3(x,y,z),up=V(0,1,0);
@@ -147,6 +149,8 @@
       const bridge=s>=starts.coil-799&&s<starts.coil;
       function strip(l,h,r,k,col){quad(road,via(a,l,h),via(b,l,h),via(b,r,k),via(a,r,k),col);}
       strip(15.5,0,-15.5,0,0x484950);
+      const startL=[15.5,s,1,0],startR=[-15.5,s,1,0],endL=[15.5,s+g.length,1,0],endR=[-15.5,s+g.length,1,0];
+      WindCoastalLight.tag(road,startL,endL,endR,startL,endR,startR);
       strip(-16,-1.85,16,-1.85,slate);
       strip(-.1,.024,.1,.024,0xe7a057);
       for(const side of [-1,1]){
@@ -177,7 +181,7 @@
           box(road,q.x,q.y-1.1,q.z,28,2.3,4,0x887e76,yaw);
         }
       }
-      if(i%80===79||g===path.segments.at(-1)){finish(road,'causeway');road=new Merger();}
+      if(i%80===79||g===path.segments.at(-1)){publish(new T.Mesh(WindCoastalLight.deck(T,road),asphalt),'causeway');road=new Merger();}
     }
     // White portals, fan hangers, anchorages and the long disused lower railway deck.
     const dx=1/Math.hypot(1,.39),dz=.39*dx;

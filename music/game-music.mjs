@@ -1,5 +1,5 @@
-import { createJourneyMusic, TRACKS } from './journey-music.mjs?v=20261228-pacing';
-import { createRoutePlaylist } from './route-playlist.mjs?v=20261228-pacing';
+import { createJourneyMusic, TRACKS } from './journey-music.mjs?v=20261228-coast';
+import { createRoutePlaylist } from './route-playlist.mjs?v=20261228-coast';
 
 const settings = document.querySelector('#musicSettings');
 const toggle = document.querySelector('#musicToggle');

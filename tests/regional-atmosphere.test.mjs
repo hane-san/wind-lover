@@ -26,3 +26,12 @@ test('northern lights, reef clouds and the night market fade with the landscape'
  for(const key of ['aurora','night','stars','reef','sunX','sunZ','bank'])
   assert.ok(Math.abs(mix[key]-(north[key]*.25+reef[key]*.75))<1e-8);
 });
+
+test('wet roads and night-market reflections fade in the same proportions as their sky',()=>{
+ const market=scene('khaosan'),fields=scene('edo');
+ const road=A.weather({weights:[{...market.weights[0],w:.27},{...fields.weights[0],w:.73}]},21);
+ const city=A.weather(market,21),country=A.weather(fields,21);
+ assert.equal(country.market,0);assert.equal(country.rain,0);
+ assert.equal(city.market,1);assert.ok(city.rain>.65&&city.rain<=1);
+ for(const field of ['market','rain'])assert.ok(Math.abs(road[field]-.27*city[field])<1e-8);
+});

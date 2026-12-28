@@ -55,13 +55,13 @@ test('regional automatic selection mixes quiet and brave music without consecuti
 test('sampler boundaries play their own themes after a minimum dwell, with smooth fades',async()=>{
  const selected=[];let age=0;const music={state:{track:'rust-horizon',status:'playing'},inspect:()=>({playingSeconds:age}),select(id,options){selected.push({id,options});this.state.track=id;age=0;return Promise.resolve(true)}};
  const list=createRoutePlaylist(music,{storage:null,random:()=>0});await list.enter('monsoon-bay',true);assert.equal(music.state.track,'bay-glass');
- const themes={edo:'crows-at-dusk',angkor:'stone-and-rain',khaosan:'khaosan-afterlight',donmueang:'runway-swallow',straits:'straits-tide'};
+ const themes={crossing:'windward-span',edo:'crows-at-dusk',angkor:'stone-and-rain',khaosan:'khaosan-afterlight',donmueang:'runway-swallow',straits:'straits-tide'};
  for(const [zone,id]of Object.entries(themes)){
   await list.enter('monsoon-'+zone);age=13;assert.equal(await list.tick({phase:'combat'}),false);age=14;
   assert.equal(await list.tick({active:false}),false);assert.equal(await list.tick({moving:false}),false);
   assert.equal(await list.tick({phase:'combat'}),true);assert.equal(music.state.track,id);assert.equal(list.pendingRegion,null);
  }
- assert.equal(selected.length,6);assert.ok(selected.every(c=>c.options.fade===3));
+ assert.equal(selected.length,7);assert.ok(selected.every(c=>c.options.fade===3));
  age=37.9;assert.equal(await list.tick(),false);age=38;assert.equal(await list.tick(),true);assert.notEqual(music.state.track,'straits-tide');
  await list.setAutomatic(false);await list.enter('monsoon-bay');age=100;const n=selected.length;assert.equal(await list.tick(),false);assert.equal(selected.length,n);
 });
@@ -118,4 +118,18 @@ test('the outgoing playback clock cannot rotate the incoming district theme',asy
   await list.enter('monsoon-kanazawa',true);
   assert.equal(await list.tick(),false);
   assert.deepEqual(calls,['rain-on-lattice']);
+});
+
+test('returning to the port during the opening bars cancels the queued bridge song',async()=>{
+ const heard=[];let age=0;
+ const music={state:{status:'playing',track:'bay-glass'},inspect:()=>({playingSeconds:age}),
+  async select(id){heard.push(id);this.state.track=id;age=0;return true;}};
+ const list=createRoutePlaylist(music,{storage:null});
+ await list.enter('monsoon-bay',true);
+ age=11;await list.enter('monsoon-crossing');await list.tick();
+ await list.enter('monsoon-bay');age=14;await list.tick();
+ assert.deepEqual(heard,[]);
+ await list.enter('monsoon-crossing');await list.tick();
+ age=38;await list.tick();age=38;await list.tick();
+ assert.deepEqual(heard,['windward-span','salt-and-silk','outrigger']);
 });

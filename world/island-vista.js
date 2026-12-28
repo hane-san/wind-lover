@@ -1,7 +1,7 @@
 // Regional silhouettes and close landmarks. Local frames follow the approach
 // road so a roof, beacon or ridge appears ahead before passing to one side.
 (() => {
- function build({THREE:T,G,M,Merger,parent,routes,atlas,path,light,beam,tree,move,part,block,roof,solid,sign,safeBox,heightAt,waterAt,stats}){
+ function build({THREE:T,G,M,Merger,parent,routes,atlas,path,light,beam,tree,move,part,block,roof,solid,sign,safeBox,heightAt,waterAt,stats,sky}){
   const dx=WindIslands.X;
   let seed=11733;
   const noise=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -194,7 +194,7 @@
   }
   // Split the skyline into small spatial batches along with other scenery.
   for(const [m,name] of [[sails,'sails'],[horizon,'ridge']])if(m.p.length){
-   const mesh=new T.Mesh(m.build(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+   const mesh=new T.Mesh(m.build(),name==='ridge'?WindCoastalLight.masonry(T,sky):new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
    mesh.userData.sceneryKind=name;mesh.userData.monsoon=true;parent.add(mesh);
   }
  }
@@ -240,7 +240,7 @@
    if(!mesh.isMesh||mesh.material.fog!==true||mesh.userData.tokyo==='sign')return;
    if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
    const sphere=mesh.geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
-   bounds.push({mesh,x:sphere.center.x,y:sphere.center.y,z:sphere.center.z,r:sphere.radius});
+   bounds.push({mesh,verge:mesh.userData.verge,x:sphere.center.x,y:sphere.center.y,z:sphere.center.z,r:sphere.radius});
    mesh.matrixAutoUpdate=false;
   });
   staticViews.set(parent,{bounds,forward:new T.Vector3()});
@@ -250,7 +250,10 @@
   if(!data)return;
   const d=data.forward.set(0,0,-1).applyQuaternion(camera.quaternion),p=camera.position;
   const horizon=far+p.dot(d)+2;
-  for(const b of data.bounds)b.mesh.visible=b.x*d.x+b.y*d.y+b.z*d.z-b.r<horizon;
+  for(const b of data.bounds){
+   b.mesh.visible=b.verge?(b.x-p.x)**2+(b.z-p.z)**2<(b.r+180)**2:
+    b.x*d.x+b.y*d.y+b.z*d.z-b.r<horizon;
+  }
  }
  globalThis.WindIslandVista={build,tile,index,cull};
 })();

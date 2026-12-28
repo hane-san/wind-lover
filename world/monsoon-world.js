@@ -86,6 +86,16 @@
   const solid=(x,z,yaw,hw,hd,bottom,top)=>{if(safeBox(x,z,yaw,hw,hd))addSolid(x,z,yaw,hw,hd,bottom,top);};
   const block=(p,w,h,d,col,y=heightAt(p.x,p.z),collision=true)=>{if(collision&&!safeBox(p.x,p.z,p.yaw,w/2,d/2))return false;part(G.box,p.x,y+h/2,p.z,p.yaw,w,h,d,col);if(collision)addSolid(p.x,p.z,p.yaw,w/2,d/2,y,y+h);return true;};
   const move=(p,right=0,forward=0)=>({...p,x:p.x+Math.cos(p.yaw)*right+Math.sin(p.yaw)*forward,z:p.z-Math.sin(p.yaw)*right+Math.cos(p.yaw)*forward});
+  // Flush details share their wall's clearance and orientation. A single
+  // double-sided face avoids five hidden faces and a new query per slat.
+  const panel=(p,y,width,height,col,lit=false,end=false)=>{
+   const dx=(end?Math.cos(p.yaw):Math.sin(p.yaw))*width/2;
+   const dz=(end?-Math.sin(p.yaw):Math.cos(p.yaw))*width/2;
+   const side=height/2;
+   const v=(a,b)=>({x:p.x+a*dx,y:y+b*side,z:p.z+a*dz});
+   const target=lit?light:stone,l=v(-1,-1),r=v(1,-1),a=v(-1,1),b=v(1,1);
+   target.tri(l,r,a,col);target.tri(a,r,b,col);
+  };
   const gable=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,-1,1,0,-1,0,1,-1,-1,0,1,1,0,1,0,1,1],3));g.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,1,2,5,1,5,4,0,1,4,0,4,3]);g.computeVertexNormals();return g;})();
   const rice=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,0,1,0,0,0,-.5,0,0,.5,0,1,0],3));g.computeVertexNormals();return g;})();
   const frond=(()=>{const p=[],ix=[];for(let i=0;i<=8;i++){const u=i/8,w=Math.sin(u*Math.PI)*2.7;for(const side of [-1,1])p.push(side*w,3*Math.sin(u*Math.PI)-6*u*u,u*18);}for(let i=0;i<8;i++){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;})();
@@ -155,6 +165,17 @@
   for(const side of [-1,1]){const p=move(temple,side*78,0);block(p,13,14,224,0x7d886e,ty+6);part(gable,p.x,ty+20,p.z,p.yaw,8,5,114,0x8b967c);solid(p.x,p.z,p.yaw,8,114,ty+20,ty+25);}
   const entrance=pose(routes,galleryLength*.382),ey=siteAt(routes,galleryLength*.382).y;
   for(const side of [-1,1]){const p=move(entrance,side*54);block(p,30,33,23,0x8a9276,ey);}
+  for(const side of [-1,1])for(const dir of [-1,1]){
+   const cheek=move(entrance,side*54,dir*12);
+   for(let j=-2;j<=2;j++){
+    const inset=move(cheek,j*5.5);
+    block(inset,3.9,21,1.52,j%2?0x606c50:0x48523f,ey+5,false);
+    const cap=move(inset,0,dir*.56);
+    part(G.taper8,cap.x,ey+27,cap.z,cap.yaw,2.6,3.2,1.48,0xafac82);
+   }
+   for(const [height,depth] of [[1,4],[4,2.7],[29,2.1],[32,3.9]])
+    block(cheek,31,1.3,depth,0xa29f78,ey+height,false);
+  }
   // Only these high beams span a road: 32m below them remain open, including the camera boom.
   const highBox=(p,w,h,d,y,col)=>{part(G.box,p.x,y+h/2,p.z,p.yaw,w,h,d,col);addSolid(p.x,p.z,p.yaw,w/2,d/2,y,y+h);};
   highBox(entrance,148,5,25,ey+33,0x929a7e);
@@ -163,12 +184,38 @@
   for(let s=galleryLength*.508,i=0;s<galleryLength*.661;s+=39,i++)for(const side of [-1,1]){
    const p=pose(routes,s,side*62);if(!safeBox(p.x,p.z,p.yaw,14,19))continue;const y=heightAt(p.x,p.z),h=15+(i%3)*4,col=[0xc3987e,0x83aaa1,0xc1ac7f,0xa28fa3][i%4];block(p,26,h,36,col,y);stats.shops++;
    block(p,26.4,.7,36.4,0xc8c4a6,y+h);
-   for(let floor=4;floor<h;floor+=5)for(const right of [-9,-3,3,9]){const q=move(p,right,-18.25);part(G.box,q.x,y+floor,q.z,q.yaw,3.4,2.7,.3,0x3e6268);}
+   for(let floor=4;floor<h;floor+=5)for(const right of [-9,-3,3,9])panel(move(p,right,-18.13),y+floor,3.4,2.7,0x3e6268,false,true);
    const endSign=move(p,0,-18.7);sign(endSign,y+h-2,3+i%3,20,4);
-   for(let floor=4;floor<h;floor+=5)for(let k=-1;k<=1;k++){const q=move(p,-side*13.2,k*9);part(G.box,q.x,y+floor,q.z,q.yaw,.3,2.5,4.5,0x425e62);}
-   const front=move(p,-side*17);block(front,9,.6,31,[0xa76158,0x4d8882,0xab9156][i%3],y+6,false);
-   const shop=move(p,-side*22,8);block(shop,4,2.5,6,0x8d795b,y);sign({...move(p,-side*13.6),yaw:p.yaw+Math.PI/2},y+h-3,3+i%3,15,3.5);
-   if(i%2===0){const blade=move(p,-side*18,-12);sign(blade,y+h+2,3+i%3,6,10);}
+   // pose offsets left of the tangent, so local right faces the street on the positive side.
+   const face=(across,along=0)=>move(p,side*across,along);
+   const neon=[0xff566e,0x56f6f2,0xffb434,0xbb85ff][(i+(side>0?2:0))%4];
+   for(let floor=4;floor<h;floor+=5)for(let k=-1;k<=1;k++){
+    const q=face(13.2,k*9),lit=(i+k+Math.floor(floor/5))%4===0;
+    panel(q,y+floor,5.3,2.7,lit?0xffbe71:0x2a4559,lit);
+    const sill=face(13.54,k*9);
+    panel(sill,y+floor-1.4,5.94,.26,0xe1c3a0);
+    panel(sill,y+floor,.18,2.69,0x514240);
+   }
+   const front=face(17);
+   block(front,9,.6,31,[0xb54b46,0x298c84,0xc38842][i%3],y+6,false);
+   for(let j=-3;j<=3;j++){
+    const stripe=face(17,j*4.4);
+    quad(stripe,4.5,.9,y+6.35,0xffdb9a,stone);
+   }
+   const rim=face(21.6);
+   panel(rim,y+5.86,30.9,.51,neon,true);
+   const shop=face(22,8);
+   block(shop,4,2.5,6,0x8d795b,y);
+   sign({...face(13.6),yaw:p.yaw+Math.PI/2},y+h-3,3+i%3,15,3.5);
+   if(i%2===0){
+    const blade=face(18,-12);
+    block(blade,7.3,11,.65,neon,y+h-6,true);
+    for(const k of [-1,1]){
+     const post=face(18+3.68*k,-12);
+     part(G.box,post.x,y+h-.5,post.z,p.yaw,.37,11.13,.78,neon,true);
+     sign(face(18,-12+k*.4),y+h-.5,3+i%3,6.6,10.6);
+    }
+   }
    if(side===1&&i%3===0){let prev=null;for(let k=0;k<=10;k++){const q=pose(routes,s,-44+k*8.8),h=y+23-3*Math.sin(k/10*Math.PI),a=[q.x,h,q.z];if(prev)beam(prev,a,.065,0x5b514a);prev=a;if(k%2===0)part(G.ico,q.x,h-1,q.z,0,.8,1.2,.8,0xe9bd78,true);}for(const sd of [-1,1])block(pose(routes,s,sd*45),.4,24,.4,0x6b6c60,y);}
   }
   // Don Mueang: a parallel runway and elevated urban road, not another village street.
@@ -189,9 +236,17 @@
   for(const [u,off,h,r]of [[.878,-112,115,27],[.932,-145,145,34],[.969,-105,100,25]]){const p=pose(routes,galleryLength*u,off),y=heightAt(p.x,p.z);part(G.sediment,p.x,y+h/2,p.z,p.yaw,r,h,r*.72,0x88978b);solid(p.x,p.z,p.yaw,r,r*.72,y,y+h);part(G.half,p.x,y+h,p.z,p.yaw,r*.83,12,r*.6,0x4e7454);solid(p.x,p.z,p.yaw,r*.83,r*.6,y+h,y+h+12);}
   WindIslandVista.build({THREE,G,M,Merger,parent,routes,atlas,path,stone,glass,light,beam,tree,move,part,block,roof,solid,sign,safeBox,heightAt,waterAt,stats,sky});
   WindSeaRoads.build({THREE,G,M,Merger,parent,routes,atlas,path,tree,heightAt,waterAt,stats,sky});
-  atlas.build({THREE,G,M,Merger,parent,stone,glass,light,water,part,block,move,roof,tree,sign,quad,beam,safeBox,heightAt,waterAt,addSolid,stats});
+  atlas.build({THREE,G,M,Merger,parent,panel,stone,glass,light,water,part,block,move,roof,tree,sign,quad,beam,safeBox,heightAt,waterAt,addSolid,stats});
   const home=routes.at(path,155),gate={...home,x:home.x-home.tz*118,z:home.z+home.tx*118,yaw:Math.atan2(home.tx,home.tz)},gy=heightAt(gate.x,gate.z),torus=new THREE.TorusGeometry(10,.32,5,32);for(const side of [-1,1])block(move(gate,side*13),3,24,4,0x77b8af,gy);part(torus,gate.x,gy+12,gate.z,gate.yaw,1,1,1,0x75b9c6,true);torus.dispose();
-  for(const [m,kind,emissive]of [[stone,'solid',0],[glass,'glass',0x0c1b20],[light,'lantern',0x967047],[water,'water',0x101b18]])if(m.p.length){const mat=kind==='solid'||kind==='glass'?WindTokyo.patina(THREE,sky,kind==='glass'):kind==='water'?new THREE.MeshPhongMaterial({vertexColors:true,shininess:42,specular:0xb4cabb,transparent:true,opacity:.92,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({vertexColors:true,emissive,side:THREE.DoubleSide});const mesh=new THREE.Mesh(m.build(),mat);Object.assign(mesh.userData,{monsoon:true,sceneryKind:kind,sceneryStats:stats});parent.add(mesh);}
+  for(const [m,kind] of [[stone,'solid'],[glass,'glass'],[light,'lantern'],[water,'water']]){
+   if(!m.p.length)continue;
+   const mat=kind==='solid'?WindCoastalLight.masonry(THREE,sky):
+    kind==='glass'?WindTokyo.patina(THREE,sky,true):
+    kind==='water'?WindCoastalLight.canals(THREE,sky):
+    new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+   const mesh=new THREE.Mesh(m.build(),mat);
+   Object.assign(mesh.userData,{monsoon:true,sceneryKind:kind,sceneryStats:stats});parent.add(mesh);
+  }
   if(signs.p.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(signs.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(signs.uv,2));geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:signTexture(THREE),side:THREE.DoubleSide}));Object.assign(mesh.userData,{monsoon:true,sceneryKind:'signs',sceneryStats:stats});parent.add(mesh);}
   WindIslandVista.tile(THREE,parent);gable.dispose();rice.dispose();frond.dispose();
  }

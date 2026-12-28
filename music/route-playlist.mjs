@@ -1,4 +1,4 @@
-import { RIDING_TRACKS } from './quiet-score.mjs?v=20261227-islands';
+import { RIDING_TRACKS } from './quiet-score.mjs?v=20261228-coast';
 const brave=new Set(RIDING_TRACKS.filter(t=>t.energy==='brave').map(t=>t.id));
 // Visits and complete musical phrases choose songs; menus and boundary noise never churn playback.
 export const ROUTE_POOLS = Object.freeze({
@@ -7,18 +7,19 @@ export const ROUTE_POOLS = Object.freeze({
   lake: ['sunken-bells','glass-current','blue-viaduct','issyk-dawn','shoreline-afterglow','skyward-current','tian-shan-charge','turquoise-cavalcade','seven-red-cliffs','cities-in-the-wind'],
   steppe: ['white-saddle','last-caravan','blue-viaduct','jailoo-wind','felt-and-stars','dune-riders','tian-shan-charge','steppe-signal','saffron-riders','pass-of-thunder'],
   city: ['sunken-bells','rust-horizon','glass-current','forgotten-siding','shoreline-afterglow','railbound-heart','skyward-current','cities-in-the-wind','steppe-signal','turquoise-cavalcade'],
-  'monsoon-bay':['bay-glass','rain-on-lattice','reef-after-rain','runway-swallow','skyward-current','glass-current'],
-  'monsoon-edo':['crows-at-dusk','last-ferry','sunset-reins','rain-on-lattice','birch-lake','vermillion-tide'],
-  'monsoon-angkor':['stone-and-rain','stone-steps','lotus-stone','roots-of-the-sky','birch-lake','straits-tide'],
-  'monsoon-khaosan':['khaosan-afterlight','runway-lights','river-neon','lotus-stone','stone-and-rain','straits-tide'],
+  'monsoon-crossing':['windward-span','salt-and-silk','outrigger','quay-radio','runway-swallow','bay-glass'],
+  'monsoon-bay':['bay-glass','quay-radio','reef-after-rain','runway-swallow','skyward-current','glass-current'],
+  'monsoon-edo':['crows-at-dusk','last-ferry','field-fire','rain-on-lattice','birch-lake','vermillion-tide'],
+  'monsoon-angkor':['stone-and-rain','rain-gate','lotus-stone','roots-of-the-sky','birch-lake','straits-tide'],
+  'monsoon-khaosan':['khaosan-afterlight','canal-flare','river-neon','lotus-stone','stone-and-rain','straits-tide'],
   'monsoon-donmueang':['runway-swallow','runway-lights','bay-glass','rain-on-lattice','skyward-current','river-neon'],
-  'monsoon-straits':['straits-tide','salt-and-silk','vermillion-tide','reef-after-rain','river-neon','lotus-stone'],
+  'monsoon-straits':['straits-tide','salt-and-silk','outrigger','reef-after-rain','river-neon','lotus-stone'],
   'monsoon-kanazawa':['rain-on-lattice','green-light','bay-glass','crows-at-dusk','sunset-reins','birch-lake'],
   'monsoon-shikoku':['indigo-gorge','cloud-spine','sunset-reins','birch-lake','rain-on-lattice','karst-eagle'],
-  'monsoon-inner':['roots-of-the-sky','stone-steps','stone-and-rain','lotus-stone','birch-lake','straits-tide'],
-  'monsoon-thai':['river-neon','runway-lights','khaosan-afterlight','stone-and-rain','lotus-stone','straits-tide'],
+  'monsoon-inner':['roots-of-the-sky','stone-steps','rain-gate','lotus-stone','birch-lake','straits-tide'],
+  'monsoon-thai':['river-neon','runway-lights','canal-flare','stone-and-rain','lotus-stone','straits-tide'],
   'monsoon-ryukyu':['vermillion-tide','salt-and-silk','sunset-reins','crows-at-dusk','straits-tide','reef-after-rain'],
-  'monsoon-okinawa':['reef-after-rain','salt-and-silk','straits-tide','vermillion-tide','river-neon','bay-glass'],
+  'monsoon-okinawa':['reef-after-rain','outrigger','straits-tide','vermillion-tide','river-neon','bay-glass'],
   'monsoon-ainu':['birch-lake','green-light','rain-on-lattice','straits-tide','roots-of-the-sky','sunset-reins'],
   'monsoon-hagiang':['karst-eagle','cloud-spine','indigo-gorge','stone-and-rain','roots-of-the-sky','straits-tide'],
 });
@@ -56,7 +57,7 @@ export function createRoutePlaylist(music, { storage, random = Math.random } = {
     history.push(id);if(history.length>4)history.shift();return id;
   }
   const isSampler=id=>Boolean(id?.startsWith('monsoon-'));
-  const themes={bay:'bay-glass',edo:'crows-at-dusk',angkor:'stone-and-rain',khaosan:'khaosan-afterlight',donmueang:'runway-swallow',straits:'straits-tide',kanazawa:'rain-on-lattice',shikoku:'indigo-gorge',inner:'roots-of-the-sky',thai:'river-neon',ryukyu:'vermillion-tide',okinawa:'reef-after-rain',ainu:'birch-lake',hagiang:'karst-eagle'};
+  const themes={crossing:'windward-span',bay:'bay-glass',edo:'crows-at-dusk',angkor:'stone-and-rain',khaosan:'khaosan-afterlight',donmueang:'runway-swallow',straits:'straits-tide',kanazawa:'rain-on-lattice',shikoku:'indigo-gorge',inner:'roots-of-the-sky',thai:'river-neon',ryukyu:'vermillion-tide',okinawa:'reef-after-rain',ainu:'birch-lake',hagiang:'karst-eagle'};
   async function sampleChange(boundary=false){
     if(rotating&&!boundary)return false;
     rotating++;const requested=region;

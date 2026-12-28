@@ -156,15 +156,18 @@
       }
       return albedo;
     }`;
-  function terrain(material,grain,enabled){
+  function terrain(material,grain,enabled,sky){
     material.onBeforeCompile=shader=>{
       shader.uniforms.grain=grain;shader.uniforms.fieldLight=enabled;
+      shader.uniforms.coastClock=sky.clock;shader.uniforms.coastal=sky.coastal;
       shader.vertexShader='varying vec3 land;varying float grade;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nland=position;grade=1.0-normal.y;');
-      shader.fragmentShader='varying vec3 land;varying float grade;uniform sampler2D grain;uniform float fieldLight;\n'+groundCover+shader.fragmentShader.replace('#include <color_fragment>',`
+      shader.fragmentShader='uniform float coastal,coastClock;varying vec3 land;varying float grade;uniform sampler2D grain;uniform float fieldLight;\n'+groundCover+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         if(fieldLight>.5){
           diffuseColor.rgb = groundCover(land,grade,diffuseColor.rgb);
+        }else if(coastal>.5){
+          ${WindCoastalLight.ground}
         }`);
     };
   }

@@ -2,18 +2,38 @@
 import argparse,functools,http.server,json,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--browser',default='/usr/bin/chromium');parser.add_argument('--three',type=Path,required=True);parser.add_argument('--out',type=Path,default=Path('/tmp/monsoon-qa'));args=parser.parse_args();args.out.mkdir(parents=True,exist_ok=True);root=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--webgl1',action='store_true');parser.add_argument('--browser',default='/usr/bin/chromium');parser.add_argument('--three',type=Path,required=True);parser.add_argument('--out',type=Path,default=Path('/tmp/monsoon-qa'));args=parser.parse_args();args.out.mkdir(parents=True,exist_ok=True);root=Path(__file__).resolve().parents[1]
 class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)));threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=args.browser,headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']);page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+  page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('WebGL' in m.text or 'shader' in m.text.lower()) else None)
   page.route('**/three.min.js*',lambda r:r.fulfill(path=str(args.three),content_type='application/javascript'));page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.add_init_script("localStorage.setItem('windlover.shells','false');localStorage.setItem('windlover.vehicle4',JSON.stringify('horse'));localStorage.setItem('windlover.journey-music.v1.enabled','false')")
   def probe(r):
-   s=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) { if(window.__monsoonFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__monsoonQA={camera,renderer,regionalBirds,skyMat,models,VEHICLES,HOVER,set attacks(v){shellsOn=v},droneMesh,droneGeo,monsoonDroneGeo,monsoonWingGeo,monsoonSentryGeo,sentryGeo,sweeperGeo,sentryMesh,sweeperMesh,updatePalette,updateVisuals,updateEncounters,updateThreat,updateDrones,updateArchery,clearDrones,clearArrows,bowTargets,saddleScreen,drawBowSight,get paused(){return paused},set paused(v){paused=v}};window.__wl = {');r.fulfill(body=s,content_type='text/html')
-  page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl');page.locator('#realmWarp').click(timeout=120000);page.evaluate('window.__monsoonFreeze=true');page.wait_for_function("__wl.realm==='monsoon'")
+   s=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) { if(window.__monsoonFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__monsoonQA={camera,renderer,regionalBirds,skyMat,models,VEHICLES,HOVER,set attacks(v){shellsOn=v},droneMesh,droneGeo,monsoonDroneGeo,monsoonWingGeo,monsoonSentryGeo,sentryGeo,sweeperGeo,sentryMesh,sweeperMesh,updatePalette,updateVisuals,updateEncounters,updateThreat,updateDrones,updateArchery,clearDrones,clearArrows,bowTargets,saddleScreen,drawBowSight,get paused(){return paused},set paused(v){paused=v}};window.__wl = {')
+   if args.webgl1:
+    s=s.replace("const renderer = new THREE.WebGLRenderer({ antialias: !LOWQ, powerPreference: 'high-performance' });",
+     "const canvasGL=document.createElement('canvas');const renderer=new THREE.WebGLRenderer({canvas:canvasGL,context:canvasGL.getContext('webgl',{antialias:!LOWQ})});")
+   r.fulfill(body=s,content_type='text/html')
+  page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl',timeout=120000);page.locator('#realmWarp').click(timeout=120000);page.evaluate('window.__monsoonFreeze=true');page.wait_for_function("__wl.realm==='monsoon'")
   report={};report['entry']=page.evaluate('''()=>{const w=__wl,q=__monsoonQA,m=q.models.horse,p=w.monsoon.path;if(w.S.cruise!==22||w.S.maxSpeed!==38||q.VEHICLES.horse.accel!==22||w.combat.hitRadius!==.32)throw Error('Shared physics changed');if(!m.skin.japanHat.visible||m.skin.centralHat.visible||q.droneMesh.geometry!==q.monsoonDroneGeo||q.sentryMesh.geometry!==q.monsoonSentryGeo||q.sweeperMesh.geometry!==q.monsoonWingGeo)throw Error('Skin not switched');return{length:p.length,width:p.segments[0].half*2,zones:w.monsoon.zones.map(z=>z.id),cruise:w.S.cruise,maxSpeed:w.S.maxSpeed,accel:q.VEHICLES.horse.accel,hitRadius:w.combat.hitRadius};}''');print('Entry:',json.dumps(report['entry']),flush=True)
+  assert page.evaluate('__monsoonQA.renderer.capabilities.isWebGL2')!=args.webgl1
+  assert page.evaluate('__monsoonQA.skyMat.uniforms.coastal.value===1&&__monsoonQA.skyMat.uniforms.coastEye.value===__monsoonQA.camera.position')
+  report['surfaces']=page.evaluate('''()=>{let strips=0,verges=0,soil=false,stone=false;__wl.scene.traverse(o=>{
+    if(o.userData.verge){
+      const {position,blade}=o.geometry.attributes;
+      if(position.count!==blade.count||!blade.array.every(Number.isFinite))throw Error('Invalid verge coordinates');
+      verges++;
+    }
+    if(o.userData.surface!=='atlas-road'&&o.userData.tokyo!=='causeway')return;
+    const {lane,position}=o.geometry.attributes;
+    if(!lane||lane.count!==position.count||!lane.array.every(Number.isFinite))throw Error('Invalid surface coordinates');
+    for(let i=0;i<lane.count;i++){soil||=lane.getZ(i)>1.97;stone||=lane.getW(i)>.97;}
+    strips++;
+  });return {strips,verges,soil,stone}}''')
+  assert report['surfaces']['verges']>0 and report['surfaces']['soil'] and report['surfaces']['stone'],report['surfaces']
   report['views']=[]
   for zone in page.evaluate('__wl.monsoon.zones.map(z=>z.id)'):
    page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(el)=>el.open=true');page.locator('[data-monsoon-zone="'+zone+'"]').click()
@@ -47,6 +67,6 @@ try:
    return out;}''');print('Combat:',json.dumps(report['combat']),flush=True)
   report['savedReturn']=page.evaluate('''()=>{const w=__wl,q=__monsoonQA;w.travelFeatured('lake');w.lakeJourney.evening=.61;w.stepPhysics(1/120);const pose=w.P.pos.clone();w.travelRealm('monsoon','edo');w.travelRealm('central');if(w.P.pos.distanceTo(pose)>.02||w.realm!=='central'||w.lakeJourney.evening!==.61)throw Error('Return lost the departure position');return{distanceFromSavedMetres:w.P.pos.distanceTo(pose),departure:w.featured};}''')
   # A saved single-biome selection must not prevent the start-screen warp from entering the sampler.
-  page.evaluate("localStorage.setItem('windlover.world4',JSON.stringify('azure'))");page.reload(timeout=120000);page.wait_for_function('window.__wl');page.locator('#realmWarp').click(timeout=120000);page.wait_for_function("__wl.realm==='monsoon'");report['savedBiomeStartWarp']=True
+  page.evaluate("localStorage.setItem('windlover.world4',JSON.stringify('azure'))");page.reload(timeout=120000);page.wait_for_function('window.__wl',timeout=120000);page.locator('#realmWarp').click(timeout=120000);page.wait_for_function("__wl.realm==='monsoon'");report['savedBiomeStartWarp']=True
   assert not errors,errors;report['pageErrors']=errors;(args.out/'result.json').write_text(json.dumps(report,indent=2));print('PASS: fourteen native departures, network map, physical surfaces, complete loop, both portals and ordinary-health combat.',flush=True);browser.close()
 finally:server.shutdown();server.server_close()

@@ -1,6 +1,10 @@
 # 旅の音楽
 
-2026-10-26：静かな12曲に勇ましい4曲を加え、全16曲になりました。地域のおまかせで静けさと疾走が交代します。[追加曲と音切れ対策](MUSIC-VARIETY.md)が最新仕様です。
+現在の「旅の音楽」は全53曲です。東京湾から南の海へ向かう6曲を加えました。[各地の曲と選曲順](ISLAND-CROSSING.md#light-and-music)と[再生の仕組み](FRAME-PACING.md)を参照してください。手動選曲のまま橋を渡った場合は、選んだ曲が流れ続けます。
+
+## これまでの更新
+
+2026-10-26に静かな12曲に勇ましい4曲を加えました。[追加曲と音切れ対策](MUSIC-VARIETY.md)は当時の記録です。
 
 ## 静かな12曲の編成（2026-10-22）
 
@@ -12,10 +16,10 @@
 
 ## 実装
 
-- `music/quiet-score.mjs`：現行の全12曲の室内楽風の編曲。
-- `music/journey-music.mjs`：音色、音源の読み込み、再生・クロスフェード。
+- `music/quiet-score.mjs`：全曲の一覧と初期12曲の室内楽風の編曲。
+- `music/journey-music.mjs`：音色、音源の読み込み、再生・旋律が重ならない切り替え。
 - `music/game-music.mjs`：メニューと地域別選曲への接続。
-- `assets/music/quiet/`：新しい24 kHzステレオOgg音源。1曲約220〜280 KB。
+- `assets/music/quiet/`：24 kHzステレオのOgg音源。
 - `tools/render-quiet-music.py`：実行時と同じWebAudioから音源を書き出すツール。
 
 音源を復号して `AudioBufferSourceNode.loop` で再生します。Vorbisを復号できない場合は、同じ譜面をOfflineAudioContextで一度描画して再生します。この場合、最初の曲の準備に時間がかかります。通常の読み込みでは音符を実行時に生成せず、描画・地形生成やJavaScriptタイマーに発音時刻を依存させません。2周目を切り出して前周の音の尾を含め、継ぎ目の微小な差を前後8msで補正します。

@@ -17,7 +17,7 @@
   --text: #f6f8fb;
   --muted: rgba(246, 248, 251, 0.68);
   --accent: #ffd27a;
-  --shadow: 0 1px 10px rgba(8, 18, 36, 0.5);
+  --shadow: 0 1px 3px rgba(8, 18, 36, 0.82), 0 1px 10px rgba(8, 18, 36, 0.46);
   --font-ui: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --font-title: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-num: "Saira Semi Condensed", "Zen Kaku Gothic New", system-ui, sans-serif;
@@ -41,7 +41,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   position: fixed; z-index: 5; pointer-events: none; text-shadow: var(--shadow);
   left: calc(env(safe-area-inset-left, 0px) + 18px); top: calc(env(safe-area-inset-top, 0px) + 14px);
 }
-.speed { display: flex; align-items: baseline; gap: 5px; opacity: 0.72; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.speed { display: flex; align-items: baseline; gap: 5px; opacity: 0.89; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .speed b { font-size: 23px; font-weight: 600; line-height: 1; letter-spacing: 0.01em; }
 .speed small { font-size: 10px; letter-spacing: 0.18em; color: var(--muted); }
 .gauge { margin-top: 7px; width: 72px; height: 2px; background: rgba(255, 255, 255, 0.28); box-shadow: var(--shadow); }
@@ -77,7 +77,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #toast {
   position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 22%); transform: translateX(-50%);
   z-index: 5; pointer-events: none; font-family: var(--font-title); font-weight: 700; font-size: 19px; text-align: center;
-  letter-spacing: 0.12em; text-shadow: 0 2px 14px rgba(10, 25, 50, 0.55); opacity: 0; transition: opacity 0.3s, transform 0.3s;
+  letter-spacing: 0.12em; text-shadow: 0 1px 3px #162139, 0 2px 14px rgba(10, 25, 50, 0.72); opacity: 0; transition: opacity 0.3s, transform 0.3s;
   white-space: nowrap;
 }
 #compass {
@@ -438,22 +438,23 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../world/regional-culture.js?v=20261213-scale"></script>
 <script src="../world/tunnel-lining.js?v=20261211-sky-patrol"></script>
-<script src="../world/central-panorama.js?v=20261225-passages"></script>
+<script src="../world/central-panorama.js?v=20261228-coast"></script>
 <script src="../world/sky-warden.js?v=20261226-flight"></script>
 <script src="../world/road-relics.js?v=20261226-road"></script>
 <script src="../world/central-passage.js?v=20261225-passages"></script>
 <script src="../world/central-sky.js?v=20261211-sky-patrol"></script>
 <script src="../world/terrain-mask.js?v=20261211-central"></script>
 <script src="../world/projectile-cover.js?v=20261211-central"></script>
-<script src="../world/regional-atmosphere.js?v=20261227-islands"></script>
+<script src="../world/regional-atmosphere.js?v=20261228-coast"></script>
 <script src="../world/tokyo-coast.js?v=20261227-islands"></script>
 <script src="../world/tokyo-bay.js?v=20261227-islands"></script>
-<script src="../world/tokyo-vista.js?v=20261228-pacing"></script>
+<script src="../world/coastal-light.js?v=20261228-coast"></script>
+<script src="../world/tokyo-vista.js?v=20261228-coast"></script>
 <script src="../world/archipelago.js?v=20261227-islands"></script>
-<script src="../world/island-vista.js?v=20261228-pacing"></script>
-<script src="../world/sea-roads.js?v=20261227-islands"></script>
-<script src="../world/monsoon-atlas.js?v=20261228-pacing"></script>
-<script src="../world/monsoon-world.js?v=20261228-pacing"></script>
+<script src="../world/island-vista.js?v=20261228-coast"></script>
+<script src="../world/sea-roads.js?v=20261228-coast"></script>
+<script src="../world/monsoon-atlas.js?v=20261228-coast"></script>
+<script src="../world/monsoon-world.js?v=20261228-coast"></script>
 
 <script src="../world/scenic-journey.js?v=20261211-journey"></script>
 <script src="../world/route-guidance.js?v=20261225-passages"></script>
@@ -1309,45 +1310,15 @@ const cloudTex = canvasTex(256, 128, (g, w, h) => {
 
 // sky
 const skyMat = new THREE.ShaderMaterial({
-  uniforms: { grain:{value:WindPanorama.texture(THREE)},evening:{value:0},night:{value:0},top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new V3(0, 1, 0) },stars:{value:0},clock:{value:0},localSky:{value:0},islandAir:{value:new THREE.Vector4()},reef:{value:0},cloudColour:{value:new THREE.Color()},cloudCover:{value:0},cloudForm:{value:0} },
+  uniforms: { grain:{value:WindPanorama.texture(THREE)},evening:{value:0},night:{value:0},top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new V3(0, 1, 0) },stars:{value:0},clock:{value:0},localSky:{value:0},coastal:{value:0},coastEye:{value:camera.position},rain:{value:0},market:{value:0},islandAir:{value:new THREE.Vector4()},reef:{value:0},cloudColour:{value:new THREE.Color()},cloudCover:{value:0},cloudForm:{value:0} },
   vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars;uniform float clock;uniform float localSky;uniform vec4 islandAir;uniform vec3 cloudColour;uniform float cloudCover;uniform float cloudForm;uniform sampler2D grain;uniform float evening;uniform float night;varying vec3 vDir;
+  fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars;uniform float clock;uniform float localSky;uniform float coastal;uniform vec4 islandAir;uniform vec3 cloudColour;uniform float cloudCover;uniform float cloudForm;uniform sampler2D grain;uniform float evening;uniform float night;varying vec3 vDir;
     void main(){ float cloudOpacity=0.0; vec3 d = normalize(vDir); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(hor, bot, clamp(-h*4.0,0.0,1.0));
     float s = max(dot(d, normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 0.5 + pow(s, 14.0) * 0.12 + pow(s, 3.0) * 0.045);
     c = mix(c, hor * 1.04 + sunCol * 0.04, exp(-abs(h) * 16.0) * 0.55);
-    // Island skies use the same periodic grain at three scales. A low
-    // broken bank becomes a tall monsoon cloud where the coast turns south.
-    if(localSky>0.&&h>0.){
-      vec2 horizon=d.xz/(h+.18);
-      vec2 drift=vec2(clock*.0017,clock*.00054);
-      vec2 band=horizon*vec2(.088,.12+(.09-.08*cloudForm))+drift;
-      float base=texture2D(grain,band).r;
-      float curl=texture2D(grain,band*2.41-drift*.43).r;
-      float detail=texture2D(grain,band*5.6+drift).g;
-      float sheet=texture2D(grain,vec2(dot(d.xz,vec2(.4,-.35)),h*1.68)+drift*.56).r;
-      float body=base*.76+curl*.24+.15*(detail-.5);
-      float shelf=smoothstep(.03,.12,h)*(1.-smoothstep(.10,.25+islandAir.x*.31,h));
-      float edge=.69-.37*cloudCover;
-      float bank=smoothstep(edge,edge+.16,body+.12*shelf);
-      float veil=smoothstep(.51,.88,sheet)*.37;
-      float mask=(bank*.85+veil*(1.-bank))*smoothstep(.012,.066,h);
-      float halo=pow(s,14.);
-      vec3 under=mix(top*.65,cloudColour,.64);
-      vec3 lit=mix(cloudColour,vec3(1.,.69,.39),islandAir.y*.63);
-      vec3 cloud=mix(under,lit,clamp(.4+curl*.48+.28*halo-.28*bank,0.,1.));
-      cloud+=vec3(1.,.67,.38)*(.14+halo*.38)*shelf*(1.-bank);
-      vec3 isle=c+vec3(.98,.38,.105)*islandAir.y*(.23+.25*halo)*exp(-h*7.);
-      isle+=vec3(.34,.18,.05)*pow(s,88.)*(1.-islandAir.z);
-      isle=mix(isle,cloud,mask);
-      isle+=vec3(1.,.86,.6)*(1.-smoothstep(.021,.028,length(d-normalize(sunDir))))*(1.-mask*.86)*(1.-islandAir.z*.84);
-      if(islandAir.w>.0){
-        float curtain=sin(atan(d.z,d.x)*4.+clock*.024)*.062+.28;
-        isle+=vec3(.05,.59,.38)*exp(-abs(h-curtain)*13.)*islandAir.w*(.3+.7*detail)*(1.-mask);
-      }
-      c=mix(c,isle,localSky);cloudOpacity=mask*localSky;
-    }
-    if(localSky<1.&&h>.0){
-      vec3 maritime=c;
+    if(coastal>.5&&h>0.){
+      ${WindCoastalLight.sky}
+    }else if(h>0.){
       // Sample repeatable layers on the sky dome. The smaller ripples on their edges
       // drift more quickly, whilst the apparent horizon stays still during a turn.
       float dusk=evening*(1.0-night);
@@ -1378,13 +1349,12 @@ const skyMat = new THREE.ShaderMaterial({
         c+=stars*vec3(.076,.072,.13)*exp(-band*9.0)*(.36+eddy+vapour)*(1.0-cloudOpacity);
         c+=stars*vec3(.75,.84,.99)*(1.0-cloudOpacity)*(.15*pow(max(0.0,dot(d,moon)),66.0)+1.0-smoothstep(.012,.019,length(d-moon)));
       }
-      c=mix(c,maritime,localSky);
     }
     if(stars>.001){vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.0,1.0))/3.14159265+.5)*vec2(360.0,180.0);
     vec2 cell=floor(uv);float rnd=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
     float pin=(1.0-smoothstep(.045,.19,length(fract(uv)-.5)))*step(.970,rnd)*smoothstep(.04,.20,h);
     c+=vec3(.77,.86,1.0)*pin*stars*(1.0-cloudOpacity*.95)*(.65+.25*sin(clock*.55+rnd*80.0));}
-    gl_FragColor = vec4(c, 1.0); ${journeyGrade} gl_FragColor.rgb=mix(gl_FragColor.rgb,c,mix(.77, .36,localSky)); }`,
+    gl_FragColor = vec4(c, 1.0); ${journeyGrade} gl_FragColor.rgb=mix(gl_FragColor.rgb,c,mix(.77,.89,coastal)); }`,
   side: THREE.BackSide, depthWrite: false,
 });
 const centralSkyState={},centralSkyColour=new THREE.Color();
@@ -1527,7 +1497,7 @@ const centralRoadColours={
 };
 const centralSurfaces={value:0};
 WindPanorama.weather(propMat,skyMat.uniforms.grain,centralSurfaces);
-WindPanorama.terrain(terrainMat,skyMat.uniforms.grain,centralSurfaces);
+WindPanorama.terrain(terrainMat,skyMat.uniforms.grain,centralSurfaces,skyMat.uniforms);
 WindPanorama.road(roadMat,skyMat.uniforms.grain,centralSurfaces);
 const SHARED = new Set([terrainMat, waterMat, waterGeo, propMat, softMat, ringMat, ringGeo, planeGeo, roadMat, routeMat, yardMat, fenceMat, ...mosaicMats]);
 function addMosaic(B, x, y, z, ry, w, h, kind) {
@@ -3581,6 +3551,10 @@ function featuredCards() {
   }
 }
 function musicRegion() {
+  if(realm==='monsoon'&&P.pos.z>1200&&P.pos.z<6000){
+    const road=TOURS.nearest(P.pos.x,P.pos.z,null,45);
+    if(road?.path===MON.atlas.bridge&&Math.abs(road.y-P.pos.y)<12)return 'monsoon-crossing';
+  }
   if(bayGround(P.pos.z))return 'monsoon-bay';
   if(realm==='monsoon')return 'monsoon-'+MON.stage(P.pos.x,P.pos.z).id;
   const key=biomeMode==='journey'?BKEYS[dominant(biomeW(P.pos.x,P.pos.z,newW()))]:biomeMode;
@@ -4279,7 +4253,7 @@ function updateChunks(force) {
 }
 const FAR = 7600, FAR_SEG = LOWQ ? 76 : 104;
 const farMat=new THREE.MeshLambertMaterial({vertexColors:true});
-WindPanorama.terrain(farMat,skyMat.uniforms.grain,centralSurfaces);
+WindPanorama.terrain(farMat,skyMat.uniforms.grain,centralSurfaces,skyMat.uniforms);
 detailFootprint.attach(farMat);
 const farLineMat=detailFootprint.attach(propMat.clone());
 let farMesh = null, farLine = null, farKey = null;
@@ -4516,15 +4490,6 @@ function rebuildFx() {
   sizeParticles(streamPts,streamParts.length);
   sizeParticles(updraftPts,updraftParts.length);
   sizeParticles(motePts,motes.length);
-}
-// clouds follow the traveller
-const clouds = [];
-for (let i = 0; i < (LOWQ ? 20 : 30); i++) {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xffffff, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }));
-  const a = Math.random() * TAU, r = 400 + Math.random() * 3000;
-  sp.position.set(Math.cos(a) * r, 240 + Math.random() * 280, Math.sin(a) * r);
-  const sc = 300 + Math.random() * 420; sp.scale.set(sc, sc * 0.5, 1);
-  scene.add(sp); clouds.push(sp);
 }
 // cloud sea: a layer of soft clouds below the passes, seen only from up high
 const cloudSea = [];
@@ -7247,18 +7212,20 @@ function updatePalette(dt, snap) {
   { let r = 0, g = 0, bl = 0; for (let i = 0; i < NB; i++) { const w = _wp[i]; if (!w) continue; r += PAL[i].water[0] * w; g += PAL[i].water[1] * w; bl += PAL[i].water[2] * w; } waterMat.color.setRGB(r, g, bl); }
   sun.color.copy(pal.sunLight).lerp(moodSun, mk * 0.6); sun.intensity = pal.sunI * .78 * lakeLight; sun.position.copy(pal.sunDir).normalize();
   sun.color.lerp(lakeSkyMix.setHex(0xffb176),.72*lakeSky.sunset*lakeBlend).lerp(lakeSkyMix.setHex(0x93b8ef),lakeSky.night*lakeBlend);
-  for (const c of clouds) { c.visible=realm==='monsoon'&&P.pos.z>2300;c.material.color.copy(pal.cloud).lerp(moodHor,.25); c.material.opacity=.62; }
   for (const c of cloudSea) { c.material.color.copy(pal.cloud).lerp(moodHor, 0.3); c.material.opacity = altK * 0.85; c.visible = altK > 0.02; }
   const islandDay=realm==='monsoon'?smooth(2300,4500,P.pos.z):0;
   skyMat.uniforms.localSky.value=islandDay;
+  skyMat.uniforms.coastal.value=realm==='monsoon'?1:0;
   if(realm==='monsoon'){
     const zone=MON.stage(P.pos.x,P.pos.z),weather=WindRegionalAtmosphere.weather(zone,t);
     monsoonSkyTop.setRGB(...weather.top);monsoonSkyHor.setRGB(...weather.hor);skyMat.uniforms.top.value.lerp(monsoonSkyTop,.92);skyMat.uniforms.hor.value.lerp(monsoonSkyHor,.92);skyMat.uniforms.bot.value.lerp(monsoonSkyHor,.78);skyMat.uniforms.stars.value=weather.stars;skyMat.uniforms.cloudColour.value.setRGB(...weather.cloudColour);skyMat.uniforms.cloudCover.value=weather.cover;skyMat.uniforms.cloudForm.value=weather.form;scene.fog.color.copy(skyMat.uniforms.hor.value);renderer.setClearColor(scene.fog.color);scene.fog.near=320;scene.fog.far=weather.fog;waterMat.color.setHex(['okinawa','ryukyu','straits'].includes(zone.id)?0x419baf:0x659b9b);
     skyMat.uniforms.islandAir.value.set(weather.bank,weather.glow,weather.night,weather.aurora);
     skyMat.uniforms.reef.value=weather.reef*islandDay;
+    skyMat.uniforms.rain.value=.52+(weather.rain-.52)*islandDay;
+    skyMat.uniforms.market.value=weather.market*islandDay;
     skyMat.uniforms.night.value=weather.night*.7;
     hemi.intensity*=1-.31*weather.night;sun.intensity*=1-.53*weather.night;
-    pal.sunDir.set(weather.sunX,weather.elevation,weather.sunZ).normalize();skyMat.uniforms.sunDir.value.copy(pal.sunDir);sun.position.copy(pal.sunDir);sun.color.setHex(0xffeed6).lerp(lakeSkyMix.setHex(0xffbf8b),1-weather.elevation);skyMat.uniforms.sunCol.value.copy(sun.color);for(const c of clouds){c.material.opacity=weather.cloud*islandDay;c.material.color.setRGB(...weather.cloudColour);}
+    pal.sunDir.set(weather.sunX,weather.elevation,weather.sunZ).normalize();skyMat.uniforms.sunDir.value.copy(pal.sunDir);sun.position.copy(pal.sunDir);sun.color.setHex(0xffeed6).lerp(lakeSkyMix.setHex(0xffbf8b),1-weather.elevation);skyMat.uniforms.sunCol.value.copy(sun.color);
 
   }
   if(realm==='monsoon'&&islandDay<1){
@@ -7576,11 +7543,7 @@ function updateVisuals(dt) {
     if (dx * dx + dz * dz > 2900 * 2900) { const a = Math.random() * TAU, r = 2000 + Math.random() * 800; c.position.x = P.pos.x + Math.cos(a) * r; c.position.z = P.pos.z + Math.sin(a) * r; }
     c.position.y = Math.min(c.position.y, P.pos.y - 60);
   }
-  for (const c of clouds) {
-    c.position.x += windDir.x * 4 * dt; c.position.z += windDir.z * 4 * dt;
-    const dx = c.position.x - camera.position.x, dz = c.position.z - camera.position.z;
-    if (dx * dx + dz * dz > 3600 * 3600) { const a = Math.atan2(dz, dx) + Math.PI + (Math.random() - 0.5); c.position.x = camera.position.x + Math.cos(a) * 3300; c.position.z = camera.position.z + Math.sin(a) * 3300; }
-  }
+
 }
 const UPC = new THREE.Color(0xffffff), ROADDUST = new THREE.Color(0x8f8e8a);
 
@@ -8142,6 +8105,6 @@ window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lak
 window.__wlAudio = { getContext() { sfx.init(); return sfx.context; }, getDestination() { sfx.init(); return sfx.output; }, get soundOn() { return sfx.on; } };
 })();
 </script>
-<script type="module" src="../music/game-music.mjs?v=20261228-pacing" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
+<script type="module" src="../music/game-music.mjs?v=20261228-coast" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
 </body>
 </html>

@@ -19,9 +19,10 @@ try:
    source=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) {if(window.__journeyFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__journeyQA={renderer,camera,updateChunks,sfx,pan,updateHud,bowTargets,saddleScreen,drawBowSight,updateArchery,updateDrones,updateWind,updateVisuals,updatePalette,updateEncounters,updateThreat,set paused(v){paused=v}};window.__wl = {')
    r.fulfill(body=source,content_type='text/html')
   page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl',timeout=120000)
-  page.screenshot(path=args.out/'start.png')
+  page.screenshot(path=args.out/'start.png',timeout=120000)
   page.locator('#start [data-ride=tour]').click()
   page.locator('#start [data-crossing=crossing]').click(timeout=120000)
+  assert page.evaluate("__wl.musicRegion()==='monsoon-crossing'")
   assert page.evaluate('__wl.realm==="monsoon"&&__wl.tours.nearest(__wl.P.pos.x,__wl.P.pos.z).path.id==="atlas-crossing"')
   print('start',errors,flush=True)
   page.evaluate('''()=>{

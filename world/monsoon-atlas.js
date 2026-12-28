@@ -112,7 +112,7 @@
   pond('inner',-155,-20,35,170,23,.25);pond('thai',130,80,45,210,18,.35);
   pond('ryukyu',-150,-80,70,35,30,-.1);pond('okinawa',-205,70,140,110,20,-1.24);
   function build(ctx){
-   const {THREE,G,M,Merger,parent,stone,glass,light,part,block,move,roof,tree,sign,quad,beam,safeBox,heightAt,waterAt,addSolid,stats}=ctx;
+   const {THREE,G,M,Merger,parent,panel,stone,glass,light,part,block,move,roof,tree,sign,quad,beam,safeBox,heightAt,waterAt,addSolid,stats}=ctx;
    const labelIndex={kanazawa:8,shikoku:9,inner:10,thai:11,ryukyu:12,okinawa:13,ainu:14,hagiang:15};
    const frame=n=>({...n,yaw:n.yaw});
    const sites=(n,r=155,count=18)=>Array.from({length:count},(_,i)=>{const a=i/count*Math.PI*2+.27,q=frame(n);return move(q,Math.cos(a)*(r+i%3*22),Math.sin(a)*(r+i%3*22));}).filter(p=>safeBox(p.x,p.z,p.yaw,28,30)&&stage(p.x,p.z).id===n.id&&(waterAt(p.x,p.z)===null||heightAt(p.x,p.z)>=waterAt(p.x,p.z)));
@@ -160,7 +160,26 @@
    }
    const lake=nBy('ainu');for(const side of [-1,1]){const p=move(frame(lake),side*65,-130);if(safeBox(p.x,p.z,p.yaw,12,12)){const y=heightAt(p.x,p.z);for(let i=0;i<3;i++){const q=move(p,i*5,0);part(G.cyl,q.x,y+17,q.z,0,.5,34,.5,0xe2e4d8);addSolid(q.x,q.z,0,.5,.5,y,y+34);part(G.ico,q.x,y+34,q.z,0,8,8,8,0x73967c);}}}
    // A dusk post-town along the original rural road, kept outside every new crossroads.
-   for(let s=main.stops.edo-420,i=0;s<main.stops.edo+90;s+=43,i++){const p=routes.at(main,s);for(const side of [-1,1]){const q={...p,x:p.x-p.tz*side*65,z:p.z+p.tx*side*65,yaw:Math.atan2(p.tx,p.tz)};if(!safeBox(q.x,q.z,q.yaw,15,18))continue;roof(q,17,6,25,0x8d7255,0x5e5748);const y=heightAt(q.x,q.z);sign(move(q,-side*10),y+5,i%2?1:2,7,4);part(G.ico,q.x-side*Math.cos(q.yaw)*12,y+5,q.z+side*Math.sin(q.yaw)*12,0,.55,.9,.55,0xe6bc81,true);}}
+   for(let s=main.stops.edo-420,i=0;s<main.stops.edo+90;s+=43,i++){
+    const p=routes.at(main,s);
+    for(const side of [-1,1]){
+     const q={...p,x:p.x-p.tz*side*65,z:p.z+p.tx*side*65,yaw:Math.atan2(p.tx,p.tz)};
+     if(!safeBox(q.x,q.z,q.yaw,15,18))continue;
+     roof(q,17,6,25,0x8d7255,0x5e5748);
+     const y=heightAt(q.x,q.z),front=move(q,side*8.74);
+     block(front,3.6,.43,26,0x483937,y+4.91,false);
+     for(let k=-2;k<=2;k++){
+      const screen=move(front,0,k*4.3);
+      panel(screen,y+2.96,3.67,2.76,k===0?0x4a3529:0xe6934e,k!==0&&i%3!==0);
+      const rail=move(screen,side*.14);
+      panel(rail,y+2.9,3.7,.17,0x493327);
+      panel(rail,y+2.94,.19,2.77,0x493327);
+     }
+     const lamp=move(front,side*1.36,-9);
+     part(G.ico,lamp.x,y+3.84,lamp.z,0,.64,.98,.64,0xff863b,true);
+     sign(move(q,side*9.8,-12),y+5,i%2?1:2,5,3);
+    }
+   }
    stats.atlasNodes=nodes.length;stats.atlasRoads=roads.length;stats.regions=zones.length;
   }
   function drawMap(svg,position){

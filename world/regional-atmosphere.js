@@ -28,7 +28,7 @@
   };
   const channels=hex=>[16,8,0].map(s=>((hex>>s)&255)/255);
   function weather(stage,time){
-    const result={top:[0,0,0],hor:[0,0,0],cloudColour:[0,0,0],stars:0,cloud:0,form:0,cover:0,elevation:0,fog:0,sunX:0,sunZ:0,bank:0,glow:0,night:0,aurora:0,reef:0};
+    const result={top:[0,0,0],hor:[0,0,0],cloudColour:[0,0,0],stars:0,cloud:0,form:0,cover:0,elevation:0,fog:0,sunX:0,sunZ:0,bank:0,glow:0,night:0,aurora:0,reef:0,rain:0,market:0};
     for(const {zone,w,index} of stage.weights){
       const id=zone.id,p=profiles[id], [bearing,dusk,bank]=horizons[id];
       const phase=time/32+index*.75,cycle=.5+.5*Math.sin(phase);
@@ -36,6 +36,8 @@
       const sun=bearing+.22*Math.sin(phase*.7);
       result.sunX+=Math.sin(sun)*w;result.sunZ+=Math.cos(sun)*w;
       result.bank+=bank*w;result.glow+=evening*w;result.night+=night*w;
+      if(id==='khaosan'||id==='thai')result.market+=w*(id==='thai'?.45:1);
+      if(['kanazawa','khaosan','inner','hagiang','donmueang','angkor','thai'].includes(id))result.rain+=w*(.68+.32*cycle);
       if(id==='ainu')result.aurora+=night*w;
       if(['okinawa','ryukyu','straits'].includes(id))result.reef+=w;
       const tint=id==='khaosan'?[.12,.08,.27]:id==='ainu'?[.02,.105,.21]:[.105,.11,.25];

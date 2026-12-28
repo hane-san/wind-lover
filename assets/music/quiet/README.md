@@ -1,8 +1,9 @@
 # Quiet journey arrangements
 
-The 47 original stereo Vorbis loops use the score catalogue in `music/quiet-score.mjs`
+The 53 original stereo Vorbis loops use the score catalogue in `music/quiet-score.mjs`
 and the Web Audio instruments in `music/journey-music.mjs`. The six island pieces
-are written in `music/island-score.mjs`. Each recording shares its score and
+are written in `music/island-score.mjs`. Six further arrangements for the crossing
+and adjoining districts are in `music/coastal-score.mjs`. Each recording shares its score and
 track ID with the offline synthesis fallback.
 No music or samples from another game are included.
 

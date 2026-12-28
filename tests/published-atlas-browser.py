@@ -39,7 +39,7 @@ with sync_playwright()as p:
  page.locator('#realmWarp').click(timeout=120000)
  page.wait_for_function("__wl.realm==='monsoon'&&__wlMusic.state.status==='playing'",timeout=60000)
  assert page.evaluate('__wl.S.maxSpeed===38&&__wl.S.cruise===22&&__wl.combat.hitRadius===.32&&__wl.monsoon.path.length>45000&&__wl.monsoon.plots.length===84&&__wl.monsoon.path.segments[0].half===34')
- assert page.locator('#musicTrack option').count()==48
+ assert page.locator('#musicTrack option').count()==54
  visited=[]
  for zone in page.evaluate('__wl.monsoon.zones.map(z=>z.id)'):
   page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(e)=>e.open=true')
@@ -130,10 +130,11 @@ with sync_playwright()as p:
  assert {'tide','causeway','landmarks','skyline','beacons','sign'}.issubset(bay['layers']),bay
  page.locator('#btnMenu').click()
  page.locator('#bayStops [data-crossing=crossing]').click(timeout=60000)
+ page.wait_for_function("__wl.musicRegion()==='monsoon-crossing'&&__wlMusic.inspect().playingTrack==='windward-span'&&__wlMusic.inspect().voices===1",timeout=60000)
  page.wait_for_function("__wl.realm==='monsoon'&&__wl.tours.nearest(__wl.P.pos.x,__wl.P.pos.z).path?.id==='atlas-crossing'&&__wl.monsoon.atlas.bridge.length>4500",timeout=60000)
  page.locator('#btnMenu').click()
  page.locator('#realmWarp2').click(timeout=60000)
  page.wait_for_function("__wl.realm==='central'&&__wl.featured==='mountain'&&__wl.chunks.size>0",timeout=60000)
  assert not errors,errors
- report={'commit':args.commit,'base':args.base,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'fourteenStops':visited,'sixCentralDepartures':central,'tokyoBay':bay,'tunnelLiningRendered':True,'culturalCourtVisited':True,'nativeCulturalVisits':cultural_visits,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
+ report={'commit':args.commit,'base':args.base,'verifiedPublishedFiles':len(cache),'recordings':len([s for s in cache if s.endswith('.ogg')]),'bridgeTheme':'windward-span','fourteenStops':visited,'sixCentralDepartures':central,'tokyoBay':bay,'tunnelLiningRendered':True,'culturalCourtVisited':True,'nativeCulturalVisits':cultural_visits,'patrolSignatures':signatures,'crowsAndGullsRendered':True,'nativeMapKeyboardAndReins':True,'returnedToOriginalJourney':True,'defaultOnMusic':page.evaluate('__wlMusic.state.enabled'),'pageErrors':errors}
  (args.out/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);browser.close()

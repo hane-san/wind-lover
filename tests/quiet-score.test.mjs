@@ -4,7 +4,7 @@ import { TRACKS,buildScore } from '../music/quiet-score.mjs';
 import { ROUTE_POOLS } from '../music/route-playlist.mjs';
 
 test('the twelve quiet and saved chamber songs retain breathing room',()=>{
-  assert.equal(TRACKS.length,47);
+  assert.equal(TRACKS.length,53);
   for(const id of TRACKS.filter(t=>t.arrangement==='quiet').map(t=>t.id)){
     const s=buildScore(id),voices=new Set(s.events.map(e=>e.voice));
     assert.ok(s.bpm>=60&&s.bpm<=72);
@@ -19,8 +19,8 @@ test('the twelve quiet and saved chamber songs retain breathing room',()=>{
   assert.throws(()=>buildScore('missing'),RangeError);
 });
 
-test('twenty-six brave arrangements have distinct rhythms, bounded levels and stable saved identities',()=>{
- const riding=TRACKS.filter(t=>t.energy==='brave');assert.equal(riding.length,26);
+test('thirty brave arrangements have distinct rhythms, bounded levels and stable saved identities',()=>{
+ const riding=TRACKS.filter(t=>t.energy==='brave');assert.equal(riding.length,30);
  for(const t of riding){const s=buildScore(t.id);assert.ok(s.bpm>=100&&s.bpm<=150);assert.ok(s.seconds>50&&s.seconds<75);assert.ok(s.events.some(e=>e.voice==='kick'));
   for(const e of s.events)assert.ok(Number.isFinite(e.midi+e.beat+e.velocity)&&e.velocity>0&&e.velocity<.4&&e.duration>0);
   assert.deepEqual(s,buildScore(t.id));
@@ -59,4 +59,19 @@ test('the six island pieces have separate lead phrases, rhythms and a place in t
   }
  }
  for(const set of [tunes,rhythms,leads])assert.equal(set.size,scores.length);
+});
+
+test('coastal calls and replies have distinct contours and are reachable in automatic play',()=>{
+ const contours=new Set(),pulses=new Set();
+ for(const id of ['quay-radio','windward-span','field-fire','rain-gate','canal-flare','outrigger']){
+  const s=buildScore(id);
+  assert.ok(Object.entries(ROUTE_POOLS).some(([region,pool])=>pool.slice(0,region==='monsoon-bay'?2:3).includes(id)));
+  assert.ok(s.seconds>50&&s.seconds<72);
+  for(const line of [s.call,s.answer]){
+   contours.add(line.map(([,n])=>n-line[0][1]).join(','));
+   pulses.add(line.map(([at])=>at).join(','));
+  }
+  for(const voice of [s.lead,s.reply])assert.ok(s.events.some(e=>e.voice===voice));
+ }
+ assert.equal(contours.size,12);assert.equal(pulses.size,12);
 });
