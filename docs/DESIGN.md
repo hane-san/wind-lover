@@ -1,6 +1,6 @@
 # Wind Lover — current design
 
-Updated 28 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
+Updated 29 December 2026. This is the playable baseline for future development. [The owner's project brief](PROJECT-INSTRUCTIONS.md) defines the intended experience. [AGENTS.md](../AGENTS.md) and [the development guide](DEVELOPMENT.md) describe how to work on it.
 
 **A melancholy, beautiful riding journey: read incoming missile geometry, dodge with the reins, draw a forgiving bow, land a satisfying hit and carry the gallop into the next landscape.**
 
@@ -64,14 +64,14 @@ The default mounted mode is **旅と戦い**. **風景を巡る** switches off a
 `world/horse-archery.js` owns gesture/selection state; the core owns the visible bow, targets, arrows and feedback.
 
 - A nearby visible hostile can receive a small lock. The white composite-bow guide has a fixed supporting hand for the gesture. A saddle-directed or sideways draw loads it; nock steering turns the visible aim predictably in the opposite direction.
-- Full draw length is currently 110–170 CSS pixels, fitted to the viewport; readiness requires 80% after 3px slack, with no extra holding timer. Recovery is 0.24s, selection range 420m and aim smoothing 32/s. These describe the current implementation, rather than historic bow measurements.
+- Full draw length is currently 110–170 CSS pixels, fitted to the viewport; readiness requires 80% after 3px slack, with no extra holding timer. Recovery is 0.21s, selection range 420m and aim smoothing 32/s. These describe the current implementation, rather than historic bow measurements.
 - Selection favours a deliberate direct touch and visible ray alignment, with dwell/hysteresis against flicker. Hidden, rearward, withdrawing and already reserved targets are ineligible.
 - Release validates the last displayed target identity. If it has gone, shoot along the last visible aim; do not silently choose a different enemy at pointer-up. Pointer cancellation, menu, blur, death and travel clear gesture/reservation state.
-- One arrow destroys a standard target. Release air/string snap, a legible short trail and a strong body/fracture impact make each shot satisfying. Pooled destruction can be emphatic while the gallop and camera remain comfortable.
+- One arrow destroys a standard target. The string snaps on release. The wake follows the shaft. A metallic strike, a heavier collapse and scattering fragments follow on contact. Torn plates and sparks fan away from the impact so the next target remains visible. The last machine or the giant bird's core gets a deeper second burst. The horse keeps moving throughout. See the [impact and near-miss checks](MOUNTED-IMPACTS.md).
 
-A mounted Central rider can earn **風返し** by grazing during combat at 14m/s or more. Two gold feathers shorten over 2.4 seconds. A further graze refreshes the window. The next actual release spends it, including a free shot. A cancelled draw leaves the window running. A hit, injury immunity, cover in a tunnel, leaving combat, opening the menu or travelling clears the opportunity.
+A mounted rider on either map can earn **風返し** by grazing during combat at 14m/s or more. The round must reach its closest approach without hitting. A short turquoise stroke and a panned sound mark the passing side. Two gold feathers shorten over 2.4 seconds. A further graze refreshes the window. The next actual release spends it, including a free shot. A cancelled draw leaves the window running. A hit, injury immunity, cover in a tunnel, leaving combat, opening the menu or travelling clears the opportunity.
 
-The returning arrow travels at 1,080 game units/s against the ordinary 760, under the same lock, range, recovery and hit rules. Its impact briefly checks the surviving formation's launch clock for 0.65s. Committed rounds, the interceptor and the horse keep moving. Gilt ink, a short diamond at contact and a rising fifth identify the return.
+The returning arrow travels at 1,080 game units/s against the ordinary 860, under the same lock, range, recovery and hit rules. Its impact briefly checks the surviving formation's launch clock for 0.65s. Committed rounds, the interceptor and the horse keep moving. Gilt ink, a short diamond at contact and a rising fifth identify the return.
 
 **射止め** gives another route to the same single 2.4 s reserve. A broken gold diamond contracts around the coordinator of the third missile figure or the gunner of a close burst. Hit that machine before release to spend that attack and break the mark into turquoise corners. Already launched rounds and the diving interceptor stay dangerous. The gunner cannot transfer its preparation to another machine. The reserve requires active combat and no injury immunity.
 
@@ -87,16 +87,18 @@ An ordinary armed patrol has six or seven bodies, including a single crossing/di
 
 Patrols approach from ahead along the road, initially around 690m away. Twelve geometric physical-missile figures, lofted/cruising trajectories, ground launchers and the committed interceptor create variation within the same readable rules.
 
+Amber brackets contract beside visible launchers during ordinary preparation. A gold diamond identifies the attack that can be interrupted. Each mounted figure leaves a low opening about 7 m from the projected riding line. The preferred side alternates and turns inwards near the verge. At launch the aim can follow a gentle bend, then remains committed even if the rider changes direction.
+
 The opening figure on horseback follows the road beneath the rider. The railway starts with a lattice, the pass with ridges, Issyk-Kul with twin waves, the caravan road with a woven zigzag, Charyn with steps and Astana with a hexagon. Roaming branches inherit their parent road. Four successive patrols on a route schedule all twelve figures. Destroying a formation early can prevent later figures from launching.
 
 | Situation | Current rule |
 | --- | --- |
 | Missile launch band | Group is 220–515m ahead, at most three salvos; the answering bow overlaps this pressure. |
-| Salvo preparation | A visible source gives a 0.62 s cue, extended to 1.42 s for a marked coordinator. The normal gap is 1.3 s. Aim freezes on launch. |
+| Salvo preparation | A visible source gives a 0.72 s cue, extended to 1.42 s for a marked coordinator. The normal gap is 1.36 s. Aim freezes on launch. |
 | Incoming missile pace | Relative closing parameter 124m/s; actual flight follows the launch trajectory. |
 | Close survivors | Below roughly 155 m the marked gunner gives 1.23 s of warning. Each of its three rows sounds as it fires. |
 | Passing the rider | Disengage; do not turn and fire from behind. |
-| Vulnerability | A 0.32m swept rider core, with once-per-round grazes rewarding flow. Solid riding collision is a separate system. |
+| Vulnerability | A 0.32m swept rider core, with once-per-round grazes rewarding flow. Both maps accumulate projectile positions in double precision and upload single-precision positions for display. Solid riding collision is a separate system. |
 | Cover | Sweep before the later rider contact. A prior wall/ridge stops the round; contact before a later wall still counts. |
 | Resources | 256 physical missile bodies, twelve arrow slots and bounded effects. No invisible overflow may damage the rider. |
 

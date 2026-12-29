@@ -8,3 +8,11 @@ test('interception handles a fast rider, matching speeds, and impossible targets
 test('relative sweeps retain fast hits and close passes',()=>{
  assert.equal(M.swept(30,0,0,-30,0,0),0);assert.ok(M.swept(30,0,.8,-30,0,.8)>.54**2);
 });
+test('a graze waits for closest approach and respects a stop short of the rider',()=>{
+ assert.equal(M.passed(4,0,1,2,0,1),false);
+ assert.equal(M.passed(2,0,1,0,0,1),true);
+ assert.equal(M.passed(2,0,1,-3,0,1),true);
+ assert.equal(M.passed(2,4,1,1,2,.5),false);
+ assert.equal(M.passed(-1.2,1,2,-1.1,1,.1),false);
+ assert.equal(M.passed(-1.2,1,2,-1.1,1,-.5),true);
+});

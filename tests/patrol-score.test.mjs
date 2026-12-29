@@ -80,3 +80,26 @@ test('each regional patrol opens differently and traverses all twelve figures ov
  }
  assert.equal(first.size,6);
 });
+
+test('the open side stays on the road near either verge',()=>{
+ for(const half of [12,14,19,34])for(const salvo of [0,1,2]){
+  for(let offset=-half;offset<=half;offset+=.5){
+   const gap=score.gap(salvo,offset,half);
+   assert.equal(Math.abs(gap),7);
+   assert.ok(Math.abs(gap+offset)<=half-2);
+  }
+ }
+});
+test('hollow figures commit a centre line without filling the saddle-height gap',()=>{
+ for(const gap of [-7,7]){
+  const ring=Array.from({length:30},(_,i)=>({
+   x:32*Math.cos(i*Math.PI/15),y:1+11*Math.sin(i*Math.PI/15),delay:0
+  }));
+  for(const figure of [ring,...[9,10,11].map(p=>score.flourish(p,gap))]){
+   const line=score.corridor(figure,gap);
+   assert.ok(line.length<=figure.length);
+   assert.ok(line.some(p=>p.x===0&&p.y===0));
+   assert.ok(line.every(p=>Math.abs(p.x-gap)>5.5||Math.abs(p.y)>2.5));
+  }
+ }
+});

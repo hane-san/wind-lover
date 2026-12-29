@@ -1,7 +1,7 @@
 /* A short steppe bow rewards a committed draw, then releases without an artificial holding timer. */
 (() => {
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const range=420,cooldown=.24,minPull=.8;
+  const range=420,cooldown=.21,minPull=.8;
   function create(){return {id:null,x:0,y:0,dx:0,dy:0,axisX:0,axisY:1,pull:0,drawLength:86,span:70,radius:110,target:null,recoil:0,releasePull:0,releaseX:0,releaseY:0,releaseAngle:0,releaseScale:0,drawAngle:0,aimAngle:0,aimRadius:0,aimOriginX:0,aimOriginY:0,drawn:false,steering:false,steerX:0,steerY:0,aimBaseX:0,aimBaseY:0,aimX:0,aimY:0,aimGoalX:0,aimGoalY:0,width:0,height:0,retarget:null,retargetT:0,pose:null,grip:null,aimCaptured:false,controlX:0,controlY:0,readyCue:false,flash:0,shots:0,hits:0,cooldown:0};}
   function begin(s,id,x,y,horse,width,height){
     if(s.id!==null||y>=horse.y)return false;

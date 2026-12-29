@@ -8,6 +8,11 @@
     return Number.isFinite(t)&&t>0?clamp(t,.15,3):1;
   }
   function swept(ax,ay,az,bx,by,bz){const x=bx-ax,y=by-ay,z=bz-az,l=x*x+y*y+z*z,u=l>1e-9?clamp(-(ax*x+ay*y+az*z)/l,0,1):0;return (ax+x*u)**2+(ay+y*u)**2+(az+z*u)**2;}
+  // Check the sign of the relative radial velocity at the end of the
+  // unobstructed sweep. A round entering the near zone may still hit.
+  function passed(ax,ay,az,bx,by,bz){
+    return bx*(bx-ax)+by*(by-ay)+bz*(bz-az)>=0;
+  }
   function acceleratingIntercept(rx,ry,rz,vx,vy,vz,speed){
     let lo=0,hi=3;const cap=Math.max(0,(300-speed)/145);
     for(let i=0;i<15;i++){const t=(lo+hi)/2,a=Math.min(t,cap),distance=speed*a+72.5*a*a+300*Math.max(0,t-cap);
@@ -50,12 +55,11 @@
           }else if(!m.committed){m.committed=true;totalCommitted++;}
           m.v.setLength(m.speed);m.p.addScaledVector(m.v,dt);
           const coverAt=cover?cover(before,m.p):Infinity,stop=Number.isFinite(coverAt)?clamp(coverAt,0,1):1;
-          const distance=swept(before.x-previous.x,before.y-previous.y-.45,before.z-previous.z,
-            before.x+(m.p.x-before.x)*stop-previous.x-(position.x-previous.x)*stop,
-            before.y+(m.p.y-before.y)*stop-previous.y-(position.y-previous.y)*stop-.45,
-            before.z+(m.p.z-before.z)*stop-previous.z-(position.z-previous.z)*stop);
+          const ax=before.x-previous.x,ay=before.y-previous.y-.45,az=before.z-previous.z;
+          const bx=ax+(m.p.x-position.x-ax)*stop,by=ay+(m.p.y-position.y-.45-ay)*stop,bz=az+(m.p.z-position.z-az)*stop;
+          const distance=swept(ax,ay,az,bx,by,bz);
           if(distance<.54*.54&&canHit()){onHit('missile');m.life=0;}
-          else if(distance>=.54*.54&&distance<3.8*3.8&&!m.grazed){m.grazed=true;onGraze(m.p);onSound('flyby',m.p);}
+          else if(distance>=.54*.54&&distance<3.8*3.8&&!m.grazed&&passed(ax,ay,az,bx,by,bz)){m.grazed=true;onGraze(m.p);onSound('flyby',m.p);}
           if(m.life>0&&Number.isFinite(coverAt)&&coverAt<=1){m.p.lerpVectors(before,m.p,stop);m.life=0;}
           if(m.p.y<surface(m.p.x,m.p.z)+.12)m.life=0;
           const i=cursor++%smokeCount,o=i*6;smokeP[o]=before.x;smokeP[o+1]=before.y;smokeP[o+2]=before.z;smokeP[o+3]=m.p.x;smokeP[o+4]=m.p.y;smokeP[o+5]=m.p.z;smokeLife[i]=.95;
@@ -71,5 +75,5 @@
     }
     clear();return{launch,update,clear,body,locks,get active(){return items.filter(m=>m.life>0).length;},get launched(){return totalLaunched;},get committed(){return totalCommitted;},get capacity(){return count;}};
   }
-  globalThis.WindMissiles=Object.freeze({create,intercept,acceleratingIntercept,swept});
+  globalThis.WindMissiles=Object.freeze({create,intercept,acceleratingIntercept,swept,passed});
 })();

@@ -12,7 +12,7 @@ try:
   page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('WebGL' in m.text or 'shader' in m.text.lower()) else None)
   page.route('**/three.min.js*',lambda r:r.fulfill(path=str(args.three),content_type='application/javascript'));page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.add_init_script("localStorage.setItem('windlover.shells','false');localStorage.setItem('windlover.vehicle4',JSON.stringify('horse'));localStorage.setItem('windlover.journey-music.v1.enabled','false')")
   def probe(r):
-   s=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) { if(window.__monsoonFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__monsoonQA={camera,renderer,regionalBirds,skyMat,models,VEHICLES,HOVER,set attacks(v){shellsOn=v},droneMesh,droneGeo,monsoonDroneGeo,monsoonWingGeo,monsoonSentryGeo,sentryGeo,sweeperGeo,sentryMesh,sweeperMesh,updatePalette,updateVisuals,updateEncounters,updateThreat,updateDrones,updateArchery,clearDrones,clearArrows,bowTargets,saddleScreen,drawBowSight,get paused(){return paused},set paused(v){paused=v}};window.__wl = {')
+   s=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) { if(window.__monsoonFreeze){requestAnimationFrame(frame);return;}').replace('window.__wl = {','window.__monsoonQA={camera,renderer,shoot,updateBullets,regionalBirds,skyMat,models,VEHICLES,HOVER,set attacks(v){shellsOn=v},droneMesh,droneGeo,monsoonDroneGeo,monsoonWingGeo,monsoonSentryGeo,sentryGeo,sweeperGeo,sentryMesh,sweeperMesh,updatePalette,updateVisuals,updateEncounters,updateThreat,updateDrones,updateArchery,clearDrones,clearArrows,bowTargets,saddleScreen,drawBowSight,get paused(){return paused},set paused(v){paused=v}};window.__wl = {')
    if args.webgl1:
     s=s.replace("const renderer = new THREE.WebGLRenderer({ antialias: !LOWQ, powerPreference: 'high-performance' });",
      "const canvasGL=document.createElement('canvas');const renderer=new THREE.WebGLRenderer({canvas:canvasGL,context:canvasGL.getContext('webgl',{antialias:!LOWQ})});")
@@ -91,6 +91,20 @@ try:
     minHull=Math.min(minHull,w.P.hull);if(!w.P.atlasTurn&&!w.monsoon.plazaAt(w.P.pos.x,w.P.pos.z)){const r=w.tours.nearest(w.P.pos.x,w.P.pos.z);maxOff=Math.max(maxOff,r.d);const roads=w.tours.candidates(w.P.pos.x,w.P.pos.z).filter(p=>p.path.realm==='monsoon'&&Math.abs(p.y+1.14-w.P.pos.y)<3);const margin=Math.max(...roads.map(p=>p.half-p.d));if(margin<minVerge){minVerge=margin;worst={pos:w.P.pos.toArray(),steer:w.inp.jx,held:w.P.hold,selected:w.P.routeTrack,node:w.P.atlasNodeLock?.id,roads:roads.map(p=>({id:p.path.id,d:p.d,half:p.half}))};}}if(w.P.dead)throw Error('Sampler riding combat died '+zone);}
     if(draw)emit('pointercancel',91,draw.x,draw.y+150);const row={zone,hits:w.archery.hits-hs,shots:w.archery.shots-ss,minHull,endHull:w.P.hull,maxOff,minVerge,...(minVerge<.8?{worst}:{})};if(row.hits<3||row.hits/row.shots<.7||minVerge<.8)throw Error('Sampler combat regression '+JSON.stringify(row));out.push(row);}
    return out;}''');print('Combat:',json.dumps(report['combat']),flush=True)
+  report['counter']=page.evaluate('''()=>{
+   const w=__wl,q=__monsoonQA,p=w.P;
+   w.travelRealm('monsoon','angkor');q.paused=false;q.attacks=true;q.clearDrones();
+   Object.assign(p,{invuln:0,dead:false,inTunnel:false,hull:3});
+   Object.assign(w.combat.encounter,{phase:'combat',fire:true});
+   p.vel.set(0,0,34);
+   q.shoot(p.pos.clone().add(new THREE.Vector3(1,.45,3)),new THREE.Vector3(0,0,-120),[1,.65,.2],2);
+   q.updateBullets(.05);
+   const wind=w.archery.wind;
+   if(wind!==2.4||p.hull!==3)throw Error('Island close pass failed '+JSON.stringify({wind,hull:p.hull}));
+   w.travelFeatured('lake');
+   if(w.archery.wind)throw Error('Counter carried across maps');
+   return wind;
+  }''')
   report['savedReturn']=page.evaluate('''()=>{const w=__wl,q=__monsoonQA;w.travelFeatured('lake');w.lakeJourney.evening=.61;w.stepPhysics(1/120);const pose=w.P.pos.clone();w.travelRealm('monsoon','edo');w.travelRealm('central');if(w.P.pos.distanceTo(pose)>.02||w.realm!=='central'||w.lakeJourney.evening!==.61)throw Error('Return lost the departure position');return{distanceFromSavedMetres:w.P.pos.distanceTo(pose),departure:w.featured};}''')
   # A saved single-biome selection must not prevent the start-screen warp from entering the sampler.
   page.evaluate("localStorage.setItem('windlover.world4',JSON.stringify('azure'))");page.reload(timeout=120000);page.wait_for_function('window.__wl',timeout=120000);page.locator('#realmWarp').click(timeout=120000);page.wait_for_function("__wl.realm==='monsoon'");report['savedBiomeStartWarp']=True

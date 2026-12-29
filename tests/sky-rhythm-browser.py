@@ -12,8 +12,8 @@ try:
   page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:errors.append(m.text) if m.type=='error' and 'Shader' in m.text else None)
   page.route('**/three.min.js*',lambda r:r.fulfill(path=str(args.three),content_type='application/javascript'));page.route('https://fonts.googleapis.com/**',lambda r:r.abort());page.add_init_script("localStorage.setItem('windlover.journey-music.v1.enabled','false')")
   def probe(r):
-   s=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) { if(window.__skyCapture){requestAnimationFrame(frame);return;}').replace('window.__wl = {','''window.__skyQA={camera,renderer,updateVisuals,updatePalette,updateArchery,releaseBow,updateEncounters,updateThreat,updateDrones,updateBullets,clearDrones,drawBowSight,saddleScreen,bowTargets,assaultVolley,sentryMesh,missileTailGeo,missileTailF,bGravity,bCurveT,bCurveAge,bTail,bLife,bKind,bPos,shoot,arrows,surfaceAt,forms,sfx,get time(){return t},set time(v){t=v},get paused(){return paused},set paused(v){paused=v}};window.__wl = {''');r.fulfill(body=s,content_type='text/html')
-  page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl');page.locator('#featuredTrips [data-journey-route="desert"]').click(timeout=120000)
+   s=(root/'prototype/index.html').read_text().replace('function frame(now) {','function frame(now) { if(window.__skyCapture){requestAnimationFrame(frame);return;}').replace('window.__wl = {','''window.__skyQA={camera,renderer,updateVisuals,updatePalette,updateArchery,releaseBow,updateEncounters,updateThreat,updateDrones,updateBullets,clearDrones,drawBowSight,saddleScreen,bowTargets,assaultVolley,sentryMesh,missileTailGeo,missileTailF,bGravity,bCurveT,bCurveAge,bTail,bLife,bKind,bPos,shoot,arrows,slipstream,bowInk,bulGeo,set attacks(v){shellsOn=v},surfaceAt,forms,sfx,get time(){return t},set time(v){t=v},get paused(){return paused},set paused(v){paused=v}};window.__wl = {''');r.fulfill(body=s,content_type='text/html')
+  page.route('**/prototype/',probe);page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=120000);page.wait_for_function('window.__wl',timeout=120000);page.locator('#featuredTrips [data-journey-route="desert"]').click(timeout=120000)
   report=page.evaluate('''()=>{
    window.__skyCapture=true;const w=__wl,q=__skyQA,out=[];q.paused=true;if(q.sfx.on)q.sfx.toggle();
    for(const [route,cycle] of [['desert',1],['mountain',1],['lake',2],['silk',2]]){
@@ -52,16 +52,51 @@ try:
     const result={fps,kind,dodge,hull:w.P.hull};if(w.P.hull!==(dodge?3:2))throw Error('Broken real missile trajectory dodge '+JSON.stringify(result));out.push(result);
    }return out;
   }''')
+  report['nearPass']=page.evaluate("""()=>{
+   const w=__wl,q=__skyQA,p=w.P,out=[];
+   // The long world offset is deliberate. Accumulating 120 Hz positions in
+   // Float32 used to push a grazing missile through this narrow hit core.
+   q.attacks=true;
+   for(const fps of [20,60,120])for(const x of [8000,180000])for(const side of [0,-1,1]){
+    const altitude=200+Math.max(...Array.from({length:41},(_,i)=>q.surfaceAt(x,i*10)));
+    q.clearDrones();p.pos.set(x,altitude,0);p.vel.set(0,0,34);
+    Object.assign(p,{dead:false,invuln:0,inTunnel:false,grounded:false,hull:3});
+    Object.assign(w.combat.encounter,{phase:'combat',elapsed:2,duration:32});
+    const initial=p.grazes,dx=2.16;
+    q.shoot(new THREE.Vector3(x+dx+side*.47,altitude+.45,372),new THREE.Vector3(-dx/3,0,-90),[1,.8,.4],2);
+    for(let i=0;i<fps*3+.3*fps;i++){
+     const previous=p.pos.clone();p.pos.z+=34/fps;q.updateBullets(1/fps,previous);
+     if(i<fps*3-1&&p.grazes!==initial)throw Error('Closing round granted an early graze');
+     if(i===2*fps-1&&Math.abs(q.bPos[0]-(x+dx/3+side*.47))>.002)throw Error('World origin changed collision precision '+JSON.stringify({x,side,fps,round:q.bPos.slice(0,3),life:q.bLife[0],pos:p.pos}));
+    }
+    if(side===0?(p.hull!==2||p.grazes!==initial||w.archery.wind):
+       (p.hull!==3||p.grazes!==initial+1||!w.archery.wind))throw Error('Close pass or contact misread '+JSON.stringify({fps,x,side,hull:p.hull,grazes:p.grazes-initial}));
+    out.push({fps,x,side,hull:p.hull,grazes:p.grazes-initial});
+   }
+   q.clearDrones();
+   if(q.slipstream.life||w.archery.wind||q.bulGeo.drawRange.count)throw Error('Graze or missile survived travel');
+   return out;
+  }""")
   print(json.dumps(report),flush=True)
   # A real render of the new high/low silhouettes and curved tails in each phone orientation.
   for width,height in [(390,844),(844,390),(320,568)]:
-   page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(180);page.evaluate('''()=>{window.__skyCapture=true;const w=__wl,q=__skyQA;w.travelFeatured('desert');q.paused=true;q.clearDrones();w.combat.encounter.cycle=1;w.spawnF('assault');const f=w.forms.find(f=>!f.peace),dir=new THREE.Vector3(Math.sin(w.P.yaw),0,Math.cos(w.P.yaw));
+   page.set_viewport_size({'width':width,'height':height});page.wait_for_function('([w,h])=>__skyQA.renderer.domElement.style.width===w+"px"&&__skyQA.renderer.domElement.style.height===h+"px"',arg=[width,height]);page.evaluate('''()=>{window.__skyCapture=true;const w=__wl,q=__skyQA;w.travelFeatured('desert');q.paused=true;q.clearDrones();w.combat.encounter.cycle=1;w.spawnF('assault');const f=w.forms.find(f=>!f.peace),dir=new THREE.Vector3(Math.sin(w.P.yaw),0,Math.cos(w.P.yaw));
     f.pos.copy(w.P.pos).addScaledVector(dir,330);f.pos.y=q.surfaceAt(f.pos.x,f.pos.z)+f.score.altitude;f.phase='hold';f.ahead=330;f.vel.copy(w.P.vel);
     f.drones.forEach((d,i)=>{if(d.sentry){d.copy(w.P.pos).addScaledVector(dir,310).add(new THREE.Vector3(-dir.z*36,0,dir.x*36));d.y=q.surfaceAt(d.x,d.z)+3.45;}else{const s=f.score.slots[d.slot];d.copy(f.pos).addScaledVector(dir,s.depth).add(new THREE.Vector3(-dir.z*s.side,s.height,dir.x*s.side));}});
-    Object.assign(w.combat.encounter,{phase:'combat',fire:false,elapsed:1,duration:32});q.updateDrones(0);for(let i=0;i<100;i++)q.updateVisuals(1/60);f.pat=7;q.assaultVolley(f);
+    Object.assign(w.combat.encounter,{phase:'combat',fire:false,elapsed:1,duration:32});q.updateDrones(0);for(let i=0;i<100;i++)q.updateVisuals(1/60);
+    document.querySelector('#menuSheet').hidden=true;document.querySelector('#hint').hidden=true;document.querySelector('#toast').classList.remove('on');
+    q.attacks=true;q.paused=false;
+    f.cue={weapon:'missile',duration:.72,remaining:.38,lead:null};
+    q.drawBowSight(0);q.renderer.render(w.scene,q.camera);
+    const pixels=q.bowInk.getImageData(0,0,innerWidth,innerHeight).data;
+    if(!pixels.some((v,i)=>i%4===3&&v>10))throw Error('Missing missile preparation');
+    window.__curtain=f;
+   }''');page.screenshot(path=str(args.out/(str(width)+'-cue.png')))
+   page.evaluate('''()=>{const q=__skyQA,w=__wl,f=window.__curtain;
+    f.cue=null;q.drawBowSight(0);q.paused=true;f.pat=7;q.assaultVolley(f);
     for(let i=0;i<170;i++){const previous=w.P.pos.clone();w.P.pos.addScaledVector(w.P.vel,1/120);q.updateBullets(1/120,previous);q.updateVisuals(1/120);}q.updatePalette(0,true);for(let i=0;i<100;i++)q.updateVisuals(1/60);
     document.querySelector('#menuSheet').hidden=true;document.querySelector('#hint').hidden=true;document.querySelector('#toast').classList.remove('on');q.renderer.render(w.scene,q.camera);
-    if(!q.missileTailGeo.drawRange.count||q.missileTailF[23]!==0)throw Error('Missing or opaque-ended missile tails');window.__skyCapture=false;}''');page.wait_for_timeout(150);page.screenshot(path=str(args.out/(str(width)+'-sky.png')))
+    if(!q.missileTailGeo.drawRange.count||q.missileTailF[23]!==0)throw Error('Missing or opaque-ended missile tails');}''');page.screenshot(path=str(args.out/(str(width)+'-sky.png')))
   page.evaluate('''()=>{const q=__skyQA;q.clearDrones();q.updateDrones(0);if(q.sentryMesh.count||q.missileTailGeo.drawRange.count)throw Error('Ground/trails survived clearing');}''')
   assert not errors,errors;report['pageErrors']=errors;(args.out/'result.json').write_text(json.dumps(report,indent=2));print('PASS: sky, grounded targets, mixed fire, evasion/shooting overlap and bounded trails.',flush=True);browser.close()
 finally:server.shutdown();server.server_close()

@@ -33,7 +33,7 @@
     return out;
   }
   // Three separated readings overlap the bow, with clear recovery between permissions.
-  const salvoGap=1.3,cueTime=.62,limit=3;
+  const salvoGap=1.36,cueTime=.72,limit=3;
   // Each road has an opening motif. Over four encounters the rider sees all twelve
   // figures, with a different silhouette and a different gap on each beat.
   const motifs={
@@ -53,7 +53,23 @@
     return {lift:4*height/flight,gravity:-8*height/(flight*flight)};
   }
   function mayLaunch({ahead,salvos=0}){return ahead>220&&ahead<=515&&salvos<limit;}
-  const gap=salvos=>salvos%2?-7:7;
+  // Alternate the openings unless the next step would send a rider off the edge.
+  function gap(salvos,offset=0,half=Infinity){
+    const side=salvos%2?-1:1;
+    return side*offset+7>half-2?-side*7:side*7;
+  }
+  // Keep the silhouette high in the sky, but leave a real opening at saddle
+  // height. Bring one existing round down the centre of hollow figures.
+  function corridor(points,opening){
+    const figure=points.filter(p=>Math.abs(p.x-opening)>5.5||Math.abs(p.y)>2.5);
+    let centre=null;
+    for(const p of figure){
+      if(!centre||Math.abs(p.x)+.16*Math.abs(p.y)+p.delay*4<
+        Math.abs(centre.x)+.16*Math.abs(centre.y)+centre.delay*4)centre=p;
+    }
+    if(centre){centre.x=0;centre.y=0;}
+    return figure;
+  }
   // Keep the complete incoming pattern visible, whilst the aiming point stays frozen.
   const tailFade=index=>clamp(1-index/12,0,1)**1.4;
   // A frozen cruise corridor rises, weaves and dives back to its exact launch-time aim.
@@ -68,5 +84,5 @@
     if(pattern===11)for(let row=0;row<3;row++)for(let k=-6;k<=6;k++)add(k*6.6,Math.abs(k%3)*2,row*.30+(k+6)*.008);
     return points;
   }
-  globalThis.WindPatrolScore=Object.freeze({plan,slot,loft,cruise,flourish,phrase,mayLaunch,gap,tailFade,salvoGap,cueTime,limit});
+  globalThis.WindPatrolScore=Object.freeze({plan,slot,loft,cruise,flourish,phrase,mayLaunch,gap,corridor,tailFade,salvoGap,cueTime,limit});
 })();

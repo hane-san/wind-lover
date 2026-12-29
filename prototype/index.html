@@ -467,12 +467,12 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <script src="../world/journey-climate.js?v=20261022-voyage"></script>
 <script src="../world/nearby-solids.js?v=20261228-pacing"></script>
 <script src="../world/travel-camera.js?v=20261213-seat"></script>
-<script src="../world/horse-archery.js?v=20261025-bow-response"></script>
+<script src="../world/horse-archery.js?v=20261229-volley"></script>
 <script src="../world/encounter-director.js?v=20261211-sky-patrol"></script>
 <script src="../world/sweeper.js?v=20261025-fixed-grip"></script>
-<script src="../world/patrol-score.js?v=20261212-wind"></script>
-<script src="../world/weapon-audio.js?v=20261212-wind"></script>
-<script src="../world/missiles.js?v=20261211-central"></script>
+<script src="../world/patrol-score.js?v=20261229-volley"></script>
+<script src="../world/weapon-audio.js?v=20261229-volley"></script>
+<script src="../world/missiles.js?v=20261229-volley"></script>
 <script>
 'use strict';
 (() => {
@@ -5748,8 +5748,8 @@ function updateEncounters(dt){
   WindEncounters.advance(encounter,inspecting?0:dt,{opening,density:realm==='central'?1.22:1,enabled:shellsOn,dead:P.dead,sheltered:P.inTunnel||bayView,region:musicRegion(),hull:P.hull,bend,cleared:encounter.phase==='combat'&&!forms.some(f=>!f.peace&&!f.scout&&f.phase!=='leave')});
   if(encounter.phase==='scenic'&&encounter.elapsed>5&&!(hunt&&giantDue)&&opening&&encounter.scoutCycle!==encounter.cycle&&!P.inTunnel&&shellsOn&&!P.dead){spawnFormation('scout');encounter.scoutCycle=encounter.cycle;}
   if(encounter.event==='warning'){
-    const teach=realm==='central'&&vehKey==='horse'&&!encounter.cycle;
-    const learnSignal=onJourney()&&encounter.cycle>=1&&!bow.interruptions&&!encounter.taughtSignal;
+    const teach=vehKey==='horse'&&!encounter.cycle;
+    const learnSignal=vehKey==='horse'&&encounter.cycle>=1&&!bow.interruptions&&!encounter.taughtSignal;
     const giant=giantDue&&opening&&wardenAirspace(road);
     if(giant)toast(WindWarden.profile(road.path?.parent||road.path?.id||musicRegion()).name,'両翼の光を射抜き、胸の核を狙う',2600);
     else if(learnSignal){encounter.taughtSignal=true;toast('射止め','金のひし形を射抜いて、次の攻撃を止める',2100);}
@@ -6014,20 +6014,55 @@ function applyRealmSkin(){
 }
 const sweeperBefore=new V3(),sweeperProjection=new V3(),sweeperLocal={},sweeperPosition={};
 const HIT_RADIUS = 0.32, HIT_HEIGHT = 0.45, GRAZE_RADIUS = 3.8;
-const BUL = 4608, bPos = new Float32Array(BUL * 3), bVel = new Float32Array(BUL * 3), bLife = new Float32Array(BUL), bCol = new Float32Array(BUL * 3);
+// At the bay's 180 km origin, accumulating small steps in the GPU buffer
+// can move a round by more than the entire rider core. Round only for drawing.
+const BUL = 4608, bPos = new Float64Array(BUL * 3), bVel = new Float32Array(BUL * 3), bLife = new Float32Array(BUL), bCol = new Float32Array(BUL * 3);
 const bKind=new Float32Array(BUL),bWhizz=new Uint8Array(BUL),slugP=new Float32Array(BUL*6),slugC=new Float32Array(BUL*6);
 const bCurveAge=new Float32Array(BUL),bCurveT=new Float32Array(BUL),bCurveH=new Float32Array(BUL),bCurveW=new Float32Array(BUL),bCurveRX=new Float32Array(BUL),bCurveRZ=new Float32Array(BUL),curveBefore={},curveAfter={};
 const bGravity=new Float32Array(BUL),bTailClock=new Float32Array(BUL),TAIL_N=12,bTail=new Float32Array(BUL*TAIL_N*3);
-const bulGeo = new THREE.BufferGeometry(); bulGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3)); bulGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
+const bulletVertices=new Float32Array(BUL*3);
+const bulGeo = new THREE.BufferGeometry(); bulGeo.setAttribute('position', new THREE.BufferAttribute(bulletVertices, 3)); bulGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
 bulGeo.setAttribute('projectileKind',new THREE.BufferAttribute(bKind,1));
 const geometricRoundTex=canvasTex(64,64,(g,w)=>{
   g.fillStyle='#18242f';g.beginPath();g.moveTo(32,2);g.lineTo(62,32);g.lineTo(32,62);g.lineTo(2,32);g.closePath();g.fill();
   g.fillStyle='#ffffff';g.beginPath();g.moveTo(32,9);g.lineTo(55,32);g.lineTo(32,55);g.lineTo(9,32);g.closePath();g.fill();
   g.fillStyle='#263644';g.fillRect(29,27,6,10);
 });
-const bulPts = new THREE.Points(bulGeo, new THREE.PointsMaterial({ size: 2.5, map: geometricRoundTex, alphaTest:.4, vertexColors: true, transparent:false, depthWrite:true, fog:false }));
-// Keep distant rounds legible at reduced resolution, without adding a draw call or a glow.
-bulPts.material.onBeforeCompile=shader=>{shader.vertexShader='attribute float projectileKind; varying float vProjectileKind;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvProjectileKind=projectileKind;').replace('gl_PointSize *= ( scale / - mvPosition.z );','gl_PointSize *= ( scale / - mvPosition.z ); gl_PointSize *= mix(1.0,.24,step(.5,projectileKind)); gl_PointSize = clamp(gl_PointSize, mix(3.0,4.0,step(.5,projectileKind)), mix(30.0,12.0,step(.5,projectileKind)));');shader.fragmentShader='varying float vProjectileKind;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('void main() {','void main() {\nif(vProjectileKind>1.5)discard;\nif(vProjectileKind>.5){vec2 p=gl_PointCoord-vec2(.5);if(abs(p.x)>.16||abs(p.y)>.47)discard;gl_FragColor=vec4(vColor,1.0);return;}');};
+const bulPts = new THREE.Points(bulGeo, new THREE.PointsMaterial({ size: 2.5, map: geometricRoundTex, alphaTest:.4, vertexColors: true, transparent:true, depthWrite:false, fog:false }));
+// The same depth-tested point as the round carries two clipped facets.
+// The centre stays open for the metal body. Up close its fins take over.
+bulPts.material.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float projectileKind; varying float vProjectileKind; varying float facet;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvProjectileKind=projectileKind;facet=0.;')
+    .replace('gl_PointSize *= ( scale / - mvPosition.z );',`
+      gl_PointSize *= ( scale / - mvPosition.z );
+      if(projectileKind>1.5){
+        float depth=-mvPosition.z;
+        float nearField=1.-smoothstep(95.,345.,depth);
+        float fit=clamp(scale/320.,.76,1.);
+        facet=smoothstep(42.,92.,depth)*(1.-smoothstep(355.,560.,depth))*(.55+.39*nearField);
+        gl_PointSize=size*(3.3+1.8*nearField)*fit;
+      }else if(projectileKind>.5)gl_PointSize=clamp(gl_PointSize*.24,4.,12.);
+      else gl_PointSize=clamp(gl_PointSize,3.,30.);
+    `);
+  shader.fragmentShader='varying float vProjectileKind; varying float facet;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('void main() {',`void main() {
+    if(vProjectileKind>1.5){
+      vec2 p=abs(gl_PointCoord-.5)*2.;
+      float edge=abs(p.x+.78*p.y-.70);
+      if(facet<.04||edge>.31||p.y>.65||p.x<.20)discard;
+      float feather=(1.-smoothstep(.18,.31,edge))*(1.-smoothstep(.48,.65,p.y));
+      vec3 enamel=mix(vColor,vec3(1.,.79,.44),.32);
+      gl_FragColor=vec4(mix(enamel,vec3(.071,.114,.163),smoothstep(.074,.17,edge)),facet*feather);
+      return;
+    }
+    if(vProjectileKind>.5){
+      vec2 p=gl_PointCoord-vec2(.5);
+      if(abs(p.x)>.16||abs(p.y)>.47)discard;
+      gl_FragColor=vec4(vColor,1.);return;
+    }`);
+};
+bulPts.renderOrder=1;
 bulPts.frustumCulled = false; scene.add(bulPts);
 slugP.fill(-9999);const slugGeo=new THREE.BufferGeometry();slugGeo.setAttribute('position',new THREE.BufferAttribute(slugP,3));slugGeo.setAttribute('color',new THREE.BufferAttribute(slugC,3));slugGeo.setDrawRange(0,0);
 const slugLines=new THREE.LineSegments(slugGeo,new THREE.LineBasicMaterial({vertexColors:true,fog:false}));slugLines.frustumCulled=false;slugLines.visible=false;scene.add(slugLines);
@@ -6060,7 +6095,7 @@ const missiles=WindMissiles.create(THREE,scene,{surface:surfaceAt,cover:projecti
   onBurst:p=>{if(p.distanceTo(P.pos)<280){sparks(p,0,0,12);sfx.weapon('impact',{pan:weaponPan(p),gain:.35});}}});
 function takeEnemyHit(kind){
   if(P.invuln>0||P.dead||P.inTunnel)return;
-  bow.wind=0;P.hull--;P.invuln=1.45;P.vel.multiplyScalar(vehKey==='horse'?.94:.92);shake=Math.max(shake,.38);vignette(.55);
+  slipstream.life=0;bow.wind=0;P.hull--;P.invuln=1.45;P.vel.multiplyScalar(vehKey==='horse'?.94:.92);shake=Math.max(shake,.38);vignette(.55);
   if(P.hull===1&&encounter.phase==='combat')encounter.duration=Math.min(encounter.duration,encounter.elapsed+4);
   if(navigator.vibrate)try{navigator.vibrate(28);}catch(_){}
   if(P.hull<=0)die(kind);else toast('被弾',`${vehKey==='horse'?'体力':'装甲'} 残り${P.hull}`,1000);
@@ -6071,14 +6106,20 @@ let bulI = -1, bulDrawCount = 0, bulletColoursDirty = false, droneSpawnT = 3, as
 const bGroundT=new Float32Array(BUL),bGroundSpan=new Float32Array(BUL),playerPrevious=new V3();
 bulGeo.setDrawRange(0, 0);
 const bGraze = new Uint8Array(BUL);
-// a graze: a round slips past within a couple of metres. A bright tick, a spark, a little flow, and a chime that climbs with a run of them
+// A close pass gives a short directional tick, a spark and a little flow.
 let grazeRun = 0, grazeT = -9, grazeFxT = -9;
+const slipstream={life:0,side:1};
 function graze(x, y, z) {
   grazeRun = t - grazeT < 0.8 ? Math.min(grazeRun + 1, 10) : 0; grazeT = t; P.grazes++;
-  if(canReturnWind()&&Math.hypot(P.vel.x,P.vel.z)>=14)bow.wind=WIND_WINDOW;
+  const side=-(x-P.pos.x)*fwd.z+(z-P.pos.z)*fwd.x;
+  if(canReturnWind()&&Math.hypot(P.vel.x,P.vel.z)>=14){
+    bow.wind=WIND_WINDOW;
+    // One side-specific stroke per passage, even across a dense row.
+    if(slipstream.life<.15){slipstream.life=.32;slipstream.side=side<0?-1:1;}
+  }
   P.flow = Math.min(1, P.flow + 0.012); P.gauge += 2;
   // Dense curtains reward every close pass, whilst the feedback has a bounded cost.
-  if (t - grazeFxT > 0.055) { grazeFxT = t; sparks(tmp.set(x, y, z), 0, 0, 4); sfx.graze(grazeRun); }
+  if (t - grazeFxT > 0.055) { grazeFxT = t; sparks(tmp.set(x, y, z), 0, 0, 4); sfx.graze(grazeRun,clamp(side/3,-.8,.8)); }
 }
 const opticAnchor=new V3();
 const forms = [], _dm = new THREE.Object3D(), _f = new V3(), _r = new V3(), _u = new V3();
@@ -6256,11 +6297,36 @@ function leadReady(f,fx,fz){
   const d=f.cue?.lead;
   return !d||(f.drones.includes(d)&&(d.x-P.pos.x)*fx+(d.z-P.pos.z)*fz>(f.weapon==='kinetic'?55:95)&&defenceVisible(d,true)&&clearBowLine(d));
 }
+// Keep a launched figure on the current stretch of road. A single sample
+// at launch is all the patrol gets. The rider can still change course.
+function volleyLine(flight,fx,fz){
+  const aim=P.pos.clone().addScaledVector(P.vel,flight);
+  let rx=-fz,rz=fx,offset=0,half=Infinity;
+  if(vehKey==='horse'&&P.grounded){
+    const road=rideRoute(P.pos.x,P.pos.z,P.pos.y);
+    if(road.d<road.half){
+      half=road.half;offset=(P.pos.x-road.cx)*rx+(P.pos.z-road.cz)*rz;
+      if(road.path){
+        const along=road.tx*P.vel.x+road.tz*P.vel.z;
+        const next=NAV.ahead(road.path,road.s,Math.abs(along)*flight,along<0?-1:1);
+        if(next.tx*fx+next.tz*fz>.90){
+          const x=next.x-offset*next.tz,z=next.z+offset*next.tx;
+          // Avoid pulling the aim across a junction or cutting a hairpin.
+          if(Math.hypot(x-aim.x,z-aim.z)<14){
+            aim.x=x;aim.z=z;rx=-next.tz;rz=next.tx;
+          }
+        }
+      }
+    }
+  }
+  aim.y=P.grounded?ground(aim.x,aim.z,P.pos.y+20).h+HOVER+HIT_HEIGHT:P.pos.y+HIT_HEIGHT;
+  return {aim,rx,rz,offset,half};
+}
 function assaultVolley(f){
-  const hs=Math.hypot(P.vel.x,P.vel.z)||1,fx=hs>1?P.vel.x/hs:fwd.x,fz=hs>1?P.vel.z/hs:fwd.z,rx=-fz,rz=fx;
+  const hs=Math.hypot(P.vel.x,P.vel.z),fx=hs>1?P.vel.x/hs:fwd.x,fz=hs>1?P.vel.z/hs:fwd.z;
   const ahead=(f.pos.x-P.pos.x)*fx+(f.pos.z-P.pos.z)*fz,flight=Math.max(2.7,ahead/AS_REL),col=AS_COLS[f.pat%AS_COLS.length];
-  const aim=P.pos.clone().addScaledVector(P.vel,flight);aim.y=P.grounded?ground(aim.x,aim.z,P.pos.y+20).h+HOVER+HIT_HEIGHT:P.pos.y+HIT_HEIGHT;
-  const pat=f.pat%PATTERN_NAMES.length;const gap=WindPatrolScore.gap(f.salvos||0);
+  const {aim,rx,rz,offset,half}=volleyLine(flight,fx,fz);
+  const pat=f.pat%PATTERN_NAMES.length,gap=WindPatrolScore.gap(f.salvos||0,offset,half);
   // Every motor lights up on a visible geometric edge. Aim is frozen at launch, never homing.
   const points=[],add=(x,y,delay=0)=>points.push({x,y,delay});
   if(pat>=9)points.push(...WindPatrolScore.flourish(pat,gap));
@@ -6276,9 +6342,9 @@ function assaultVolley(f){
   if(pat===6||pat===7){for(const a of [...points]){const x=a.x*.68,y=a.y*.68;if(Math.abs(x-gap)>5.5||Math.abs(y)>2.5)add(x,y,.48);}}
   const density=(f.n??3)/(3+encounter.cycle%2);f.pending=f.pending||[];
   const sourceSight=new Map((f.drones||[]).map(d=>[d,defenceVisible(d,true)]));
-  let emissions=0;points.forEach((a,i)=>{
+  const figure=f.mode==='assault'&&vehKey==='horse'?WindPatrolScore.corridor(points,gap):points;
+  let emissions=0;figure.forEach((a,i)=>{
     // Destroying launchers thins subsequent salvos, but missiles already in flight remain real.
-    if(f.phrase&&Math.abs(a.x-gap)<=5.5&&Math.abs(a.y)<=2.5)return;
     if(!f.launchers&&(i%4)/4>density)return;
     const node=f.launchers?.[i%f.launchers.length]||f.drones?.[i%f.drones.length]||null;
     if(node&&(!f.drones.includes(node)||(node.x-P.pos.x)*fx+(node.z-P.pos.z)*fz<95))return;
@@ -6293,7 +6359,7 @@ function assaultVolley(f){
     if(a.delay)f.pending.push({p:origin,v,c:col,kind:2,gravity:arc.gravity,curve,source:node,at:t+a.delay});else shoot(origin,v,col,2,arc.gravity,curve);
   });if(emissions){f.salvos=(f.salvos||0)+1;f.pat=f.phrase?.[f.salvos]??f.pat+1;if(!f.phrase)encounterPattern=f.pat;sfx.weapon('launch',{gain:.6,pan:weaponPan(f.pos)});}return emissions;
 }
-function clearDrones(reset=true) { warden.clear();bow.wind=0;if(reset)forms.length=0;else for(let i=forms.length-1;i>=0;i--)if(!forms[i].peace)forms.splice(i,1); for (let i = 0; i < BUL; i++) { bLife[i] = 0; bPos[i * 3 + 1] = -9999; } droneMesh.count = eyeMesh.count = sentryMesh.count = sweeperMesh.count = 0; missileTailGeo.setDrawRange(0,0); bulI = -1; bulDrawCount = 0; bulGeo.setDrawRange(0, 0);slugGeo.setDrawRange(0,0);slugLines.visible=false;barrageBodies.count=barrageExhaust.count=0;barrageLive=0;missiles.clear();sfx.stopWeapons();assaultRest=5;if(reset)Object.assign(encounter,WindEncounters.create(),{taughtSignal:false}); }
+function clearDrones(reset=true) { grazeRun=0;grazeT=grazeFxT=-9;slipstream.life=0;warden.clear();bow.wind=0;if(reset)forms.length=0;else for(let i=forms.length-1;i>=0;i--)if(!forms[i].peace)forms.splice(i,1); for (let i = 0; i < BUL; i++) { bLife[i] = 0; bPos[i * 3 + 1] = -9999; } droneMesh.count = eyeMesh.count = sentryMesh.count = sweeperMesh.count = 0; missileTailGeo.setDrawRange(0,0); bulI = -1; bulDrawCount = 0; bulGeo.setDrawRange(0, 0);slugGeo.setDrawRange(0,0);slugLines.visible=false;barrageBodies.count=barrageExhaust.count=0;barrageLive=0;missiles.clear();sfx.stopWeapons();assaultRest=5;if(reset)Object.assign(encounter,WindEncounters.create(),{taughtSignal:false}); }
 function shoot(p, v, c,kind=0,gravity=0,curve=null) {
   if(kind===2&&barrageLive>=BARRAGE_CAP)return;
   const i = bulI = (bulI + 1) % BUL; bGraze[i] = 0;
@@ -6460,7 +6526,7 @@ function updateDrones(dt, previous = P.pos) {
     }
     if(attackDt>0&&f.mode==='assault'&&f.phase==='hold'&&canFire&&!wingBusy&&sourceReady&&f.ahead>55&&(f.weapon==='kinetic'||WindPatrolScore.mayLaunch({ahead:f.ahead,salvos:f.salvos}))){
       if(!f.cue&&f.fireT<=0){
-        const gun=f.weapon==='kinetic',signal=f.phrase&&(gun||f.salvos===WindPatrolScore.limit-1);
+        const gun=f.weapon==='kinetic',signal=vehKey==='horse'&&(gun||f.salvos===WindPatrolScore.limit-1);
         const lead=signal?firingLead(f,fx,fz):null;
         // Include reaction, draw and the arrow's flight. A close gunner can
         // still be high above the rider, even when the patrol is 140 m ahead.
@@ -6541,7 +6607,7 @@ function updateBullets(dt, previous = P.pos) {
   projectileCover.set(colliders);
   let slugCount=0,missileCount=0,tailCount=0;
   const central=realm==='central',night=skyMat.uniforms.night.value;
-  missileTailMat.opacity=central?.78:.48;
+  missileTailMat.opacity=central?.86:.74;
   for (let i = 0; i < bulDrawCount; i++) {
     if (bLife[i] <= 0) continue;
     const o = i * 3, ax = bPos[o] - previous.x, ay = bPos[o + 1] - py, az = bPos[o + 2] - previous.z;
@@ -6567,7 +6633,11 @@ function updateBullets(dt, previous = P.pos) {
     const nx=ax+dx*u,ny=ay+dy*u,nz=az+dz*u,d2=nx*nx+ny*ny+nz*nz;
     // Sweep both the round and rider, so a fast crossing cannot jump over the smaller hit area.
     if (bLife[i] > 0 && d2 < HIT_RADIUS * HIT_RADIUS && vulnerable && P.invuln <= 0) { bLife[i] = 0; takeEnemyHit(bKind[i]===2?'ミサイル':bKind[i]?'実弾':'幾何学弾幕'); }
-    else if (bLife[i] > 0 && d2 >= HIT_RADIUS * HIT_RADIUS && d2 < GRAZE_RADIUS * GRAZE_RADIUS && !bGraze[i] && !P.dead && !P.inTunnel) { bGraze[i] = 1; graze(bPos[o], bPos[o + 1], bPos[o + 2]); }
+    else if (bLife[i] > 0 && d2 >= HIT_RADIUS * HIT_RADIUS && d2 < GRAZE_RADIUS * GRAZE_RADIUS && !bGraze[i] && !P.dead && !P.inTunnel &&
+      WindMissiles.passed(ax,ay,az,ax+dx*stop,ay+dy*stop,az+dz*stop)) {
+      bGraze[i]=1;
+      graze(cx+nx,cy+ny,cz+nz);
+    }
     if(bLife[i]>0&&d2<10*10&&!bWhizz[i]&&!P.dead&&!P.inTunnel){bWhizz[i]=1;sfx.weapon('flyby',{pan:clamp((-nx*fwd.z+nz*fwd.x)/8,-.8,.8),gain:bKind[i]?.7:.35});}
     // A round can hit before later cover, but cannot reach through an earlier wall or ridge.
     if(bLife[i]>0&&Number.isFinite(obstruction)&&obstruction<=1)bLife[i]=0;
@@ -6584,10 +6654,10 @@ function updateBullets(dt, previous = P.pos) {
           for(let j=0;j<3;j++){missileTailP[k+j]=segment?bTail[from+j]:bPos[o+j];missileTailP[k+3+j]=bTail[to+j];
             // A gold tip cools into a smoky trail. Keep the day silhouette on bright cloud,
             // then bring up the light in the tail as the lake darkens.
-            const colour=bCol[o+j],smoke=colour*(.52+.42*night)+.06+.18*night;
-            const head=j===0?1:j===1?.57:.16;
-            missileTailC[k+j]=central?lerp(smoke,head,Math.max(0,1-segment/3)):colour*.65+.28;
-            missileTailC[k+3+j]=central?lerp(smoke,head,Math.max(0,1-(segment+1)/3)):colour*.65+.28;}
+            const colour=bCol[o+j],smoke=colour*(.47+.45*night)+.06+.18*night;
+            const head=j===0?1:j===1?.65:.20;
+            missileTailC[k+j]=lerp(central?smoke:colour*.65+.28,head,Math.max(0,1-segment/4));
+            missileTailC[k+3+j]=lerp(central?smoke:colour*.65+.28,head,Math.max(0,1-(segment+1)/4));}
         }
       }
       if(isMissile){_dm.position.set(bPos[o],bPos[o+1],bPos[o+2]);if(dt>0)tmp.set(dx+cx-previous.x,dy+cy-py,dz+cz-previous.z).normalize();else tmp.set(bVel[o],bVel[o+1],bVel[o+2]).normalize();_dm.quaternion.setFromUnitVectors(UP,tmp);_dm.scale.setScalar(clamp(_dm.position.distanceTo(P.pos)/140,1,2.2));_dm.updateMatrix();barrageBodies.setMatrixAt(missileCount,_dm.matrix);
@@ -6598,7 +6668,10 @@ function updateBullets(dt, previous = P.pos) {
   barrageLive=missileCount;
   for(const mesh of [barrageBodies,barrageExhaust]){mesh.count=missileCount;mesh.instanceMatrix.needsUpdate=true;}
   slugLines.visible=slugCount>0;slugGeo.setDrawRange(0,slugCount*2);if(slugCount)slugGeo.attributes.position.needsUpdate=slugGeo.attributes.color.needsUpdate=true;
-  bulGeo.attributes.position.needsUpdate = true;
+  if(bulDrawCount){
+    bulletVertices.set(bPos.subarray(0,bulDrawCount*3));
+    bulGeo.attributes.position.needsUpdate=true;
+  }
   if (bulletColoursDirty) {bulGeo.attributes.projectileKind.needsUpdate=true; bulGeo.attributes.color.needsUpdate = true; bulletColoursDirty = false; }
 }
 
@@ -6683,8 +6756,19 @@ const bowFlameTex=canvasTex(128,128,(g,w)=>{
   const grad=g.createRadialGradient(64,59,2,64,64,62);grad.addColorStop(0,'#fffce1');grad.addColorStop(.16,'#ffe68b');grad.addColorStop(.39,'#ffb33d');grad.addColorStop(.66,'rgba(223,78,13,.92)');grad.addColorStop(.87,'rgba(237,104,18,.55)');grad.addColorStop(1,'rgba(55,33,24,0)');
   g.fillStyle=grad;g.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,r=55+5*Math.sin(a*7)+3*Math.sin(a*13+.8);const x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;if(i)g.lineTo(x,y);else g.moveTo(x,y);}g.closePath();g.fill();
 });
-const bowShockTex=canvasTex(128,128,(g,w)=>{g.strokeStyle='#fff';g.lineWidth=1.8;g.beginPath();g.arc(64,64,59,0,TAU);g.stroke();});
-const booms = [], chainQ = [];
+const bowShockTex=canvasTex(128,128,(g,w)=>{
+  g.strokeStyle='#fff';g.lineWidth=2.5;
+  for(let i=0;i<8;i++){
+    const a=i*TAU/8;
+    g.beginPath();g.arc(64,64,58,a+.038,a+.62);g.stroke();
+  }
+});
+const booms = [], chainQ = [], spareBursts=[];
+function retireBurst(i){
+  const b=booms[i];booms.splice(i,1);scene.remove(b.o);
+  if(b.bow)spareBursts.push(b);
+  else b.o.material.dispose();
+}
 const DEB_N = 260, debP = new Float32Array(DEB_N * 3).fill(-9999), debV = new Float32Array(DEB_N * 3), debL = new Float32Array(DEB_N);
 const debGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(debP, 3));
 const debPts = new THREE.Points(debGeo, new THREE.PointsMaterial({ size: 0.7, map: dotTex, transparent: true, depthWrite: false, color: 0x2a2622 })); debPts.frustumCulled = false; scene.add(debPts);
@@ -6692,31 +6776,45 @@ const CAS_N = 90, casP = new Float32Array(CAS_N * 3).fill(-9999), casV = new Flo
 const casGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(casP, 3));
 const casPts = new THREE.Points(casGeo, new THREE.PointsMaterial({ size: 0.13, color: 0xe2b85a })); casPts.frustumCulled = false; scene.add(casPts);
 let debI = 0, casI = 0;
-function bowBoomFx(p,velocity){
-  const scale=clamp(p.distanceTo(P.pos)/180,.28,2.1),right=new V3().setFromMatrixColumn(camera.matrixWorld,0),up=new V3().setFromMatrixColumn(camera.matrixWorld,1);
+function bowBoomFx(p,velocity,heavy=false){
+  const impact=clamp(p.distanceTo(P.pos)/180,.28,2.1);
+  const scale=impact*(heavy?1.15:1)*(reducedJourneyMotion?.8:1);
+  const right=new V3().setFromMatrixColumn(camera.matrixWorld,0),up=new V3().setFromMatrixColumn(camera.matrixWorld,1);
   const add=(map,colour,size,life,grow,opacity,{x=0,y=0,vx=0,vy=0,delay=0,smoke=false,rotation=0,stretch=1}={})=>{
-    const material=new THREE.SpriteMaterial({map,color:colour,transparent:true,opacity:delay?0:opacity,blending:map===bowFlameTex||smoke?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false,fog:false,rotation});
-    const o=new THREE.Sprite(material);o.position.copy(p).addScaledVector(right,x*scale).addScaledVector(up,y*scale);o.scale.set(size*scale*stretch,size*scale,1);scene.add(o);
-    booms.push({o,bow:true,delay,life,max:life,grow:grow*scale,op:opacity,v:velocity.clone().multiplyScalar(.22).addScaledVector(right,vx*scale).addScaledVector(up,vy*scale),rise:smoke?4:0});
+    if(booms.length>=120)retireBurst(0);
+    const b=spareBursts.pop()||{bow:true,v:new V3(),o:new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false,fog:false}))};
+    const o=b.o,mat=o.material;
+    mat.map=map;mat.color.setHex(colour);mat.opacity=opacity;mat.rotation=rotation;
+    mat.blending=map===bowFlameTex||smoke?THREE.NormalBlending:THREE.AdditiveBlending;
+    o.visible=!delay;o.position.copy(p).addScaledVector(right,x*scale).addScaledVector(up,y*scale);
+    o.scale.set(size*scale*stretch,size*scale,1);
+    b.v.copy(velocity).multiplyScalar(.22).addScaledVector(right,vx*scale).addScaledVector(up,vy*scale);
+    b.delay=delay;b.life=b.max=life;b.grow=grow*scale;b.op=opacity;b.rise=smoke?6:0;
+    scene.add(o);booms.push(b);
   };
-  // Crack -> lumpy fire -> a second roll and expanding rings, without a full-screen flash.
-  add(dotTex,0xfff8da,19,.13,30,1);
-  add(bowFlameTex,0xffffff,32,.70,24,.98);
-  for(let i=0;i<6;i++){const a=i*TAU/6+.25,c=Math.cos(a),q=Math.sin(a);
-    add(bowFlameTex,0xffffff,23+(i%3)*5,.50+(i%3)*.09,22,.96,{x:c*9,y:q*9,vx:c*(43+i*2),vy:q*(43+i*2),delay:.025+(i%3)*.035,rotation:a,stretch:1.15+(i%2)*.16});}
-  add(bowFlameTex,0xffc477,30,.76,35,.86,{x:5,y:4,vx:7,vy:10,delay:.14});
-  add(bowShockTex,0xfff2c6,10,.46,195,.68);
-  add(bowShockTex,0xffac57,9,.63,150,.55,{delay:.10});
-  for(const x of [-7,6])add(dotTex,0x433c36,17,1.15,25,.52,{x,y:3,vx:x,vy:8,delay:.13,smoke:true});
-  while(booms.length>120){const old=booms.shift();old.o.material.dispose();scene.remove(old.o);}
+  // A hard core, two shearing wings and a delayed ignition. Keep a hole
+  // through the centre of the burst for the next machine and its missiles.
+  add(dotTex,0xfff8da,18,.105,36,.95,{stretch:1.65});
+  add(bowFlameTex,0xffffff,24,.29,17,.98);
+  const angle=Math.atan2(velocity.y,Math.abs(velocity.x)+Math.abs(velocity.z)+1)*.33+.18;
+  for(let i=0;i<6;i++){
+    const a=i*TAU/6+angle,c=Math.cos(a),q=Math.sin(a),fast=i%3===0;
+    const speed=fast?90:54+i*2;
+    add(bowFlameTex,fast?0xffe8a1:0xffbf80,fast?7:10+i%3,.26+.047*(i%3),fast?5:19,.91,
+        {x:c*4,y:q*4,vx:c*speed,vy:q*speed,delay:.016+(i%3)*.028,rotation:a,stretch:fast?3.5:1.57});
+  }
+  add(bowFlameTex,0xffd496,heavy?23:16,.38,30,.85,{x:1,y:2,vx:4,vy:24,delay:.094});
+  add(bowShockTex,0xfff2c6,7,.32,247,.79);
+  add(bowShockTex,heavy?0xffc478:0xff9758,11,.42,162,.57,{delay:.065,stretch:1.38,rotation:angle});
+  for(const x of [-7,6])add(dotTex,0x342a2b,15,.76,30,.63,{x,y:3,vx:x*2,vy:14,delay:.065,smoke:true});
 }
 function boomFx(p, vel, big) {
-  if(big==='bow'){bowBoomFx(p,vel);return;}
+  if(big==='bow'){bowBoomFx(p,vel,bow.finisher);return;}
   const mk = (map, col, sc, life, grow, op) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.position.copy(p); o.scale.setScalar(sc); scene.add(o); booms.push({ o, life, max: life, grow, op, v: vel.clone().multiplyScalar(0.4) }); };
   mk(dotTex,0xfff4dc,big?7:4.5,.12,6,1);
   mk(dotTex,0xff9a40,big?14:10,.42,22,.95);
   mk(ringTex,0xffe6c0,4,.32,70,.7);
-  while(booms.length>120){const old=booms.shift();old.o.material.dispose();scene.remove(old.o);}
+  while(booms.length>=120)retireBurst(0);
   const smoke = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0x4a4440, transparent: true, opacity: 0.45, depthWrite: false })); smoke.position.copy(p); smoke.scale.setScalar(6); scene.add(smoke); booms.push({ o: smoke, life: 1.4, max: 1.4, grow: 9, op: 0.45, v: vel.clone().multiplyScalar(0.25).setY(2.5) });
   for (let i = 0; i < 12; i++) { const k = debI = (debI + 1) % DEB_N, o = k * 3; debP[o] = p.x; debP[o + 1] = p.y; debP[o + 2] = p.z; debV[o] = vel.x * 0.4 + (Math.random() - 0.5) * 22; debV[o + 1] = Math.random() * 14; debV[o + 2] = vel.z * 0.4 + (Math.random() - 0.5) * 22; debL[k] = 1 + Math.random(); }
 }
@@ -6736,7 +6834,9 @@ function killDrone(f, d, chained) {
   const T = TURRET; T.combo = t - T.lastKill < 0.6 ? Math.min(T.combo + 1, 14) : 0; T.lastKill = t;
   boomFx(d, f.vel, chained==='bow'?'bow':T.combo >= 6);
   if(chained!=='bow')sfx.kill(T.combo); T.kills++;
-  shake = Math.max(shake, 0.12 + Math.min(0.25, T.combo * 0.02)); dashPunch = Math.max(dashPunch, Math.min(0.35, 0.08 + T.combo * 0.02));
+  if(chained!=='bow'){
+    shake = Math.max(shake, 0.12 + Math.min(0.25, T.combo * 0.02)); dashPunch = Math.max(dashPunch, Math.min(0.35, 0.08 + T.combo * 0.02));
+  }
   // sympathetic detonation: neighbours caught in the blast go up a beat later
   for (const o of f.drones) if (chained!=='bow' && o.distanceToSquared(d) < 11 * 11 && Math.random() < 0.5 && !o.doomed) { o.doomed = true; chainQ.push({ f, d: o, at: t + 0.08 + Math.random() * 0.1 }); }
   if(!f.n&&!f.giant&&chained==='bow'&&f.phrase&&f.phase!=='leave'&&encounter.phase==='combat')passage.reward();
@@ -6745,6 +6845,7 @@ function killDrone(f, d, chained) {
 function hitDrone(f, d, dir) {
   d.hp = (d.hp ?? HP) - 1; d.incoming = Math.max(0, (d.incoming || 1) - 1);
   const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffd28a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  if(booms.length>=120)retireBurst(0);
   o.position.copy(d); o.scale.setScalar(2.2); scene.add(o); booms.push({ o, life: 0.09, max: 0.09, grow: 4, op: 1, v: f.vel.clone() });
   if (d.hp <= 0) killDrone(f, d); else sfx.tick();
 }
@@ -6825,11 +6926,11 @@ function updateTurret(dt) {
   for (let i = chainQ.length - 1; i >= 0; i--) { const c = chainQ[i]; if (t >= c.at) { chainQ.splice(i, 1); if (c.f.drones.includes(c.d)) killDrone(c.f, c.d, true); } }
   for (let i = booms.length - 1; i >= 0; i--) {
     const b = booms[i];let step=dt;
-    if(b.delay>0){const wait=Math.min(step,b.delay);b.delay-=wait;step-=wait;if(b.delay>1e-8)continue;}
+    if(b.delay>0){const wait=Math.min(step,b.delay);b.delay-=wait;step-=wait;if(b.delay>1e-8)continue;b.o.visible=true;}
     b.life-=step;const u=1-b.life/b.max;
     if(b.bow){b.v.multiplyScalar(Math.exp(-1.7*step));b.v.y+=(b.rise||0)*step;}
     b.o.position.addScaledVector(b.v,step);b.o.scale.addScalar(b.grow*step);b.o.material.opacity=b.op*Math.pow(Math.max(0,1-u),b.bow?1.05:1.4);
-    if (b.life <= 0) { b.o.material.dispose(); scene.remove(b.o); booms.splice(i, 1); }
+    if (b.life <= 0) retireBurst(i);
   }
   for (let k = 0; k < DEB_N; k++) { if (debL[k] <= 0) continue; const o = k * 3; debL[k] -= dt; debV[o + 1] -= 22 * dt; debP[o] += debV[o] * dt; debP[o + 1] += debV[o + 1] * dt; debP[o + 2] += debV[o + 2] * dt; if (debL[k] <= 0) debP[o + 1] = -9999; }
   for (let k = 0; k < CAS_N; k++) { if (casL[k] <= 0) continue; const o = k * 3; casL[k] -= dt; casV[o + 1] -= 20 * dt; casP[o] += casV[o] * dt; casP[o + 1] += casV[o + 1] * dt; casP[o + 2] += casV[o + 2] * dt; if (casL[k] <= 0) casP[o + 1] = -9999; }
@@ -6864,9 +6965,9 @@ function updateTurret(dt) {
 // ---------------------------------------------------------------- mounted archery: generous sight, independent reins, decisive single hits
 const bow=WindArchery.create(),bowCanvas=$('#bowSight'),bowInk=bowCanvas.getContext('2d'),bowScreen=new V3(),bowHit=new V3();
 const WIND_WINDOW=2.4;
-Object.assign(bow,{wind:0,returnShots:0,returns:0,returnFlash:false,interruptions:0,interrupted:false});
+Object.assign(bow,{wind:0,finisher:false,returnShots:0,returns:0,returnFlash:false,interruptions:0,interrupted:false});
 function canReturnWind(){
-  return realm==='central'&&vehKey==='horse'&&shellsOn&&!P.dead&&!P.inTunnel&&P.invuln<=0&&encounter.phase==='combat';
+  return vehKey==='horse'&&shellsOn&&!P.dead&&!P.inTunnel&&P.invuln<=0&&encounter.phase==='combat';
 }
 const arrowCount=12,arrows=Array.from({length:arrowCount},()=>({p:new V3(),dir:new V3(),life:0,target:null}));
 const arrowP=new Float32Array(arrowCount*24),arrowGeo=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(arrowP,3));
@@ -6881,33 +6982,55 @@ const arrowWakeLines=new THREE.LineSegments(arrowWakeGeo,arrowWakeMat);arrowWake
 const arrowBefore=new V3(),wakeA=new V3(),wakeB=new V3();
 // Broken arms and shell plates carry the hit beyond the flash, in one bounded draw.
 const BOW_SHARD_N=96,bowShards=Array.from({length:BOW_SHARD_N},()=>({p:new V3(),v:new V3(),r:new V3(),spin:new V3(),life:0,max:1,size:1,colour:0}));let bowShardI=0;
-const bowShardMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.28,.65),new THREE.MeshPhongMaterial({color:0xffffff,emissive:0x2a1708,flatShading:true,shininess:18}),BOW_SHARD_N);
+// Folded armour with a pale torn lip. All three pieces share one instance.
+const plateGeometry=(()=>{
+  const m=new Merger();
+  m.add(G.box,M(0,0,0,0,.96,.20,.56),0xc7cacf);
+  m.add(G.box,M(.26,.125,0,0,.36,.12,.61),0x596268);
+  m.add(G.box,M(-.44,.10,0,0,.09,.19,.64),0xffe4aa);
+  return m.build();
+})();
+const bowShardMesh=new THREE.InstancedMesh(plateGeometry,new THREE.MeshPhongMaterial({vertexColors:true,emissive:0x180e05,flatShading:true,shininess:28,fog:false}),BOW_SHARD_N);
 // Allocate all colour slots before r128 sees the empty pool.
 bowShardMesh.setColorAt(0,new THREE.Color());
-bowShardMesh.count=0;bowShardMesh.frustumCulled=false;scene.add(bowShardMesh);const bowShardPose=new THREE.Object3D(),bowShardColours=[new THREE.Color(0x454944),new THREE.Color(0x897760),new THREE.Color(0xc5bda8)];
+bowShardMesh.count=0;bowShardMesh.frustumCulled=false;scene.add(bowShardMesh);const bowShardPose=new THREE.Object3D(),bowShardColours=[new THREE.Color(0x353e4c),new THREE.Color(0xa78464),new THREE.Color(0xf3d09e)];
 const BOW_SPARK_N=192,bowSparks=Array.from({length:BOW_SPARK_N},()=>({p:new V3(),v:new V3(),life:0,max:1}));let bowSparkI=0;
 const bowSparkP=new Float32Array(BOW_SPARK_N*6),bowSparkF=new Float32Array(BOW_SPARK_N*2),bowSparkGeo=new THREE.BufferGeometry();bowSparkGeo.setAttribute('position',new THREE.BufferAttribute(bowSparkP,3));bowSparkGeo.setAttribute('sparkFade',new THREE.BufferAttribute(bowSparkF,1));bowSparkGeo.setDrawRange(0,0);
 const bowSparkMat=new THREE.LineBasicMaterial({color:0xffc46d,transparent:true,opacity:.96,depthWrite:false,fog:false});
 bowSparkMat.onBeforeCompile=s=>{s.vertexShader='attribute float sparkFade; varying float vSparkFade;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSparkFade=sparkFade;');s.fragmentShader='varying float vSparkFade;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a *= vSparkFade;');};
 const bowSparkLines=new THREE.LineSegments(bowSparkGeo,bowSparkMat);bowSparkLines.frustumCulled=false;scene.add(bowSparkLines);
 function breakBowTarget(position,velocity,direction){
-  for(let i=0;i<12;i++){const q=bowShards[bowShardI++%BOW_SHARD_N],a=i*TAU/12;
-    q.p.copy(position);q.v.copy(velocity).multiplyScalar(.4).addScaledVector(direction,5);q.v.x+=Math.cos(a)*(22+i);q.v.z+=Math.sin(a)*(22+i);q.v.y+=7+(i%4)*5;
-    q.r.set(a,a*.7,a*.4);q.spin.set(4+i,-3+i*.4,2-i*.6);q.life=q.max=.75+(i%4)*.12;q.size=1.5+(i%3)*.8;q.colour=i%3;
+  const distance=position.distanceTo(P.pos),scale=clamp(distance/194,.57,1.8)*(reducedJourneyMotion?.66:1);
+  const right=new V3().setFromMatrixColumn(camera.matrixWorld,0);
+  const up=new V3().setFromMatrixColumn(camera.matrixWorld,1);
+  const spin=Math.atan2(direction.y,direction.dot(right))*.27,heavy=bow.finisher?1.16:1;
+  for(let i=0;i<12;i++){
+    const q=bowShards[bowShardI++%BOW_SHARD_N],a=i*2.399963+spin,c=Math.cos(a),s=Math.sin(a);
+    // Start on opposite sides of the body and carry momentum through the break.
+    q.p.copy(position).addScaledVector(right,c*scale*3).addScaledVector(up,s*scale*1.5);
+    q.v.copy(velocity).multiplyScalar(.28).addScaledVector(direction,11-i*2.2);
+    q.v.addScaledVector(right,c*(42+i%4*8)*scale*heavy).addScaledVector(up,(s*(28+i%5*6)+6)*scale);
+    q.r.set(a,a*.7,a*.4);q.spin.set(5+i,-3+i*.9,3-i*1.2);
+    q.life=q.max=.65+(i%4)*.14;q.size=(i<4?4.2:1.4+i%3*.82)*scale;q.colour=i%3;
+    q.aspect=i<4?1.75:1;
   }
-  for(let i=0;i<36;i++){const q=bowSparks[bowSparkI++%BOW_SPARK_N],a=i*2.399963,z=(i%9)/4-1,r=Math.sqrt(Math.max(0,1-z*z));
-    q.p.copy(position);q.v.copy(velocity).multiplyScalar(.3).addScaledVector(direction,7);q.v.x+=Math.cos(a)*r*(72+i%7*8);q.v.y+=z*55+17;q.v.z+=Math.sin(a)*r*(72+i%7*8);q.life=q.max=.55+(i%5)*.09;
+  for(let i=0;i<36;i++){
+    const q=bowSparks[bowSparkI++%BOW_SPARK_N],a=i*2.399963+spin,v=(74+i%7*13)*scale*heavy;
+    q.p.copy(position);
+    q.v.copy(velocity).multiplyScalar(.2).addScaledVector(direction,23-(i%9)*6);
+    q.v.addScaledVector(right,Math.cos(a)*v).addScaledVector(up,Math.sin(a)*v*.81+9);
+    q.life=q.max=.28+(i%5)*.068;
   }
 }
 function updateBowShards(dt){let count=0;
   for(const q of bowShards){if(q.life<=0)continue;q.life=Math.max(0,q.life-dt);if(!q.life)continue;
-    q.v.y-=16*dt;q.p.addScaledVector(q.v,dt);q.r.addScaledVector(q.spin,dt);
-    bowShardPose.position.copy(q.p);bowShardPose.rotation.set(q.r.x,q.r.y,q.r.z);bowShardPose.scale.setScalar(q.size*Math.min(1,q.life/.16));bowShardPose.updateMatrix();
+    q.v.multiplyScalar(Math.exp(-1.76*dt));q.v.y-=48*dt;q.p.addScaledVector(q.v,dt);q.r.addScaledVector(q.spin,dt);
+    bowShardPose.position.copy(q.p);bowShardPose.rotation.set(q.r.x,q.r.y,q.r.z);bowShardPose.scale.set(q.aspect,1,1).multiplyScalar(q.size*Math.min(1,q.life/.22));bowShardPose.updateMatrix();
     bowShardMesh.setMatrixAt(count,bowShardPose.matrix);bowShardMesh.setColorAt(count,bowShardColours[q.colour]);count++;
   }bowShardMesh.count=count;if(count){bowShardMesh.instanceMatrix.needsUpdate=true;bowShardMesh.instanceColor.needsUpdate=true;}
   let sparks=0;for(const q of bowSparks){if(q.life<=0)continue;q.life=Math.max(0,q.life-dt);if(!q.life)continue;q.v.multiplyScalar(Math.exp(-1.4*dt));q.v.y-=12*dt;q.p.addScaledVector(q.v,dt);
     const o=sparks*6;bowSparkP[o]=q.p.x;bowSparkP[o+1]=q.p.y;bowSparkP[o+2]=q.p.z;bowSparkP[o+3]=q.p.x-q.v.x*.055;bowSparkP[o+4]=q.p.y-q.v.y*.055;bowSparkP[o+5]=q.p.z-q.v.z*.055;
-    bowSparkF[sparks*2]=Math.min(1,q.life/.18);bowSparkF[sparks*2+1]=0;sparks++;
+    bowSparkF[sparks*2]=Math.min(1,q.life/.24);bowSparkF[sparks*2+1]=0;sparks++;
   }bowSparkGeo.setDrawRange(0,sparks*2);if(sparks)bowSparkGeo.attributes.position.needsUpdate=bowSparkGeo.attributes.sparkFade.needsUpdate=true;
 }
 function markArrowWake(a,b,wind){const slot=arrowWake[arrowWakeI++%ARROW_WAKE_N];slot.wind=wind;slot.a.copy(a);slot.b.copy(b);slot.life=.42;}
@@ -6938,11 +7061,11 @@ function bowTargets(){
   }return targets;
 }
 function clearArrows(){
-  bow.wind=0;bow.cooldown=0;bow.interrupted=false;bow.returnFlash=false;
+  slipstream.life=0;bow.wind=0;bow.cooldown=0;bow.interrupted=false;bow.returnFlash=false;bow.finisher=false;
   for(const a of arrows){if(a.target)a.target.d.bowIncoming=Math.max(0,(a.target.d.bowIncoming||0)-1);a.target=null;a.life=0;}
   arrowGeo.setDrawRange(0,0);for(const slot of arrowWake)slot.life=0;arrowWakeGeo.setDrawRange(0,0);bow.flash=0;bow.recoil=0;bow.releaseScale=0;
   for(const q of bowShards)q.life=0;bowShardMesh.count=0;for(const q of bowSparks)q.life=0;bowSparkGeo.setDrawRange(0,0);
-  for(let i=booms.length-1;i>=0;i--)if(booms[i].bow){booms[i].o.material.dispose();scene.remove(booms[i].o);booms.splice(i,1);}
+  for(let i=booms.length-1;i>=0;i--)if(booms[i].bow)retireBurst(i);
 }
 function releaseBow(){
   if(vehKey!=='horse'||paused||P.dead)return;
@@ -6957,15 +7080,16 @@ function releaseBow(){
   if(a.target){a.target.d.bowIncoming=(a.target.d.bowIncoming||0)+1;a.dir.subVectors(a.target.d,a.p).normalize();}
   else {bowScreen.set((bow.aimCaptured?bow.aimX:bow.x)/innerWidth*2-1,1-(bow.aimCaptured?bow.aimY:bow.y)/innerHeight*2,.5).unproject(camera);a.dir.subVectors(bowScreen,camera.position).normalize();}
   sfx.weapon('bow',{gain:.95});
-  shake=Math.max(shake,.035);
+  if(!reducedJourneyMotion)shake=Math.max(shake,.035);
   if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)try{navigator.vibrate(12);}catch(_){}
 }
 function updateArchery(dt){
+  if(slipstream.life>0)slipstream.life=canReturnWind()?Math.max(0,slipstream.life-dt):0;
   if(bow.wind>0)bow.wind=canReturnWind()?Math.max(0,bow.wind-dt):0;
   WindArchery.advance(bow,dt);if(vehKey!=='horse'||P.dead){clearArrows();return;}cueBowReady();
   let count=0;
   for(const a of arrows){if(a.life<=0)continue;a.life-=dt;
-    const step=(a.wind?1080:760)*dt;
+    const step=(a.wind?1080:860)*dt;
     const target=a.target,alive=target&&forms.includes(target.f)&&target.f.drones.includes(target.d);
     if(alive){bowScreen.subVectors(target.d,a.p);const distance=bowScreen.length();
       if(distance<step+2){
@@ -6979,6 +7103,7 @@ function updateArchery(dt){
           if(canReturnWind())bow.wind=WIND_WINDOW;
           if(Object.hasOwn(WindPassage.places,f.route))rememberPassage('shot:'+f.route);
         }
+        bow.finisher=target.f.n===1&&(!target.f.giant||!target.d.wing);
         target.d.bowIncoming=Math.max(0,(target.d.bowIncoming||0)-1);bowHit.copy(target.d);breakBowTarget(target.d,target.f.vel,a.dir);killDrone(target.f,target.d,'bow');
         bow.returnFlash=a.wind;
         if(a.wind){
@@ -6987,9 +7112,12 @@ function updateArchery(dt){
         }
         bow.hits++;bow.flash=.3;
         const pan=weaponPan(bowHit);
-        sfx.weapon('bowhit',{gain:1,pan});
+        sfx.weapon('bowhit',{gain:1,pan,finisher:bow.finisher});
         if(a.wind||bow.interrupted)sfx.weapon('windreturn',{gain:bow.interrupted?.52:.38,pan});
-        shake=Math.max(shake,.19);dashPunch=Math.max(dashPunch,.18);P.flow=Math.min(1,P.flow+.035);
+        if(!reducedJourneyMotion){
+          shake=Math.max(shake,bow.finisher?.19:.115);dashPunch=Math.max(dashPunch,bow.finisher?.2:.115);
+        }
+        P.flow=Math.min(1,P.flow+.035);
         if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)try{navigator.vibrate([15,12,20]);}catch(_){}
         a.target=null;a.life=0;continue;
       }a.dir.copy(bowScreen).multiplyScalar(1/distance);
@@ -6998,7 +7126,7 @@ function updateArchery(dt){
     if(a.life<=0){if(a.target)a.target.d.bowIncoming=Math.max(0,(a.target.d.bowIncoming||0)-1);a.target=null;continue;}
     // Shaft, bright tip and two feather strokes: one fixed buffer for all arrows.
     const k=count++*24,sideX=a.dir.z*.3,sideZ=-a.dir.x*.3;
-    const tail=a.p.clone().addScaledVector(a.dir,-4.5);
+    const tail=arrowBefore.copy(a.p).addScaledVector(a.dir,-4.5);
     arrowP.set([a.p.x,a.p.y,a.p.z,tail.x,tail.y,tail.z,
       a.p.x,a.p.y,a.p.z,a.p.x-a.dir.x*.8+sideX,a.p.y-a.dir.y*.8,a.p.z-a.dir.z*.8+sideZ,
       tail.x,tail.y,tail.z,tail.x+a.dir.x*.8+sideX,tail.y+a.dir.y*.8,tail.z+a.dir.z*.8+sideZ,
@@ -7017,6 +7145,42 @@ function drawSignal(g,x,y,progress,broken=false){
   g.lineWidth=4;g.strokeStyle='#483326';g.stroke();g.lineWidth=2;
   g.strokeStyle=broken?'#acfff2':'#ffdc78';g.stroke();g.restore();
 }
+// The amber corners shrink on the actual launch clock. They never make
+// a complete diamond, which is reserved for the interruptible coordinator.
+function drawBattery(g,f,cue,w,h){
+  const left=clamp(cue.remaining/cue.duration,0,1),r=7+(reducedJourneyMotion?0:7*left);
+  let seen=0;
+  g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();
+  for(const d of f.drones){
+    if(d.sweeper||(d===bow.target?.d&&bow.id!==null))continue;
+    const ahead=(d.x-P.pos.x)*fwd.x+(d.z-P.pos.z)*fwd.z;
+    if(ahead<=95)continue;
+    bowScreen.copy(d).project(camera);
+    if(Math.abs(bowScreen.x)>.94||Math.abs(bowScreen.y)>.94||Math.abs(bowScreen.z)>1||!defenceVisible(d))continue;
+    const x=(bowScreen.x*.5+.5)*w,y=(.5-bowScreen.y*.5)*h;
+    for(const sign of [-1,1]){
+      g.moveTo(x+sign*(r-3.5),y-r*.67-3);
+      g.lineTo(x+sign*r,y-r*.67);g.lineTo(x+sign*r,y-r*.67+3.5);
+    }
+    if(++seen===3)break;
+  }
+  if(seen){
+    g.globalAlpha=.7-left*.26;g.lineWidth=3.3;g.strokeStyle='#242130';g.stroke();
+    g.globalAlpha=1-left*.38;g.lineWidth=1.55;g.strokeStyle='#ffb567';g.stroke();
+  }
+  g.restore();
+}
+function drawPass(g,saddle){
+  const u=1-slipstream.life/.32,stroke=reducedJourneyMotion?0:u*u;
+  g.save();g.translate(saddle.x,saddle.y);g.scale(slipstream.side,1);
+  g.beginPath();
+  for(let i=0;i<2;i++){
+    const x=20+i*7+stroke*11,y=-13+stroke*39+i*5;
+    g.moveTo(x,y-12*(1-u));g.quadraticCurveTo(x+1,y+3,x+8,y+10*(1-u));
+  }
+  g.lineCap='round';g.globalAlpha=(1-u)*.65;g.strokeStyle='#1b3d46';g.lineWidth=4;g.stroke();
+  g.globalAlpha=1-u*u;g.strokeStyle='#aaffed';g.lineWidth=1.9;g.stroke();g.restore();
+}
 function drawBowSight(dt,refresh=true){
   const w=innerWidth,h=innerHeight;
   if(bowCanvas.width!==w||bowCanvas.height!==h){bowCanvas.width=w;bowCanvas.height=h;}
@@ -7028,11 +7192,17 @@ function drawBowSight(dt,refresh=true){
   camera.updateMatrixWorld();
   for(const f of forms){
     const cue=f.cue;
-    if(!cue?.lead||!f.drones.includes(cue.lead)||f.phase!=='hold')continue;
+    if(!cue||f.phase!=='hold'||P.inTunnel||!shellsOn)continue;
+    if(!cue.lead){
+      if(cue.weapon==='missile'&&cue.duration>0)drawBattery(g,f,cue,w,h);
+      continue;
+    }
+    if(!f.drones.includes(cue.lead))continue;
     bowScreen.copy(cue.lead).project(camera);
     if(Math.abs(bowScreen.x)<1&&Math.abs(bowScreen.y)<1&&Math.abs(bowScreen.z)<=1)
       drawSignal(g,(bowScreen.x*.5+.5)*w,(.5-bowScreen.y*.5)*h,1-cue.remaining/cue.duration);
   }
+  if(slipstream.life>0)drawPass(g,saddleScreen());
   // A pair of gilded feathers shortens with the remaining time. Keep the road centre clear.
   if(bow.wind>0){
     const saddle=saddleScreen(),u=bow.wind/WIND_WINDOW;
@@ -7102,7 +7272,16 @@ function drawBowSight(dt,refresh=true){
       g.strokeStyle='#ffdc78';g.lineWidth=2.5;const r=12+u*21;
       g.beginPath();g.moveTo(x-r,y);g.lineTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.closePath();g.stroke();
     }
-    g.strokeStyle='#fff8e7';g.lineWidth=3;for(let i=0;i<4;i++){const a=(i+.5)*TAU/4;g.beginPath();g.moveTo(x+Math.cos(a)*(10+u*10),y+Math.sin(a)*(10+u*10));g.lineTo(x+Math.cos(a)*(25+u*20),y+Math.sin(a)*(25+u*20));g.stroke();}g.globalAlpha=1;
+    // A short, outlined strike reads against bright cloud and clears the next lock.
+    const snap=reducedJourneyMotion?0:1-(1-u)**4,reach=bow.finisher?34:27;
+    g.save();g.translate(x,y);g.globalAlpha=(1-u)**1.45;g.beginPath();
+    for(let i=0;i<4;i++){
+      const a=(i+.5)*TAU/4,c=Math.cos(a),s=Math.sin(a),r=6+snap*13;
+      g.moveTo(c*r,s*r);g.lineTo(c*(reach+snap*6),s*(reach+snap*6));
+    }
+    g.lineWidth=4.2;g.strokeStyle='#5f3125';g.stroke();
+    g.lineWidth=2.2;g.strokeStyle=bow.returnFlash?'#9dfff4':'#fff4c4';g.stroke();
+    g.restore();g.globalAlpha=1;
   }
 }
 
@@ -7669,11 +7848,8 @@ const sfx = (() => {
       g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.13);
     },
     tick() { burst(3600, 5, 0.025, 0.09); },
-    graze(step = 0) {
-      if (!ctx) return; const now = ctx.currentTime, f0 = 880 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][step] / 12);
-      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, now);
-      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.05, now + 0.005); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.2);
-      burst(6000, 6, 0.04, 0.05);
+    graze(step=0,pan=0){
+      if(ctx&&on&&!document.hidden)weaponPlayer.play('graze',{gain:.49+.034*Math.min(5,step),pan});
     },
     // ドン, climbing a scale while the kills keep coming: the chain sings as it goes
     kill(step = 0) {
@@ -8001,7 +8177,7 @@ function cueBowReady(){
 }
 function resetRidingInput(){
   pan.id=null;pan.yaw=pan.pitch=pan.turn=pan.tilt=0;
-  waymark.hidden=true;P.branchTime=0;bow.wind=0;
+  waymark.hidden=true;P.branchTime=0;slipstream.life=0;bow.wind=0;
   WindArchery.cancel(bow);inp.jx=inp.jy=inp.kx=inp.ky=0;inp.keys={};inp.jumpHeld=inp.jumpPressed=false;
   stickId=null;stickBase.classList.remove('on');bowInk.clearRect(0,0,bowCanvas.width,bowCanvas.height);
 }

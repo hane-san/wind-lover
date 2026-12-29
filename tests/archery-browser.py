@@ -80,17 +80,18 @@ try:
     for(let i=0;i<fps*5;i++){const prev=w.P.pos.clone();w.P.pos.x+=34/fps;if(dodge&&i>=fps*.2&&i<fps*.8)w.P.pos.z+=8.6/fps;q.updateBullets(1/fps,prev);}
     out.push({fps,kind,dodge,hull:w.P.hull,offset:w.P.pos.z});if(w.P.hull!==(dodge?3:2))throw Error('Undodgeable or harmless '+JSON.stringify(out.at(-1)));
    }return out;}''');print('Dodges:',json.dumps(report['dodges']),flush=True)
-  report['patrols']=page.evaluate('''()=>{const w=__wl,q=__bowQA;w.travelFeatured('desert');q.paused=true;q.attack=true;w.P.invuln=1000;let missile=0,kinetic=0,maxMissiles=0,maxHostiles=0,near=null,far=null;const phases={},events=[];
+  # Check the whole missile warning band. The last sample can be a close third salvo.
+  report['patrols']=page.evaluate('''()=>{const w=__wl,q=__bowQA;w.travelFeatured('desert');q.paused=true;q.attack=true;w.P.invuln=1000;let missile=0,kinetic=0,maxMissiles=0,maxHostiles=0,near=-Infinity,far=-Infinity,closestMissile=Infinity;const phases={},events=[];
    for(let i=0;i<180*20;i++){const prev=w.P.pos.clone();for(let j=0;j<6;j++)w.stepPhysics(1/120);q.updateEncounters(.05);q.updateThreat(.05);q.updateDrones(.05,prev);q.updateArchery(.05);q.updateVisuals(.05);if(i%3===0)w.loadStep();
     const phase=w.combat.encounter.phase;phases[phase]=(phases[phase]||0)+.05;if(w.combat.encounter.event)events.push({time:i*.05,event:w.combat.encounter.event});
     const hostiles=w.forms.filter(f=>!f.peace&&f.phase!=='leave');maxHostiles=Math.max(maxHostiles,hostiles.reduce((n,f)=>n+f.n,0));
     let current=0;for(let n=0;n<q.bLife.length;n++)if(q.bLife[n]>0){if(q.bKind[n]===2){missile++;current++;}if(q.bKind[n]===1)kinetic++;}
     maxMissiles=Math.max(maxMissiles,current);
-    for(const f of hostiles){if(f.ahead<35&&f.cue)throw Error('Rearward attack');if(f.weapon==='kinetic'&&f.cue)near=f.ahead;if(f.weapon==='missile'&&f.cue)far=f.ahead;}
+    for(const f of hostiles){if(f.ahead<35&&f.cue)throw Error('Rearward attack');if(f.weapon==='kinetic'&&f.cue)near=Math.max(near,f.ahead);if(f.weapon==='missile'&&f.cue){far=Math.max(far,f.ahead);closestMissile=Math.min(closestMissile,f.ahead);}}
     if(phase==='scenic'&&(w.combat.bullets||w.shells.length))throw Error('Quiet interval contains enemy fire');
    }
-   if(!(missile>100&&kinetic>10&&maxHostiles<=9&&phases.scenic>45&&near<155&&far>285&&maxMissiles<=256))throw Error('Wrong patrol loop '+JSON.stringify({missile,kinetic,maxHostiles,phases,near,far,maxMissiles,events}));
-   return {phases,events,near,far,maxMissiles,maxHostiles,hull:w.P.hull};}''');print('Patrols:',json.dumps(report['patrols']),flush=True)
+   if(!(missile>100&&kinetic>10&&maxHostiles<=9&&phases.scenic>45&&near>55&&near<155&&far>285&&far<=515&&closestMissile>220&&maxMissiles<=256))throw Error('Wrong patrol loop '+JSON.stringify({missile,kinetic,maxHostiles,phases,near,far,closestMissile,maxMissiles,events}));
+   return {phases,events,near,far,closestMissile,maxMissiles,maxHostiles,hull:w.P.hull};}''');print('Patrols:',json.dumps(report['patrols']),flush=True)
   report['ridingCombats']=page.evaluate('''()=>{const w=__wl,q=__bowQA,out=[];q.paused=true;if(q.sfx.on)q.sfx.toggle();
    for(const route of ['desert','mountain','lake','silk']){
     w.travelFeatured(route);q.paused=true;q.attack=true;w.P.invuln=0;const startHits=w.archery.hits,start=w.P.pos.clone();let targetLane=0,lastCount=0,shotAt=-1,minHull=3,maxOff=0;
@@ -131,7 +132,7 @@ try:
    page.evaluate('''()=>{const q=__bowQA;q.paused=false;q.updateVisuals(.01);q.drawBowSight(.01);q.renderer.render(__wl.scene,q.camera);q.paused=true;}''');page.screenshot(path=str(args.out/(str(size[0])+'-bow.png')))
   # An untouched old save migrates, whilst custom camera/handling and music fields survive.
   page.evaluate('''()=>{localStorage.removeItem('windlover.mounted-bow.v1');localStorage.removeItem('windlover.voyage-pace.v1');localStorage.setItem('windlover.vehicle4',JSON.stringify('horse'));localStorage.setItem('windlover.settings.v11',JSON.stringify({horse:{maxSpeed:116,cruise:48,tailwind:8,camFov:0,camHeight:4.8,camTilt:0,camFrame:0,camDist:15,turn:1.2},sidecar:{camDist:12,turn:1.4},bike:{maxSpeed:91,cruise:45,camFov:38,camHeight:16,camTilt:-4,camDist:12,camFrame:.06}}));}''')
-  page.reload(timeout=120000);page.wait_for_function('window.__wl');assert page.evaluate('__wl.S.maxSpeed===38 && __wl.S.cruise===22 && __wl.S.tailwind===1.8 && __wl.S.camFov===46 && __wl.S.turn===1.2')
+  page.reload(timeout=120000);page.wait_for_function('window.__wl',timeout=120000);assert page.evaluate('__wl.S.maxSpeed===38 && __wl.S.cruise===22 && __wl.S.tailwind===1.8 && __wl.S.camFov===46 && __wl.S.turn===1.2')
   assert page.evaluate('(()=>{__wl.setVehicle("sidecar");return __wl.S.camDist===12 && __wl.S.camFov===0 && __wl.S.camFrame===0 && __wl.S.turn===1.4;})()')
   assert page.evaluate('(()=>{__wl.setVehicle("bike");return __wl.S.maxSpeed===91 && __wl.S.cruise===45 && __wl.S.camFov===38 && __wl.S.camFrame===.06;})()');report['savedTuningPreserved']=True
   assert not errors,errors;report['pageErrors']=errors;(args.out/'result.json').write_text(json.dumps(report,indent=2));print('PASS: mounted archery, simultaneous reins, decisive hits, forward patrols and avoidable missiles.',flush=True);browser.close()
