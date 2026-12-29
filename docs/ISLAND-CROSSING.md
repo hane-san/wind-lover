@@ -1,6 +1,6 @@
 # The island crossing
 
-28 December 2026
+29 December 2026
 
 ## One continuous ride
 
@@ -43,6 +43,14 @@ The Tokyo waterfront and outer port open with the same theme and have a second s
 | 水平線を縫う舟 | Malay coast, Okinawa, Shiokaze crossing | Plucked phrases over two groups of three |
 
 The twelve pieces above use original scores. The same scores drive the recorded loops and the offline fallback. The [audio clock](FRAME-PACING.md) allows two scheduled sources and one audible melody.
+
+## Shores and gateways, 29 December
+
+Watch the low sun over the bay, the verges on the Edo post road and the fork above the Malay inlet. Bright cloud retains its colour around the sun. Soil, gravel and grass now blend across the shoulder and into the fork. The ruts follow metre coordinates on one central strip flanked by two verges. This replaces seven strips per road segment without narrowing the playable deck.
+
+The island water uses one cached 536 × 328 texture. Each 40 m sample measures distance from the same coastline used by the terrain. The shallow band and breaking waves fade out at the surveyed harbour. The offshore stacks have a cut at the waterline, the hills of Shikoku have broad crowns and the Hà Giang peaks narrow to ridges. The red gate in Ryukyu has one upswept tiled roof. Three stepped towers mark the approach to the inner galleries. Both gates retain 33.5 m of headroom.
+
+The browser checks cover the painted verges and junctions, the 45.3 km lap, both approaches to the bridge and three ordinary-health fights. The wide coastal views in `tests/monsoon-browser.py` turn the test camera to inspect the cliffs and sea. The game keeps its usual mounted view. Check distant ripples and the bright edges of the sun on a phone in daylight during the next device pass.
 
 ## Light and music checks, 28 December
 

@@ -30,9 +30,11 @@
     const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z;
     segments.push({x:x+X,z,dx,dz,r,inv:1/(dx*dx+dz*dz)});
   }
-  function coast(x,z){
+  // Only segments within the 300 m coastal band can change the result.
+  // Terrain uses the full list. Baking the water texture reuses local lists.
+  function coast(x,z,local=segments){
     let h=-300;
-    for(const a of segments){
+    for(const a of local){
       const u=x-a.x,v=z-a.z;
       if(Math.abs(u)>Math.abs(a.dx)+a.r+300||Math.abs(v)>Math.abs(a.dz)+a.r+300)continue;
       const t=Math.max(0,Math.min(1,(u*a.dx+v*a.dz)*a.inv));
@@ -46,6 +48,29 @@
       h=Math.min(h,edge*2.3+Math.max(0,Math.abs(dz)-750)*3);
     }
     return h;
+  }
+
+  // Sample the same shoreline as the terrain, once per atlas. Stored as
+  // signed distances over a 512 m band. Texel centres and x/z axes match
+  // the local coordinates of the water plane in the harbour group.
+  function soundings(){
+    const width=536,height=328,step=40,left=-15424,top=3296;
+    const data=new Uint8Array(width*height*4),tile=16;
+    for(let j=0;j<height;j+=tile)for(let i=0;i<width;i+=tile){
+      const x=X+left+i*step,z=top+j*step,span=tile*step;
+      const local=segments.filter(a=>{
+        const r=a.r+300;
+        return Math.min(a.x,a.x+a.dx)-r<=x+span&&Math.max(a.x,a.x+a.dx)+r>=x&&
+          Math.min(a.z,a.z+a.dz)-r<=z+span&&Math.max(a.z,a.z+a.dz)+r>=z;
+      });
+      // Empty tiles are already zero, decoded as deep water.
+      if(!local.length)continue;
+      for(let v=j;v<Math.min(j+tile,height);v++)for(let u=i;u<Math.min(i+tile,width);u++){
+        const d=coast(X+left+(u+.5)*step,top+(v+.5)*step,local);
+        data[4*(u+v*width)]=Math.max(0,Math.min(255,Math.round(128+d*.5)));
+      }
+    }
+    return {width,height,left,top,step,data};
   }
 
   // Intermediate waypoints control the skyline and the approach to each town.
@@ -143,5 +168,5 @@
     }
     return {nodes,roads,bridge};
   }
-  globalThis.WindIslands={install,connect,coast,shores,X};
+  globalThis.WindIslands={install,connect,coast,soundings,shores,X};
 })();

@@ -231,12 +231,25 @@
    for(const side of [-1,1])tree(pose(routes,s,side*(68+i%3*23)),20+i%5,true);
    tree(pose(routes,s+20,210),24);if(i%4===0){const hut=pose(routes,s,-145);if(heightAt(hut.x,hut.z)>2)roof(hut,13,6,18,0x977b59,0x76684b);}
   }
-  for(let i=0;i<9;i++){const p=pose(routes,galleryLength*(.844+i*.017),-420-(i%3)*150),y=-42,h=110+(i%4)*27,r=30+(i%3)*14;part(G.sediment,p.x,y+h/2,p.z,p.yaw,r,h,r*.7,0x778e81);solid(p.x,p.z,p.yaw,r,r*.7,y,y+h);part(G.half,p.x,y+h,p.z,0,r*.83,18,r*.56,0x4d7050);solid(p.x,p.z,0,r*.83,r*.56,y+h,y+h+18);stats.islands++;}
-  // Coastal headlands sit ahead around the bends, so their rock faces enter the forward panorama.
-  for(const [u,off,h,r]of [[.878,-112,115,27],[.932,-145,145,34],[.969,-105,100,25]]){const p=pose(routes,galleryLength*u,off),y=heightAt(p.x,p.z);part(G.sediment,p.x,y+h/2,p.z,p.yaw,r,h,r*.72,0x88978b);solid(p.x,p.z,p.yaw,r,r*.72,y,y+h);part(G.half,p.x,y+h,p.z,p.yaw,r*.83,12,r*.6,0x4e7454);solid(p.x,p.z,p.yaw,r*.83,r*.6,y+h,y+h+12);}
+  function stack(p,y,r,depth,h,crown){
+   if(!safeBox(p.x,p.z,p.yaw,r,depth))return false;
+   WindIslandVista.limestone(stone,p,y,r,depth,h,crown,'straits');
+   solid(p.x,p.z,p.yaw,r,depth,y,y+h);
+   solid(p.x,p.z,p.yaw,r*.64,depth*.64,y+h,y+h+crown);
+   return true;
+  }
+  for(let i=0;i<9;i++){
+   const p=pose(routes,galleryLength*(.844+i*.017),-420-(i%3)*150),h=110+(i%4)*27,r=30+(i%3)*14;
+   if(stack(p,-42,r,r*.7,h,18))stats.islands++;
+  }
+  // Coastal headlands frame the road ahead, staggered along the inlet.
+  for(const [u,off,h,r]of [[.878,-112,115,27],[.932,-145,145,34],[.969,-105,100,25]]){
+   const p=pose(routes,galleryLength*u,off);
+   stack(p,heightAt(p.x,p.z),r,r*.72,h,12);
+  }
   WindIslandVista.build({THREE,G,M,Merger,parent,routes,atlas,path,stone,glass,light,beam,tree,move,part,block,roof,solid,sign,safeBox,heightAt,waterAt,stats,sky});
   WindSeaRoads.build({THREE,G,M,Merger,parent,routes,atlas,path,tree,heightAt,waterAt,stats,sky});
-  atlas.build({THREE,G,M,Merger,parent,panel,stone,glass,light,water,part,block,move,roof,tree,sign,quad,beam,safeBox,heightAt,waterAt,addSolid,stats});
+  atlas.build({THREE,sky,G,M,Merger,parent,panel,stone,glass,light,water,part,block,move,roof,tree,sign,quad,beam,safeBox,heightAt,waterAt,addSolid,stats});
   const home=routes.at(path,155),gate={...home,x:home.x-home.tz*118,z:home.z+home.tx*118,yaw:Math.atan2(home.tx,home.tz)},gy=heightAt(gate.x,gate.z),torus=new THREE.TorusGeometry(10,.32,5,32);for(const side of [-1,1])block(move(gate,side*13),3,24,4,0x77b8af,gy);part(torus,gate.x,gy+12,gate.z,gate.yaw,1,1,1,0x75b9c6,true);torus.dispose();
   for(const [m,kind] of [[stone,'solid'],[glass,'glass'],[light,'lantern'],[water,'water']]){
    if(!m.p.length)continue;

@@ -75,9 +75,10 @@
      if(dirt.has(zone.id))earth+=w*(1-weight);
      if(blocks.has(zone.id))stone+=w*(1-weight);
     }
-    return {span,earth,stone,y:d,id:q.id,track:mix(mix(q.previous.track,q.track,q.blend),crossing?14:19,weight),
-     pave:colour('road',0x535861),edge:colour('verge',0x777679),
-     wear:mix(q.previous.ruts,q.ruts,q.blend)*(1-weight)};
+    const track=mix(mix(q.previous.track,q.track,q.blend),crossing?14:19,weight);
+    const edge=colour('verge',0x777679);
+    const shoulder=[edge.r,edge.g,edge.b,track/32].map(v=>Math.round(v*255));
+    return {span,earth,stone,y:d,id:q.id,track,shoulder,pave:colour('road',0x535861)};
    }
    let prev=section(road.points[0]);
    for(const g of road.segments){
@@ -89,7 +90,7 @@
     const fork=crossing&&s<47;
     function strip(u,v,h,l,col){quad(m,point(a,u,h),point(b,u,h),point(b,v,l),point(a,v,l),col);}
     // All tracks share their boundary vertices. Fade wheel ruts into the sealed bridge.
-    const band=(l,r,u,v,ca,cb,side=1)=>{
+    const band=(l,r,u,v,ca,cb)=>{
      // Run the first metres just under the Tokyo surface so the angled
      // branch fills both shoulders without coplanar triangles.
      const dip=d=>crossing?-.045*Math.max(0,1-d/55):0;
@@ -99,22 +100,22 @@
       m.p.push(p.x,p.y,p.z);
       const c=p===a1||p===a2?ca:cb;m.c.push(c.r,c.g,c.b);
      }
-     const left=[l,s,side*(1+A.earth),A.stone],right=[r,s,side*(1+A.earth),A.stone];
-     const endL=[u,s+g.length,side*(1+B.earth),B.stone],endR=[v,s+g.length,side*(1+B.earth),B.stone];
+     const left=[l,s,1+A.earth,A.stone],right=[r,s,1+A.earth,A.stone];
+     const endL=[u,s+g.length,1+B.earth,B.stone],endR=[v,s+g.length,1+B.earth,B.stone];
+     left.edge=right.edge=A.shoulder;
+     endL.edge=endR.edge=B.shoulder;
      WindCoastalLight.tag(m,right,endR,left,left,endR,endL);
     };
     if(!(road.atlas&&plaza&&Math.hypot(x-plaza.x,z-plaza.z)<57)){
      // The two roads share one level junction. Draw only the through road
      // over its centre, with the plaza infilling the approaches.
 
-     const offsets=[-1,-.56,-.33,.33,.56,1];
-     for(let j=0;j<5;j++){
-      const u=offsets[j],v=offsets[j+1],k=j%2?.05:0;
-      band(u*A.track,v*A.track,u*B.track,v*B.track,A.pave.clone().multiplyScalar(1-k*A.wear),B.pave.clone().multiplyScalar(1-k*B.wear));
-     }
+     // The material draws the wheel tracks in metres, so a single strip
+     // between the two shoulders suffices even on a narrowing road.
+     band(-A.track,A.track,-B.track,B.track,A.pave,B.pave);
      for(const sign of [-1,1]){
       const near=sign>0?[A.track,w,B.track,w]:[-w,-A.track,-w,-B.track];
-      band(...near,A.edge,B.edge,-1);
+      band(...near,A.pave,B.pave);
      }
     }
     const elevated=A.span||B.span;

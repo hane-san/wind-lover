@@ -40,13 +40,21 @@
     for(const apply of fadeBack)apply();
     scene.fog.color.copy(sky.hor.value);renderer.setClearColor(scene.fog.color);
   }
+  let shallows;
   function sea(T,sky){
+    if(!shallows){
+      const {data,width,height,left,top,step}=WindIslands.soundings();
+      const depth=new T.DataTexture(data,width,height,T.RGBAFormat);
+      depth.magFilter=depth.minFilter=T.LinearFilter;
+      depth.needsUpdate=true;
+      shallows={depth:{value:depth},extent:{value:new T.Vector4(left,top,width*step,height*step)}};
+    }
     const mat=new T.ShaderMaterial({
-      uniforms:{reef:sky.reef,noiseMap:sky.grain,haze:sky.hor,zenith:sky.top,lightDir:sky.sunDir,clock:sky.clock,night:sky.night},
+      uniforms:{...shallows,reef:sky.reef,noiseMap:sky.grain,haze:sky.hor,zenith:sky.top,lightDir:sky.sunDir,clock:sky.clock,night:sky.night},
       vertexShader:`varying vec3 v;varying vec2 p;
         void main(){p=position.xz;vec4 world=modelMatrix*vec4(position,1.);v=world.xyz-cameraPosition;
           gl_Position=projectionMatrix*viewMatrix*world;}`,
-      fragmentShader:`uniform sampler2D noiseMap;uniform vec3 haze,zenith,lightDir;uniform float clock,night,reef;
+      fragmentShader:`uniform sampler2D noiseMap,depth;uniform vec4 extent;uniform vec3 haze,zenith,lightDir;uniform float clock,night,reef;
         varying vec3 v;varying vec2 p;
         void main(){
           vec3 d=normalize(v);float dist=length(v);
@@ -56,12 +64,24 @@
           float a=wave.x*.55+ripple*.45;
           vec3 sea=mix(vec3(.067,.239,.308),vec3(.125,.097,.21),night);
           sea=mix(sea,vec3(.024,.48,.57),reef*(.54+.36*a));
+          vec2 uv=(p-extent.xy)/extent.zw;
+          // At the northern join the surveyed port uses its own coastline.
+          float within=smoothstep(3500.,3740.,p.y)*step(0.,uv.x)*step(max(uv.x,uv.y),1.);
+          float metres=texture2D(depth,uv).r*510.-256.;
+          float nearBank=within*smoothstep(-196.,-20.,metres+33.*(wave.x-.5));
+          float sand=nearBank*smoothstep(-110.,6.,metres+45.*(a-.5));
+          vec3 shoal=mix(vec3(.078,.41,.41),vec3(.048,.74,.71),reef);
+          sea=mix(sea,shoal,nearBank*(.36+.53*reef)*(1.-.57*night));
+          sea+=sand*vec3(.15,.13,.05)*(.5+ripple)*(1.-night);
           vec3 sky=mix(haze,zenith,pow(clamp(-d.y+.23*(a-.5),.0,1.),.46));
           vec3 c=mix(sea,sky,.12+.46*pow(1.+d.y,4.))*(.72+.54*a);
           float facing=pow(max(0.,dot(normalize(d.xz),normalize(lightDir.xz))),32.);
           float sun=pow(max(0.,dot(vec3(d.x,-d.y,d.z),lightDir)),48.);
           c+=vec3(1.,.57,.27)*(1.-night)*facing*(.15+sun*(.25+1.85*smoothstep(.5,.68,a)));
           c+=vec3(.25,.25,.21)*smoothstep(.64,.81,wave.y)*exp(-dist*.0028);
+          float breaker=metres+(a-.5)*23.+4.4*sin(clock*.74+p.x*.018+p.y*.011);
+          float foam=1.-smoothstep(1.3,6.8,abs(mod(breaker+4.,26.)-13.));
+          c+=foam*sand*smoothstep(.34,.79,ripple)*(.25+.2*reef)*(1.-night)*exp(-dist*.0028);
           gl_FragColor=vec4(mix(c,haze,smoothstep(180.,3650.,dist)),1.);
         }`
     });

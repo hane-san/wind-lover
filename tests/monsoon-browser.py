@@ -21,19 +21,25 @@ try:
   report={};report['entry']=page.evaluate('''()=>{const w=__wl,q=__monsoonQA,m=q.models.horse,p=w.monsoon.path;if(w.S.cruise!==22||w.S.maxSpeed!==38||q.VEHICLES.horse.accel!==22||w.combat.hitRadius!==.32)throw Error('Shared physics changed');if(!m.skin.japanHat.visible||m.skin.centralHat.visible||q.droneMesh.geometry!==q.monsoonDroneGeo||q.sentryMesh.geometry!==q.monsoonSentryGeo||q.sweeperMesh.geometry!==q.monsoonWingGeo)throw Error('Skin not switched');return{length:p.length,width:p.segments[0].half*2,zones:w.monsoon.zones.map(z=>z.id),cruise:w.S.cruise,maxSpeed:w.S.maxSpeed,accel:q.VEHICLES.horse.accel,hitRadius:w.combat.hitRadius};}''');print('Entry:',json.dumps(report['entry']),flush=True)
   assert page.evaluate('__monsoonQA.renderer.capabilities.isWebGL2')!=args.webgl1
   assert page.evaluate('__monsoonQA.skyMat.uniforms.coastal.value===1&&__monsoonQA.skyMat.uniforms.coastEye.value===__monsoonQA.camera.position')
-  report['surfaces']=page.evaluate('''()=>{let strips=0,verges=0,soil=false,stone=false;__wl.scene.traverse(o=>{
+  report['surfaces']=page.evaluate('''()=>{let strips=0,verges=0,plazas=0,soil=false,stone=false;__wl.scene.traverse(o=>{
     if(o.userData.verge){
       const {position,blade}=o.geometry.attributes;
       if(position.count!==blade.count||!blade.array.every(Number.isFinite))throw Error('Invalid verge coordinates');
       verges++;
     }
+    if(o.userData.surface==='atlas-plaza'){
+      const {position,rim}=o.geometry.attributes;
+      if(position.count!==rim.count||!rim.array.every(Number.isFinite))throw Error('Invalid junction coordinates');
+      plazas++;
+    }
     if(o.userData.surface!=='atlas-road'&&o.userData.tokyo!=='causeway')return;
-    const {lane,position}=o.geometry.attributes;
+    const {lane,position,shoulder}=o.geometry.attributes;
+    if(!shoulder.normalized||shoulder.count!==position.count)throw Error('Invalid shoulder colours');
     if(!lane||lane.count!==position.count||!lane.array.every(Number.isFinite))throw Error('Invalid surface coordinates');
     for(let i=0;i<lane.count;i++){soil||=lane.getZ(i)>1.97;stone||=lane.getW(i)>.97;}
     strips++;
-  });return {strips,verges,soil,stone}}''')
-  assert report['surfaces']['verges']>0 and report['surfaces']['soil'] and report['surfaces']['stone'],report['surfaces']
+  });return {strips,verges,plazas,soil,stone}}''')
+  assert report['surfaces']['plazas']>0 and report['surfaces']['verges']>0 and report['surfaces']['soil'] and report['surfaces']['stone'],report['surfaces']
   report['views']=[]
   for zone in page.evaluate('__wl.monsoon.zones.map(z=>z.id)'):
    page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(el)=>el.open=true');page.locator('[data-monsoon-zone="'+zone+'"]').click()
@@ -48,6 +54,18 @@ try:
   for zone,fraction in [('bay',.077),('edo',.25),('angkor',.372),('khaosan',.58),('straits',.90)]:
    row=page.evaluate('''({zone,fraction})=>{const w=__wl,q=__monsoonQA,p=w.monsoon.pose(w.tours,w.monsoon.galleryLength*fraction);w.P.pos.set(p.x,p.y+q.HOVER,p.z);w.travelRealm('monsoon',zone);w.placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),32);const current={path:w.monsoon.path,s:p.s},terrain=[];w.scene.traverse(o=>{if(o.userData.surface==='terrain')terrain.push(o)});for(const distance of [0,40,85,150])for(const lane of [-15,0,15]){const p=w.tours.at(current.path,current.s+distance),x=p.x-p.tz*lane,z=p.z+p.tx*lane,ray=new THREE.Raycaster(new THREE.Vector3(x,p.y+15,z),new THREE.Vector3(0,-1,0),0,50),hits=ray.intersectObjects(terrain,false);if(hits.length&&hits[0].point.y>p.y+.16)throw Error('Terrain protrudes through a riding surface '+JSON.stringify({zone,distance,lane,terrain:hits[0].point.y,road:p.y}));}
     q.updatePalette(0,true);for(let i=0;i<100;i++)q.updateVisuals(1/60);q.renderer.render(w.scene,q.camera);return{zone,height:p.y};}''',{'zone':zone,'fraction':fraction});report['landmarkViews'].append(row);page.screenshot(path=str(args.out/(zone+'-landmark.png')))
+  # Wide views show the shallow water and the profile of the off-road cliffs.
+  page.set_viewport_size({'width':844,'height':390})
+  for zone,yaw in [('straits',1.05),('straits',-1.05),('okinawa',.8),('hagiang',-.6)]:
+   page.evaluate('''({zone,yaw})=>{
+    const w=__wl,q=__monsoonQA;
+    w.travelRealm('monsoon',zone);q.updatePalette(0,true);
+    for(let i=0;i<100;i++)q.updateVisuals(1/60);
+    document.querySelector('#toast').classList.remove('on');
+    q.camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),yaw);q.camera.rotateX(-.13);q.renderer.render(w.scene,q.camera);
+   }''',{'zone':zone,'yaw':yaw})
+   page.screenshot(path=str(args.out/(zone+('-left' if yaw>0 else '-right')+'.png')))
+  page.set_viewport_size({'width':390,'height':844})
   page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(el)=>el.open=true');assert page.locator('#atlasMap [data-atlas-warp]').count()==16;page.locator('[data-atlas-warp="ainu"]').click();page.wait_for_function("__wl.monsoon.stage(__wl.P.pos.x,__wl.P.pos.z).id==='ainu'");report['nativeNetworkMap']=True
   report['circuit']=page.evaluate('''()=>{const w=__wl,q=__monsoonQA;w.travelRealm('monsoon','bay');q.paused=true;const path=w.monsoon.path,initial=w.tours.nearest(w.P.pos.x,w.P.pos.z,'monsoon',1500).s;let travelled=0,prior=w.P.pos.clone(),maxStep=0,prevYaw=w.P.yaw,priorS=initial,seam=false,visited=new Set();
    for(let i=0;i<120*1700;i++){w.stepPhysics(1/120);travelled+=w.P.pos.distanceTo(prior);prior.copy(w.P.pos);maxStep=Math.max(maxStep,Math.abs(Math.atan2(Math.sin(w.P.yaw-prevYaw),Math.cos(w.P.yaw-prevYaw))));prevYaw=w.P.yaw;if(i%20===0)w.loadStep();if(i%60===0){const n=w.monsoon.near(w.P.pos.x,w.P.pos.z);visited.add(w.monsoon.stage(w.P.pos.x,w.P.pos.z).id);if(priorS>path.length-100&&n.s<100)seam=true;priorS=n.s;if(w.P.dead||w.P.hull!==3||!Number.isFinite(w.P.pos.y)||n.d>8)throw Error('Unsafe road loop '+JSON.stringify({hull:w.P.hull,d:n.d,pos:w.P.pos}));}if(travelled>path.length+220)break;}

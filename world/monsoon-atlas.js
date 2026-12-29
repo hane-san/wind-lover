@@ -116,17 +116,33 @@
    const labelIndex={kanazawa:8,shikoku:9,inner:10,thai:11,ryukyu:12,okinawa:13,ainu:14,hagiang:15};
    const frame=n=>({...n,yaw:n.yaw});
    const sites=(n,r=155,count=18)=>Array.from({length:count},(_,i)=>{const a=i/count*Math.PI*2+.27,q=frame(n);return move(q,Math.cos(a)*(r+i%3*22),Math.sin(a)*(r+i%3*22));}).filter(p=>safeBox(p.x,p.z,p.yaw,28,30)&&stage(p.x,p.z).id===n.id&&(waterAt(p.x,p.z)===null||heightAt(p.x,p.z)>=waterAt(p.x,p.z)));
-   const plazas=new Merger();
+   const plazas=new Merger(),rims=[];
    for(const n of junctions.filter(n=>n.plaza)){
-    const q=stage(n.x,n.z);plazas.add(G.cyl,M(n.x,n.y-.48,n.z,0,82,1.15,82),q.road);
+    const q=stage(n.x,n.z),first=plazas.p.length;
+    const grass=new THREE.Color(q.previous.ground).lerp(new THREE.Color(q.ground),q.blend);
+    const dirt=new THREE.Color(q.previous.road).lerp(new THREE.Color(q.road),q.blend);
+    plazas.add(G.cyl,M(n.x,n.y-.48,n.z,0,82,1.15,82),dirt);
+    for(let i=first;i<plazas.p.length;i+=3){
+     const radius=Math.hypot(plazas.p[i]-n.x,plazas.p[i+2]-n.z);
+     rims.push(grass.r,grass.g,grass.b,radius/82);
+    }
     for(let i=0,count=0;i<16&&count<3;i++){const angle=i/16*Math.PI*2,p=move(frame(n),Math.sin(angle)*105,Math.cos(angle)*105);if(!safeBox(p.x,p.z,p.yaw,2,2))continue;const id=n.id;if(!labelIndex[id])break;block(p,1.1,3,1.1,0xa1a78c);sign(p,heightAt(p.x,p.z)+4,labelIndex[id],9,3);count++;}
    }
-   const floor=new THREE.Mesh(plazas.build(),new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}));floor.userData.monsoon=true;floor.userData.sceneryKind='plazas';floor.userData.surface='atlas-plaza';parent.add(floor);
+   const floorGeo=plazas.build();
+   floorGeo.setAttribute('rim',new THREE.Float32BufferAttribute(rims,4));
+   const floor=new THREE.Mesh(floorGeo,WindCoastalLight.junction(THREE,ctx.sky));
+   floor.userData.monsoon=true;floor.userData.sceneryKind='plazas';floor.userData.surface='atlas-plaza';parent.add(floor);
    const nBy=id=>nodes.find(n=>n.id===id);
    for(const p of sites(nBy('kanazawa'))){roof(p,21,9,24,0x9d856b,0x545e63);const y=heightAt(p.x,p.z);for(let k=-4;k<=4;k++){const a=move(p,-11,k*2.3);part(G.box,a.x,y+5,a.z,a.yaw,.25,7,.24,0x54463b);}if(Math.sin(p.x)>0){const q=move(p,7,-16);block(q,18,13,16,0xa6b9b7);glass.add(G.box,M(q.x,y+9,q.z,q.yaw,18.4,7,16.4),0x91b9c2);}}
    const art=sites(nBy('kanazawa'),225,16)[0];if(art){const y=heightAt(art.x,art.z);part(G.cyl,art.x,y+5,art.z,0,44,10,44,0xc5d1cb);addSolid(art.x,art.z,0,44,44,y,y+10);part(G.cyl,art.x,y+11,art.z,0,45,1.5,45,0xe0ded1);sign(move(art,0,-47),y+7,8,17,5);}
    for(const id of ['shikoku','hagiang']){const n=nBy(id);for(const p of sites(n,205,22)){roof(p,16,6,18,id==='shikoku'?0x8c7c5f:0xa2987b,0x5d6555);tree(move(p,25),23);}
-    for(let k=0;k<7;k++){const p=move(frame(n),(k%2?1:-1)*(220+k%3*35),-220+k*70),y=heightAt(p.x,p.z),h=id==='hagiang'?150+k%3*45:90+k%3*24,r=30+k%3*12;if(!safeBox(p.x,p.z,p.yaw,r,r))continue;part(G.sediment,p.x,y+h/2,p.z,p.yaw,r,h,r*.75,id==='hagiang'?0x7d8c80:0x6b8068);addSolid(p.x,p.z,p.yaw,r,r*.75,y,y+h);part(G.half,p.x,y+h,p.z,0,r*.8,10,r*.6,0x4c6e4c);}
+    for(let k=0;k<7;k++){
+     const p=move(frame(n),(k%2?1:-1)*(220+k%3*35),-220+k*70),y=heightAt(p.x,p.z);
+     const h=id==='hagiang'?150+k%3*45:90+k%3*24,r=30+k%3*12;
+     if(!safeBox(p.x,p.z,p.yaw,r,r))continue;
+     WindIslandVista.limestone(stone,p,y,r,r*.75,h,10,id);
+     addSolid(p.x,p.z,p.yaw,r,r*.75,y,y+h);
+    }
    }
    const northern=nBy('ainu');for(const p of sites(northern,145,22)){roof(p,15,5,19,0x877b59,0x9a8f68);const y=heightAt(p.x,p.z);block(move(p,0,12),7,3,5,0x8b805d,y);}
    for(const n of [northern,nBy('shikoku'),nBy('hagiang')])for(let i=0;i<44;i++){const a=i/44*Math.PI*2,p=move(frame(n),Math.cos(a)*(120+i%4*25),Math.sin(a)*(120+i%4*25));if(!safeBox(p.x,p.z,p.yaw,12,12))continue;const y=heightAt(p.x,p.z),h=19+i%7;
@@ -145,11 +161,69 @@
    const heroSite=(n,r=30)=>[98,-98,145,-145].map(x=>move(frame(n),x,n.ring?-96:95)).find(p=>safeBox(p.x,p.z,p.yaw,r,r)&&(waterAt(p.x,p.z)===null||heightAt(p.x,p.z)>=waterAt(p.x,p.z)));
    // Landmarks sit ahead of each arrival, so choosing a district reveals its character immediately.
    const modern=heroSite(nBy('kanazawa'),26);if(modern){const y=heightAt(modern.x,modern.z);block(modern,32,65,28,0xb4c6c6,y);glass.add(G.box,M(modern.x,y+38,modern.z,modern.yaw,32.3,43,28.3),0x89b2bf);for(let k=0;k<7;k++)block(modern,33,.6,29,0xd4c9a6,y+10+k*8);sign(move(modern,0,-16),y+20,8,25,7);}
-   const entrance=(n,kind)=>{const line=n.edges[0],at=routes.at(line.path,line.s+(n.ring?-1:line.dir)*175),p={...at,yaw:Math.atan2(at.tx,at.tz)},y=p.y,col=kind==='ruin'?0x8c9778:0xb2674b;
-    for(const side of [-1,1]){const q=move(p,side*49);if(safeBox(q.x,q.z,q.yaw,9,13))block(q,18,34,26,col,y);}
-    part(G.box,p.x,y+36,p.z,p.yaw,116,5,28,col);addSolid(p.x,p.z,p.yaw,58,14,y+33.5,y+38.5);
-    if(kind==='ruin')for(let k=0;k<5;k++){const r=20-k*2.6;part(G.taper8,p.x,y+42+k*7,p.z,p.yaw,r,10,r,0x939e7d);addSolid(p.x,p.z,p.yaw,r,r,y+37+k*7,y+47+k*7);}
-    else for(const side of [-1,1]){const q=move(p,side*28);part(G.box,q.x,y+42,q.z,q.yaw,62,5,37,0xc47a51);addSolid(q.x,q.z,q.yaw,31,18.5,y+39.5,y+44.5);}
+   const entrance=(n,kind)=>{
+    const line=n.edges[0],at=routes.at(line.path,line.s+(n.ring?-1:line.dir)*175);
+    const p={...at,yaw:Math.atan2(at.tx,at.tz)},y=p.y,ruin=kind==='ruin';
+    const col=ruin?0x77816a:0x962e21,trim=ruin?0xb39f79:0xf4be62;
+    const course=(h,w,t,d,c)=>part(G.box,p.x,y+h,p.z,p.yaw,w,t,d,c);
+    for(const side of [-1,1]){
+     const q=move(p,side*49);
+     if(!block(q,18,34,26,col,y))continue;
+     // Paint both approaches on the existing piers. Keep their inner edges clear.
+     for(const face of [-1,1]){
+      const wall=move(q,0,face*13.05);
+      panel(wall,y+3,18,6,ruin?0x525d4d:0x71695d,false,true);
+      for(const h of [6,29,32])panel(wall,y+h,18,.85,trim,false,true);
+      for(const x of [-6,0,6]){
+       panel(move(wall,x),y+17.5,4.3,21,ruin?0x606a52:0xc24a32,false,true);
+       panel(move(wall,x+1.4,face*.05),y+17.5,.42,21,trim,false,true);
+      }
+     }
+    }
+    course(36,116,5,28,col);addSolid(p.x,p.z,p.yaw,58,14,y+33.5,y+38.5);
+    course(34.2,117,.8,29,trim);
+    if(ruin){
+     course(38.5,119,1.6,30,0x647356);
+     for(let k=0;k<5;k++){
+      const r=20-k*2.6;
+      part(G.taper8,p.x,y+42+k*7,p.z,p.yaw,r,10,r,0x939e7d);
+      part(G.cyl,p.x,y+40+k*7,p.z,p.yaw,r+.3,1.5,r+.3,0x6a7259);
+      addSolid(p.x,p.z,p.yaw,r,r,y+37+k*7,y+47+k*7);
+     }
+     for(const side of [-1,1])for(let k=0;k<3;k++){
+      const q=move(p,side*45),r=12-k*3;
+      part(G.taper8,q.x,y+42+k*5,q.z,q.yaw,r,7,r,0x7f896c);
+      addSolid(q.x,q.z,q.yaw,r,r,y+38.5+k*5,y+45.5+k*5);
+     }
+    }else{
+     // A single hipped roof. The red tile courses kick up at the corners
+     // and converge on a short pale ridge, with a dark lining underneath.
+     const sections=[[-19,38.1,61],[-19,39,61],[-10,41.4,54],[0,47,42],
+                     [10,41.4,54],[19,39,61],[19,38.1,61]];
+     const roofPoint=([z,h,w],u)=>({...move(p,w*u,z),y:y+h+2.8*Math.abs(u)**6*Math.abs(z)/19});
+     for(let i=0;i<24;i++){
+      const u=i/12-1,v=(i+1)/12-1;
+      for(let j=0;j<sections.length;j++){
+       const a=sections[j],b=sections[(j+1)%sections.length];
+       const l=roofPoint(a,u),r=roofPoint(a,v),m=roofPoint(b,u),t=roofPoint(b,v);
+       const colour=j===6?0x603727:j===0||j===5?0xf1c68a:i%2?0xc3502c:0xae4526;
+       stone.tri(l,m,r,colour);stone.tri(r,m,t,colour);
+      }
+     }
+     for(const side of [-1,1]){
+      const centre={...move(p,side*53,0),y:y+41};
+      for(let i=0;i<sections.length;i++){
+       stone.tri(centre,roofPoint(sections[i],side),roofPoint(sections[(i+1)%sections.length],side),0xa23a23);
+      }
+      const tip=move(p,side*42);
+      part(G.box,tip.x,y+48,tip.z,p.yaw,3,4,3,0xf3c576);
+      panel(move(p,0,side*14.05),y+36.6,16,3.4,0x253f36,false,true);
+      for(const x of [-5,0,5])panel(move(p,x,side*14.13),y+36.6,1.6,2.1,trim,false,true);
+     }
+     course(47,86,1.4,2.5,0xefd0a0);
+     addSolid(p.x,p.z,p.yaw,61,19,y+38.1,y+42);
+     addSolid(p.x,p.z,p.yaw,54,10,y+42,y+47.7);
+    }
    };
    entrance(nBy('inner'),'ruin');entrance(nBy('ryukyu'),'red');
    const high=heroSite(nBy('thai'),30);if(high){const y=heightAt(high.x,high.z);block(high,32,14,35,0xc3b189,y);for(let k=0;k<7;k++){const r=17-k*2;part(G.taper8,high.x,y+19+k*8,high.z,high.yaw,r,12,r,0xbc9d65);addSolid(high.x,high.z,high.yaw,r,r,y+13+k*8,y+25+k*8);}}

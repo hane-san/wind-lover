@@ -1,6 +1,43 @@
 // Regional silhouettes and close landmarks. Local frames follow the approach
 // road so a roof, beacon or ridge appears ahead before passing to one side.
 (() => {
+ // The outline of a weathered limestone buttress. Shared courses keep the
+ // cracks continuous. Only the upper ledges recede from the broad base.
+ function limestone(mesh,p,y,r,depth,h,crown,kind){
+  const sea=kind==='straits',spine=kind==='hagiang';
+  const phase=Math.sin(p.x*.072+p.z*.015)*3.14;
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),count=15;
+  const levels=sea?[0,.07,.18,.49,.71,.86,.94,1]:[0,.14,.26,.53,.69,.82,.94,1];
+  const widths=sea?[1,.93,.98,.89,.83,.75,.58,.40]:spine?[1,.92,.89,.79,.64,.55,.39,.21]:[1,.98,.89,.83,.72,.65,.55,.31];
+  const tint=sea?[0x435355,0x718680,0x788d88,0x6e807a,0x9da190,0x787c61,0x52633e,0x38704a]:
+   spine?[0x334c49,0x46634f,0x5b7162,0x7d8a77,0x63796c,0x54694a,0x366044,0x427454]:
+   [0x354b40,0x40634d,0x4f6846,0x768772,0x7b8e79,0x637747,0x426749,0x4a744c];
+  const apex={x:p.x+c*r*.21*Math.cos(phase),z:p.z-s*r*.21*Math.cos(phase),y:y+h+crown};
+  let previous;
+  for(let k=0;k<levels.length;k++){
+   const ring=[],u=levels[k];
+   for(let j=0;j<count;j++){
+    const a=j*2*Math.PI/count;
+    const crack=.5+.5*Math.sin(a*5+phase)*Math.cos(2*a-phase);
+    const radius=widths[k]*(.96-.16*crack+.035*Math.sin(3*a+2*k));
+    const localX=r*(Math.cos(a)*radius+.21*u*u*Math.cos(phase));
+    const localZ=depth*(Math.sin(a)*radius+.13*u*u*Math.sin(phase));
+    const fold=.54*Math.sin(a*3+phase)+.29*Math.cos(a+phase)+.17*Math.sin(7*a+k);
+    ring.push({x:p.x+localX*c+localZ*s,z:p.z-localX*s+localZ*c,
+     y:y+(k===0?-3:h*(u+(.046+.022*u)*fold-.07*u**4))});
+   }
+   for(let j=0;j<count;j++){
+    const n=(j+1)%count;
+    if(previous){
+     const ledge=Math.cos(j*5.87+phase+k*.39),col=tint[ledge>.85&&k>3?Math.min(7,k+1):k-1];
+     mesh.tri(previous[j],ring[j],previous[n],col);
+     mesh.tri(previous[n],ring[j],ring[n],col);
+    }
+    if(k===levels.length-1)mesh.tri(ring[j],apex,ring[n],j%3?0x456d44:0x537f46);
+   }
+   previous=ring;
+  }
+ }
  function build({THREE:T,G,M,Merger,parent,routes,atlas,path,light,beam,tree,move,part,block,roof,solid,sign,safeBox,heightAt,waterAt,stats,sky}){
   const dx=WindIslands.X;
   let seed=11733;
@@ -255,5 +292,5 @@
     b.x*d.x+b.y*d.y+b.z*d.z-b.r<horizon;
   }
  }
- globalThis.WindIslandVista={build,tile,index,cull};
+ globalThis.WindIslandVista={limestone,build,tile,index,cull};
 })();
