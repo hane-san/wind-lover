@@ -46,6 +46,12 @@ Small felt camps, caravan courtyards, cultivated orchards, wells and canyon wind
 
 The fiction is a world after civilisation, with autonomous machinery still guarding forgotten routes. Regional references inform original silhouettes and ornament rather than geographic replicas. Invented defence-network insignia fit this fiction; local decorative geometry and star patterns remain part of the visual vocabulary.
 
+## Departure and pause menus
+
+A named destination starts the ride in one tap, including after a single landscape was saved. The gold departure button names the default or saved world. Keep the six Central Asian choices neutral until departure. Green indicates an active setting.
+
+The pause menu keeps the region and resume button visible above one scrolling list. Shortcuts jump to settings, departures and either the Central notebook or the island atlas. Camera adjustments can return to the paused menu. Escape steps back from the full preview to the editor, from the editor to the menu and from there to the ride. On the road it pauses the game. The music and effects switches remain independent.
+
 ## Riding, input and camera
 
 - The horse is the default. Cruise is 22m/s, base maximum 38m/s, acceleration 22m/s² and tailwind contribution 1.8. Flow, slopes and a soft speed cap affect measured travel. Gentle corner speed changes and a willing exit support the gallop.

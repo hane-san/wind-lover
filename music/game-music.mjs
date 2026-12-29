@@ -22,7 +22,7 @@ function show(state) {
 }
 
 const autoOption = document.createElement('option');
-autoOption.value = 'auto'; autoOption.textContent = 'おまかせ：静けさと疾走、旅に合わせて'; select.append(autoOption);
+autoOption.value = 'auto'; autoOption.textContent = 'おまかせ（旅に合わせて）'; select.append(autoOption);
 for (const track of TRACKS) {
   const option = document.createElement('option');
   option.value = track.id; option.textContent = track.title+(track.energy==='brave'?' · 疾走':'');
@@ -66,7 +66,7 @@ setInterval(()=>{
   else if(performance.now()-since>=(sampler?2000:12000))playlist.enter(region);
   playlist.tick({phase:world.combat.encounter.phase,moving:Math.hypot(world.P.vel.x,world.P.vel.z)>3});
 },1000);
-show(music.state); settings.disabled = false;
+show(music.state); settings.disabled = false; toggle.disabled = false;
 window.__wlMusic = music;
 window.__wlPlaylist = playlist;
 

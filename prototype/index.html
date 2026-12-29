@@ -251,6 +251,123 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 .routes button:last-child{background:linear-gradient(150deg,#385b57,#173042)}
 .routes small{display:block;font-size:10px;margin-top:7px;color:#eee3cc}
 #atlasMap g:focus circle:last-of-type,#atlasMap g:hover circle:last-of-type{fill:#f7ba74}
+
+/* Journey sheets share the same headings, touch targets and edge clearance. */
+#start, #menuSheet { --pad: clamp(12px,4vw,22px); --muted:#c1cedd; touch-action:pan-y; overscroll-behavior:contain; }
+#start .card, #menuSheet .card { padding:var(--pad); gap:12px; min-width:0; box-sizing:border-box; grid-template-columns:minmax(0,1fr); background:linear-gradient(155deg,#21344aef,#101b2af7 62%); box-shadow:0 18px 60px #07111d40; }
+.sheet button, .sheet summary { touch-action:manipulation; }
+#start button, #menuSheet button, .sheet summary, #backToMenu { min-height:44px; }
+.sheet summary { box-sizing:border-box; line-height:24px; }
+.sheet summary:focus-visible { outline:2px solid var(--accent); }
+.sheet h2 { font-size:16px;letter-spacing:.05em; }
+.section-title, .pause-head { display:flex;gap:8px;justify-content:space-between;align-items:center; }
+.section-title>span { color:var(--muted);font-size:11px; }
+#backToMenu { font-size:12px; padding:7px 9px; }
+.mast { position:relative;isolation:isolate;background:linear-gradient(120deg,#132537,#415c6c);margin:calc(-1 * var(--pad));margin-bottom:2px;padding:14px var(--pad);overflow:hidden;border-radius:17px 17px 0 0; }
+.mast svg { position:absolute;right:0;bottom:0;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 48%); }
+.mast .title { font-size:clamp(28px,8vw,40px);letter-spacing:.03em;text-shadow:var(--shadow);margin-top:4px; }
+.ride-modes { margin:0; }
+.ride-modes small { font-size:12px;color:var(--muted); }
+.ride-modes button { font-size:clamp(12px,3.5vw,14px);color:var(--text);padding:7px 0; }
+.ride-modes button[aria-pressed=true], .mounts button[aria-pressed=true] { background:#274455;color:#a2f0d8;border-color:#7cc9bd; }
+.depart, #menuClose { display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.03em; }
+.depart { font-size:15px;padding:13px;border-radius:12px;margin-bottom:2px; }
+.depart svg, .pause-nav svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round; }
+#start .featured-trips .world, #menuSheet .featured-trips .world { align-content:center;min-height:87px;padding:7px 1px; background:#edf4ff08; }
+.featured-trips .world .sw { height:33px;min-height:33px;color:#c1d5df; }
+.featured-trips .world svg { width:32px;height:32px; }
+.featured-trips .world b { font-size:clamp(11px,3vw,13px);line-height:1.35;color:var(--text); }
+.featured-trips .world[aria-pressed=true] :is(.sw,b) { color:var(--accent); }
+.start-routes { display:grid;gap:11px;grid-template-columns:minmax(0,1fr); }
+#start .routes { margin:9px 0 0; }
+#start .routes button { padding:10px 0; }
+.routes small { margin-top:4px; }
+.mounts {display:grid;grid-template-columns:1.2fr 1fr 1fr .82fr;gap:5px;}
+.mounts .label { grid-column:1/-1; }
+.mounts button { padding:5px 0;font-size:clamp(11px,3vw,13px);border-radius:10px;text-wrap:balance; }
+.extras { display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start; }
+.extras summary { text-align:center; }
+.extras:has([open]) { grid-template-columns:1fr; }
+.extras details[open] summary { text-align:left; }
+#menuSheet { overflow:hidden; }
+#menuSheet .card { display:flex;flex-direction:column;gap:0;max-height:100%;padding:0;overflow:hidden; }
+.pause-head { padding:14px var(--pad) 10px;flex:none; }
+.pause-head>div { min-width:0; }
+.pause-head h2 { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px; }
+.pause-head .eyebrow { font-size:10px; }
+#menuClose { flex:none;padding:9px 15px;font-size:14px; }
+#menuClose svg { fill:currentColor;width:11px;height:14px; }
+.pause-nav { display:grid; grid-template-columns:repeat(3,1fr);padding:0 var(--pad);border-bottom:1px solid var(--line);flex:none; }
+.pause-nav button { display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px;border:none;border-bottom:2px solid transparent;background:none;color:var(--muted); }
+.pause-nav [aria-current] { color:var(--accent);border-color:currentColor; }
+.menu-scroll { min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scroll-padding:6px; }
+.menu-group { display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:var(--pad);outline:none; }
+.menu-group+.menu-group { border-top:1px solid var(--line); }
+.menu-group .eyebrow { letter-spacing:.12em;font-size:13px; }
+.menu-group .trip-note { font-size:12px; }
+.menu-group .ghost { border-radius:10px;padding:8px 4px; }
+.menu-group .mounts button {padding:4px 0;text-wrap:balance;}
+.menu-group details[open] p { font-size:13px;margin:0 0 9px; }
+.menu-group summary { color:#deebf2; }
+.menu-group .bay-trip, #bayStops .routes { margin:0; }
+.setting-actions, .sound-row { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+.setting-actions { grid-template-columns:1.35fr 1fr; }
+#menuTune { color:#ffdd9b;border-color:#ffd27a88; }
+#menuTune span { float:right;padding-right:5px; }
+#menuSheet .ghost[aria-pressed=true] { color:#a2f0d8;background:#25434e;border-color:#83c9bd91; }
+#menuSheet .music-controls { grid-template-columns:minmax(0,1fr); }
+.music-volume input {height:32px;touch-action:pan-y;}
+#musicTrack { font-size:16px; }
+#musicSettings {display:grid;min-width:0;margin:0; border:0;padding:0;gap:6px; }
+#musicSettings legend { padding:0 0 6px; }
+#menuSheet #guide { min-height:45%;align-content:start; }
+.rec b { font-size:22px; }
+.rec span { letter-spacing:0; }
+#passages { scroll-margin-top:6px; }
+@media (max-width:360px) {
+  #start, #menuSheet { padding-left:max(8px,env(safe-area-inset-left)); padding-right:max(8px,env(safe-area-inset-right)); }
+  #menuClose {font-size:13px;padding:9px 11px;}
+  .pause-nav button {gap:4px;font-size:13px;}
+  .mast svg { right:-21px; }
+  .section-title>span {font-size:10px;}
+  .rec span {font-size:10px;}
+}
+@media (max-height:500px) {
+  #start, #menuSheet { padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom)); }
+  .pause-head { padding-block:7px 0; }
+  .pause-head .eyebrow {display:none;}
+  .menu-group { padding-block:10px;gap:8px; }
+  #menuSheet #rideSettings { grid-template-columns:repeat(2,minmax(0,1fr));align-items:start; }
+  #rideSettings>* {grid-column:1;}
+  #rideSettings .music-settings {grid-column:2;grid-row:1/5;}
+  #start .card {gap:9px;}
+  #menuSheet .mounts button {font-size:11px;}
+}
+@media (min-width:560px) and (max-height:500px) {
+  #start .card { grid-template-columns: .92fr 1.08fr;gap:9px 16px;align-content:start; }
+  #start .card>* {grid-column:1;align-self:start;}
+  #start .mast { margin:calc(-1 * var(--pad)) 0 0 calc(-1 * var(--pad));border-radius:17px 0 14px 0; }
+  #start .mast svg {right:-32px;}
+  #start .title {font-size:26px;}
+  #start .start-routes {grid-column:2;grid-row:1/7;}
+  #start .mounts {grid-template-columns:1fr 1fr;}
+  #start .featured-trips .world {min-height:78px;}
+  #start .featured-trips .world b {font-size:12px;}
+}
+@media (max-height:500px) and (max-width:590px) {
+  #menuSheet #rideSettings {grid-template-columns:minmax(0,1fr);}
+  #rideSettings .music-settings {grid-area:auto;}
+}
+@media (max-height:620px) and (max-width:410px) {
+  #start .card,.start-routes {gap:8px;}
+  #start .mast {padding-block:9px;}
+  #start .featured-trips .world {min-height:74px;padding-block:4px;}
+  #start .routes {margin-top:6px;}
+  #start .routes button {padding-block:7px;}
+}
+body:has(#start:not([hidden])) :is(#btnMenu,#hud,#compass) {visibility:hidden;}
+@media (hover:hover) { .sheet button:not(.go):hover {border-color:var(--accent);color:var(--accent);} }
+.sheet button:active { filter:brightness(1.18); }
 </style>
 </head>
 <body>
@@ -267,7 +384,7 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
 <div id="grain"></div>
 <div id="warmth"></div>
 <div id="radar" aria-label="探し物の信号" hidden><div id="radarArrow"></div><span id="radarDist">—</span></div>
-<button id="btnMenu" type="button" aria-label="メニュー">
+<button id="btnMenu" type="button" aria-label="メニュー" aria-haspopup="dialog" aria-keyshortcuts="Escape">
   <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h12"/></svg>
 </button>
 <div id="toast"></div>
@@ -308,39 +425,86 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
   </button>
 </div>
 
-<section class="sheet" id="start">
+<section class="sheet" id="start" aria-label="旅の出発">
   <div class="card">
-    <div class="eyebrow">風の先へ　·　WIND LOVER</div>
-    <h1 class="title">Wind Lover</h1>
-    <p>砂漠の廃線、雪の峠、湖畔と青い都。道沿いの遺構を探し、空を守る機械の巨鳥を射抜く。道を離れて、広い世界へ寄り道してもいい。</p>
-    <div class="row" id="vehCards"></div>
+    <header class="mast">
+      <div class="eyebrow">風の先へ</div>
+      <h1 class="title">Wind Lover</h1>
+      <svg viewBox="0 0 180 76" aria-hidden="true">
+        <circle cx="125" cy="32" r="17" fill="#ffce83"/>
+        <path fill="#445b6b" d="M0 74L36 56 48 59 65 48 76 50 98 27 108 37 113 34 125 45 150 24 165 36 180 31V76H0Z"/>
+        <path stroke="#f8d49b" d="M46 60L65 48 76 50 98 27 108 37 113 34 125 45 150 24 165 36 180 31" fill="none"/>
+        <path fill="#acbfbd" d="M78 49L98 27 104 34 98 31 95 39 92 37ZM131 40L150 24 159 31 149 28 146 34 143 32Z"/>
+        <path fill="#233549" d="M0 76L53 63 66 64 90 51 103 55 119 45 136 53 164 39 180 40V76Z"/>
+        <path fill="none" stroke="#ffdcaa" stroke-linecap="round" d="M74 20q5-1 8 3 2-5 7-6M91 12q3-1 5 2 1-4 5-4M59 29q4 0 6 2 1-3 5-4"/>
+      </svg>
+    </header>
     <div class="ride-modes" role="group" aria-label="旅のスタイル"><div><button type="button" data-ride="journey">旅と戦い</button><button type="button" data-ride="tour">風景を巡る</button><button type="button" data-ride="hunt">巨鳥に挑む</button></div><small aria-live="polite"></small></div>
-    <div class="eyebrow">01　中央アジア</div>
+    <button class="go depart" id="btnGo" type="button"><span id="departName">砂漠の廃線から出発</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
+    <div class="start-routes">
+    <div class="section-title"><h2>中央アジア</h2><span>地名を選んですぐ出発</span></div>
     <div class="featured-trips" id="featuredTrips"></div>
     <div class="island-trips">
-      <div class="eyebrow">02　日本・東南アジア</div>
+      <h2>日本・東南アジア</h2>
       <div class="routes">
         <button id="bayTrip" type="button">豊洲<small>残照の東京湾</small></button>
         <button data-crossing="crossing" type="button">潮風大橋<small>列島へ渡る</small></button>
         <button id="realmWarp" type="button">列島口<small>江戸・南の海へ</small></button>
       </div>
-      <p class="trip-note">お台場で左に手綱を引くと潮風大橋へ。直進するとレインボーブリッジへ。</p>
     </div>
-    <button class="ghost wide" id="btnRandom" type="button">どこかの道から走りだす<small>地続きの旅路のどこか、道の上から</small></button>
-    <details><summary>広い世界を選ぶ</summary><div class="worlds" id="worldCards"></div></details>
-    <p>左右に動いて弾幕のすき間へ。上へ倒すと前傾して加速、下へ倒すとブレーキ。馬は強い切り返しで低く跳び、脚を踏み替えます。走り続けながら、美しい遠景と地続きの旅路を楽しんでください。</p>
-    <div class="row"><button class="go" id="btnGo" type="button">走りはじめる</button><span class="label">縦画面推奨・音が出ます</span></div>
+    </div>
+    <div class="row mounts" id="vehCards" role="group" aria-label="乗り物"></div>
+    <div class="extras">
+      <button class="ghost" id="btnRandom" type="button">おまかせ出発</button>
+      <details><summary>ほかの世界</summary><div class="worlds" id="worldCards"></div></details>
+    </div>
+    <p class="trip-note">画面下で左右に移動。馬上では敵から手前へ引いて離すと射撃。出発後、右上のメニューで音や視点を調整できます。</p>
   </div>
 </section>
 
-<section class="sheet" id="menuSheet" hidden>
+<section class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-label="旅のメニュー" hidden>
   <div class="card">
-    <div class="rec">
-      <div><b id="recDist">0.0</b><span>旅した距離（km）</span></div>
-      <div><b id="recFind">0</b><span>見つけたもの</span></div>
-      <div><b id="recMote">0</b><span>風の欠片</span></div>
-    </div>
+    <header class="pause-head">
+      <div><span class="eyebrow">一時停止中</span><h2 id="pausePlace"></h2></div>
+      <button class="go" id="menuClose" type="button"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1v12l10-6z"/></svg>走りに戻る</button>
+    </header>
+    <nav class="pause-nav" aria-label="メニュー内の移動">
+      <button type="button" data-section="rideSettings" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h10m6 0h2"/><circle cx="10" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>設定</button>
+      <button type="button" data-section="departures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>出発地</button>
+      <button type="button" data-section="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>旅手帳</span></button>
+    </nav>
+    <div class="menu-scroll">
+    <section class="menu-group" id="rideSettings" tabindex="-1" aria-label="設定">
     <div class="ride-modes" role="group" aria-label="旅のスタイル"><div><button type="button" data-ride="journey">旅と戦い</button><button type="button" data-ride="tour">風景を巡る</button><button type="button" data-ride="hunt">巨鳥に挑む</button></div><small aria-live="polite"></small></div>
+    <div class="setting-actions">
+      <button class="ghost" id="menuTune" type="button">視点・走りの調整 <span aria-hidden="true">›</span></button>
+      <button class="ghost" id="menuShells" type="button">襲撃：オン</button>
+    </div>
+    <div class="music-settings">
+      <div class="sound-row"><button class="ghost" id="menuSound" type="button" aria-pressed="true">効果音：オン</button>
+        <button class="ghost" id="musicToggle" type="button" disabled aria-pressed="true">BGM：オン</button>
+      </div>
+      <fieldset id="musicSettings" disabled>
+      <legend>旅の音楽</legend>
+      <div class="music-controls">
+        <select id="musicTrack" aria-label="BGMの曲を選ぶ"></select>
+      </div>
+      <label class="music-volume">BGM音量 <input id="musicVolume" type="range" min="0" max="100" value="60"><output id="musicVolumeValue" for="musicVolume">60%</output></label>
+      <p class="music-status" id="musicStatus" role="status" aria-live="polite">音楽の設定を読み込み中…</p>
+      </fieldset>
+    </div>
+    <div class="row mounts" id="vehCards2" role="group" aria-label="乗り物"></div>
+    <details><summary>操作ガイド・馬上の弓</summary>
+      <p>手綱を左右に動かして移動。上で加速、下で減速。分岐では進みたい方へ長く倒します。</p>
+      <p>PCでは A・D で左右に移動、W・S で加減速。マウスで弓を引き、Esc で一時停止・再開。</p>
+      <p>画面下で手綱を取り、もう一本の指で敵に触れて、馬の方へ引いて離す。</p>
+      <p>橙色の印が縮んだらミサイルの合図。走りながら弾をかすめると鞍の両側に金の羽が灯る。羽が消える前の一射は速くなり、命中すれば敵の次の一斉射撃を遅らせる。飛んでいる弾には気をつけて。</p>
+      <p>巨鳥には翼の光を左右一つずつ、そのあと胸の核に一射。片翼を落とすと、次の弾幕に隙間が増えます。</p>
+      <p>金のひし形は、最後の一斉射撃を指揮する機体と、近くから機銃を撃つ機体の印。印が閉じる前に射止めれば、その攻撃を止められる。被弾直後を除き、次の一射は風返しになる。</p>
+    </details>
+    </section>
+    <section class="menu-group" id="departures" tabindex="-1" aria-label="出発地">
+      <div class="section-title"><h2>出発地</h2><span>地名を選ぶと移動します</span></div>
     <div class="eyebrow">01　中央アジア</div>
     <div class="featured-trips" id="featuredTrips2"></div>
     <div class="eyebrow">02　日本・東南アジア</div>
@@ -354,35 +518,23 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
       <p class="trip-note">湾岸環状路　約14.9 km　馬で「風景を巡る」を選ぶと、画面上部で見回せます。</p>
       <p class="trip-note">海岸線の出典　国土地理院「地理院地図Vector提供実験」の水域データを加工</p>
     </div>
-    <details id="monsoonStops" hidden><summary>旅の地図　東京湾からマレー半島へ</summary><p class="trip-note">白い点が現在地です。地名を選ぶとその土地から出発。分岐では左右を長めに。</p><svg id="atlasMap" style="width:100%;max-height:430px;background:#193338;border-radius:12px" role="group"></svg><div class="worlds" id="monsoonChoices"></div></details><button class="ghost wide" id="realmWarp2" type="button">旅の門：日本・東南アジアへ</button>
-    <p class="trip-note" id="forkNote">分岐で矢印の方向に手綱を倒し続け、道に入ったら戻す。まっすぐ走ると本線を進みます。</p>
+    <button class="ghost wide" id="realmWarp2" type="button">旅の門：日本・東南アジアへ</button>
+    <button class="ghost" id="menuRespawn" type="button">出発地点に戻る</button>
+    <details><summary>ほかの土地・世界</summary><div class="worlds" id="worldCards2"></div></details>
+    </section>
+    <section class="menu-group" id="guide" tabindex="-1" aria-label="旅の記録">
+    <div class="rec">
+      <div><b id="recDist">0.0</b><span>旅した距離（km）</span></div>
+      <div><b id="recFind">0</b><span>見つけたもの</span></div>
+      <div><b id="recMote">0</b><span>風の欠片</span></div>
+    </div>
+    <details id="monsoonStops" hidden><summary>旅の地図　東京湾からマレー半島へ</summary><p class="trip-note">白い点が現在地です。地名を選ぶとその土地から出発。分岐では左右を長めに。</p><svg id="atlasMap" style="width:100%;max-height:430px;background:#193338;border-radius:12px" role="group"></svg><div class="worlds" id="monsoonChoices"></div></details>
     <details id="journeyLog"><summary>中央アジアの旅手帳</summary>
       <p>地名を選ぶと、その景色の少し手前から出発します。◆ は訪れた場所。記録はこの端末に残ります。</p>
       <ul id="passages"></ul>
     </details>
-    <fieldset class="music-settings" id="musicSettings" disabled>
-      <legend>旅の音楽</legend>
-      <div class="music-controls">
-        <button class="ghost" id="musicToggle" type="button" aria-pressed="true">BGM：オン</button>
-        <select id="musicTrack" aria-label="BGMの曲を選ぶ"></select>
-      </div>
-      <label class="music-volume">BGM音量 <input id="musicVolume" type="range" min="0" max="100" value="60"><output id="musicVolumeValue" for="musicVolume">60%</output></label>
-      <p class="music-status" id="musicStatus" role="status" aria-live="polite">音楽の設定を読み込み中…</p>
-    </fieldset>
-    <details><summary>馬上の弓と風返し・射止め</summary>
-      <p>画面下で手綱を取り、もう一本の指で敵に触れて、馬の方へ引いて離す。</p>
-      <p>中央アジアでは、走りながら弾をかすめると鞍の両側に金の羽が灯る。羽が消える前の一射は速くなり、命中すれば敵の次の一斉射撃を遅らせる。飛んでいる弾には気をつけて。</p>
-      <p>巨鳥には翼の光を左右一つずつ、そのあと胸の核に一射。片翼を落とすと、次の弾幕に隙間が増えます。</p>
-      <p>金のひし形は、最後の一斉射撃を指揮する機体と、近くから機銃を撃つ機体の印。印が閉じる前に射止めれば、その攻撃を止められる。被弾直後を除き、次の一射は風返しになる。</p>
-    </details>
-    <div class="row" id="vehCards2"></div>
-    <details><summary>ほかの土地・世界</summary><div class="worlds" id="worldCards2"></div></details>
-    <div class="row">
-      <button class="ghost" id="menuTune" type="button">手ざわり調整</button>
-      <button class="ghost" id="menuSound" type="button">効果音：オン</button>
-      <button class="ghost" id="menuShells" type="button">襲撃：オン</button>
-      <button class="ghost" id="menuRespawn" type="button">出発地点に戻る</button>
-      <button class="go" id="menuClose" type="button">走りに戻る</button>
+    <p class="trip-note" id="forkNote">分岐では矢印の方向に手綱を倒し続け、道に入ったら戻します。直進すると本線を進みます。</p>
+    </section>
     </div>
   </div>
 </section>
@@ -396,9 +548,9 @@ details > summary { color: var(--muted); cursor: pointer; padding: 10px 0; }
   </div>
 </section>
 
-<section class="sheet" id="tuneSheet" hidden>
+<section class="sheet" id="tuneSheet" role="dialog" aria-modal="true" aria-label="視点と走りの調整" hidden>
   <div class="card">
-    <h2>視点と手ざわり調整</h2>
+    <div class="section-title"><h2>視点と走りの調整</h2><button class="ghost" id="backToMenu" type="button">メニューへ</button></div>
     <p>景色を止めて見比べられます。乗り物ごとに、この端末に保存。</p>
     <div class="camera-presets" id="cameraPresets" role="group" aria-label="視点の見比べ">
       <button class="ghost seg" type="button" data-camera-preset="riding" aria-pressed="false">高め追従</button>
@@ -3546,7 +3698,7 @@ function featuredCards() {
       icons.astana='<path d="M5 33h30M16 33l2-17h4l2 17M13 13a7 7 0 1114 0 7 7 0 01-14 0M4 28l5-9 5 9M28 31V18h6v13"/>';icons.charyn='<path d="M3 32l3-21h7l3 12M37 32l-3-21h-7l-3 12M6 17h7M27 17h7M15 36q-4-7 5-13t2-17M24 36q-4-6 3-12"/>';
       const labels={astana:'草原とアスタナ',charyn:'シャリン峡谷',desert:'砂漠の廃線',mountain:'ビシュケク<br>オシュ',lake:'イシク・クル',silk:'ドゥシャンベ<br>サマルカンド'};
       b.innerHTML='<div class="sw"><svg viewBox="0 0 40 40" aria-hidden="true">'+icons[r.id]+'</svg></div><span><b>'+labels[r.id]+'</b><em></em></span>';b.querySelector('em').textContent=r.sub;
-      b.addEventListener('click',()=>{featured=r.id;if(!started)begin(false);else{travelFeatured(r.id);closeSheet('#menuSheet');}});box.append(b);
+      b.addEventListener('click',()=>{featured=r.id;if(!started){biomeMode="journey";begin(false);}else{travelFeatured(r.id);closeSheet('#menuSheet');}});box.append(b);
     }
   }
 }
@@ -3698,7 +3850,7 @@ function travelRealm(target='monsoon',zoneId='bay'){
  camBaseY=P.pos.y;suspY=suspV=0;WindTravelCamera.reset(travelCam);updatePalette(0,true);refreshCards();toast(title,port?'東京湾岸　残照の廃都':zoneId==='return'?'お台場・豊洲方面':'日本・東南アジア',2400);window.dispatchEvent(new CustomEvent('wl:music-region',{detail:{region:musicRegion(),visit:true}}));
 }
 for(const id of ['realmWarp','realmWarp2'])document.getElementById(id).addEventListener('click',()=>{if(!started){featured='monsoon';biomeMode='journey';begin(false);}else travelRealm(realm==='monsoon'?'central':'monsoon');closeSheet('#menuSheet');});
-document.getElementById('btnMenu').addEventListener('click',()=>{if(realm==='monsoon')MON.atlas.drawMap(document.getElementById('atlasMap'),P.pos);});
+
 for(const type of ['click','keydown'])document.getElementById('atlasMap').addEventListener(type,e=>{if(type==='keydown'&&!['Enter',' '].includes(e.key))return;const id=e.target.closest('[data-atlas-warp]')?.dataset.atlasWarp;if(id){e.preventDefault();e.stopPropagation();travelRealm('monsoon',id);closeSheet('#menuSheet');}});
 for(const zone of MON.zones){const b=document.createElement('button');b.className='ghost';b.textContent=zone.name;b.dataset.monsoonZone=zone.id;b.addEventListener('click',()=>{travelRealm('monsoon',zone.id);closeSheet('#menuSheet');});document.getElementById('monsoonChoices').append(b);}
 
@@ -5613,7 +5765,7 @@ function refreshRideModes(){
     group.hidden=vehKey!=='horse';
     for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(mode===button.dataset.ride));
     group.querySelector('small').textContent={
-      journey:realm==='monsoon'?'警備機を弓で射抜く。海峡の橋ではひと息。':'弾をかわし、馬上から弓を引く。時には巨鳥も現れます。',
+      journey:realm==='monsoon'?'警備機を弓で射抜く。海峡の橋ではひと息。':'弾をかわし、馬上から弓で反撃。時には巨鳥も。',
       tour:'襲撃なし。画面上部で見回し、馬の下で手綱を前へ倒すと疾走。',
       hunt:'左右の翼の光を射抜き、開いた胸の核を狙う。',
       quiet:'襲撃オフで疾走。「風景を巡る」でゆっくり見回せます。'
@@ -6005,7 +6157,7 @@ const monsoonSentryGeo=(()=>{const m=new Merger();m.add(G.cyl,M(0,-.1,0,0,1.2,4,
  for(const side of [-1,1])for(const front of [-1,1])m.add(G.box,M(side*1.5,-1.5,front*1.1,side*.4,2.2,.35,.5),0xa65f52);m.add(G.box,M(0,.4,1.3,0,.8,.7,.2),0xd6bc83);return m.build();})();
 function applyRealmSkin(){
  const japanese=realm!=='central',md=models.horse,skin=md.skin;if(!skin)return;
- VEHICLES.horse.name=japanese?'和弓の旅人と馬':'キルギスの馬';for(const id of ['vehCards','vehCards2']){const b=document.getElementById(id).querySelectorAll('button')[Object.keys(VEHICLES).indexOf('horse')];if(b)b.textContent=VEHICLES.horse.name;}
+ VEHICLES.horse.name=japanese?'和弓の旅人と馬':'キルギスの馬';for(const id of ['vehCards','vehCards2']){const b=document.getElementById(id).querySelector('[data-vehicle=horse]');if(b)b.textContent=VEHICLES.horse.name;}
  skin.centralHat.visible=!japanese;skin.japanHat.visible=japanese;skin.cloth.color.setHex(japanese?0x34496b:0x3c5753);skin.gold.color.setHex(japanese?0xbaa06c:0xa28b5e);
  skin.felt.map=japanese?null:shyrdakTex[0];skin.felt.color.setHex(japanese?0x34496b:0xffffff);skin.felt.needsUpdate=true;
  if(japanese&&!skin.japanBow){const curve=new THREE.CatmullRomCurve3([new V3(0,-.52,.16),new V3(0,-.3,-.1),new V3(0,0,0),new V3(0,.5,-.17),new V3(0,1.05,-.05),new V3(0,1.25,.16)]);skin.japanBow=new THREE.TubeGeometry(curve,24,.021,6,false);skin.japanBase=new Float32Array(skin.japanBow.attributes.position.array);}
@@ -6959,7 +7111,7 @@ function updateTurret(dt) {
       el.style.filter = 'drop-shadow(0 2px 6px rgba(24, 16, 6, 0.5))';
     }
   };
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) setTurret(!(TURRET.state === 1 || TURRET.state === 2)); });
+  window.addEventListener('keydown', (e) => { if (started && !paused && e.code === 'KeyT' && !e.repeat) setTurret(!(TURRET.state === 1 || TURRET.state === 2)); });
 }
 
 // ---------------------------------------------------------------- mounted archery: generous sight, independent reins, decisive single hits
@@ -7992,7 +8144,12 @@ function worldCards(container, onPick) {
     container.append(b);
   }
 }
-function refreshCards() { refreshRealmControls();featuredCards(); worldCards($('#worldCards'), pickWorld); worldCards($('#worldCards2'), (k) => { pickWorld(k); closeSheet('#menuSheet'); }); }
+function refreshCards() {
+  if(!started){
+    const name=biomeMode==='journey'?(WindPassage.places[featured]?.name||'中央アジア'):BIOMES[biomeMode].name;
+    $('#departName').textContent=name+'から出発';
+  }
+  refreshRealmControls();featuredCards(); worldCards($('#worldCards'), pickWorld); worldCards($('#worldCards2'), (k) => { pickWorld(k); closeSheet('#menuSheet'); }); }
 function pickWorld(k) {
   const changedRealm=realm!=='central';realm='central';applyRealmSkin();refreshRealmControls();
   featured = null;
@@ -8018,12 +8175,16 @@ function setVehicle(k) {
   S = loadS(); HOVER = VEHICLES[k].hover;applyLens();
   for (const [key, m] of Object.entries(models)) m.group.visible = key === k;
   for (const box of [$('#vehCards'), $('#vehCards2')]) {
+    const restoreFocus=box.contains(document.activeElement);
     box.innerHTML = '<span class="label">乗り物</span>';
-    for (const [key, v] of Object.entries(VEHICLES)) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost seg'; b.textContent = v.name;
+    for (const key of ['horse',...Object.keys(VEHICLES).filter(k=>k!=='horse')]) {
+      const v=VEHICLES[key];
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost seg'; b.dataset.vehicle=key; b.textContent = v.name;
       b.setAttribute('aria-pressed', String(key === k)); b.addEventListener('click', () => setVehicle(key)); box.append(b);
+      if(restoreFocus&&key===k)b.focus({preventScroll:true});
     }
   }
+  if(started)$('#forkNote').hidden=!onJourney();
   if (!$('#tuneSheet').hidden) {previousCamera=null;buildTune();}
 }
 
@@ -8099,15 +8260,69 @@ function drawTunePreview(now){
   tunePreviewContext.drawImage(renderer.domElement,0,0,w,h);
 }
 $('#tuneAuto').addEventListener('change', (e) => { S.auto = e.target.checked; saveS(); });
+// A single scroll area keeps every destination reachable with a swipe.
+// The shortcuts jump to the same controls, without starting or moving a ride.
+const menuScroll=$('#menuSheet .menu-scroll');
+const shortcuts=[...document.querySelectorAll('.pause-nav button')];
+const menuSections=shortcuts.map(button=>document.getElementById(button.dataset.section));
+function sectionY(section){
+  return section.getBoundingClientRect().top-menuScroll.getBoundingClientRect().top;
+}
+function markSection(){
+  if($('#menuSheet').hidden)return;
+  const atEnd=menuScroll.scrollTop>0&&menuScroll.scrollTop+menuScroll.clientHeight>=menuScroll.scrollHeight-2;
+  const active=atEnd||sectionY(menuSections[2])<=8?2:sectionY(menuSections[1])<=8?1:0;
+  shortcuts.forEach((button,i)=>{
+    if(active===i)button.setAttribute('aria-current','location');
+    else button.removeAttribute('aria-current');
+  });
+}
+shortcuts.forEach((button,i)=>button.addEventListener('click',()=>{
+  const section=menuSections[i];
+  if(section.id==='guide')section.querySelector('details:not([hidden])').open=true;
+  menuScroll.scrollTop+=sectionY(section);
+  section.focus({preventScroll:true});
+  markSection();
+}));
+menuScroll.addEventListener('scroll',markSection,{passive:true});
+const menuLayout=new ResizeObserver(markSection);
+for(const el of [menuScroll,...menuSections])menuLayout.observe(el);
+function pauseLocation(){
+  if(realm==='monsoon'){
+    const region=musicRegion();
+    if(region==='monsoon-crossing')return '潮風大橋';
+    if(bayGround(P.pos.z))return '東京湾岸';
+    return MON.stage(P.pos.x,P.pos.z).name;
+  }
+  if(biomeMode!=='journey')return BIOMES[biomeMode].name;
+  const road=rideRoute(P.pos.x,P.pos.z,P.pos.y),path=road.path;
+  return WindPassage.places[path?.parent||path?.id]?.name||('loop'in road?'砂漠の廃線':'中央アジア');
+}
 $('#btnMenu').addEventListener('click', () => {
+  if(!started||P.dead||!$('#tuneSheet').hidden)return;
+  $('#pausePlace').textContent=pauseLocation();
+  $('.pause-nav [data-section=guide] span').textContent=realm==='monsoon'?'旅の地図':'旅手帳';
   $('#recDist').textContent = (P.dist / 1000).toFixed(1); $('#recFind').textContent = P.found; $('#recMote').textContent = P.motes;
-  journeyLog();refreshCards(); openSheet('#menuSheet');
+  journeyLog();refreshCards();openSheet('#menuSheet');
+  menuScroll.scrollTop=0;markSection();
+  $('#menuClose').focus({preventScroll:true});
 });
 $('#menuClose').addEventListener('click', () => closeSheet('#menuSheet'));
-$('#menuTune').addEventListener('click', () => { $('#menuSheet').hidden = true;$('#tuneSheet').classList.remove('previewing');previousCamera=null;rememberCamera(); buildTune(); openSheet('#tuneSheet');$('#tuneSheet > .card').scrollTop=0; });
-$('#menuSound').addEventListener('click', (e) => { const on = sfx.toggle(); e.currentTarget.textContent = on ? '効果音：オン' : '効果音：オフ'; });
+$('#menuTune').addEventListener('click', () => {
+  $('#menuSheet').hidden=true;$('#tuneSheet').classList.remove('previewing');
+  previousCamera=null;rememberCamera();buildTune();openSheet('#tuneSheet');
+  $('#tuneSheet > .card').scrollTop=0;$('#backToMenu').focus({preventScroll:true});
+});
+$('#backToMenu').addEventListener('click',()=>{
+  $('#tuneSheet').hidden=true;$('#menuSheet').hidden=false;
+  $('#menuTune').focus({preventScroll:true});
+});
+$('#menuSound').addEventListener('click', (e) => {
+  const on=sfx.toggle();e.currentTarget.textContent=on?'効果音：オン':'効果音：オフ';
+  e.currentTarget.setAttribute('aria-pressed',String(on));
+});
 $('#menuRespawn').addEventListener('click', () => { clearShells();clearDrones();if(onJourney()&&TOURS.definitions.some(d=>d.id===featured))travelFeatured(featured);else respawn(); P.hull = 3; P.dead = false; closeSheet('#menuSheet'); });
-const shellsBtn = $('#menuShells'); const setShellsLabel = () => { refreshRideModes();shellsBtn.textContent = shellsOn ? '襲撃：オン' : '襲撃：オフ'; }; setShellsLabel();
+const shellsBtn = $('#menuShells'); const setShellsLabel = () => { refreshRideModes();shellsBtn.setAttribute('aria-pressed',String(shellsOn));shellsBtn.textContent = shellsOn ? '襲撃：オン' : '襲撃：オフ'; }; setShellsLabel();
 shellsBtn.addEventListener('click', () => { shellsOn = !shellsOn; store.set('windlover.shells', shellsOn); if (!shellsOn) { clearShells(); clearDrones();clearArrows(); } setShellsLabel(); });
 $('#overRetry').addEventListener('click', retry);
 $('#tuneReset').addEventListener('click', () => { rememberCamera();S = { ...VEHICLES[vehKey].defaults }; saveS(); buildTune(); });
@@ -8230,6 +8445,26 @@ const keyAxis = () => {
   inp.ky = ((k.KeyW || k.ArrowUp) ? 1 : 0) - ((k.KeyS || k.ArrowDown) ? 1 : 0);
 };
 window.addEventListener('keydown', (e) => {
+  if(e.defaultPrevented||e.isComposing)return;
+  if(e.key==='Escape'&&started&&!P.dead){
+    e.preventDefault();
+    if(e.repeat)return;
+    if(!$('#tuneSheet').hidden){
+      if($('#tuneSheet').classList.contains('previewing'))$('#cameraCollapse').click();
+      else $('#backToMenu').click();
+    }else if(!$('#menuSheet').hidden)$('#menuClose').click();
+    else if(!paused)$('#btnMenu').click();
+    return;
+  }
+  const sheet=$('.sheet:not([hidden])');
+  if(sheet&&e.key==='Tab'){
+    const items=[...sheet.querySelectorAll('button:enabled,select:enabled,input:enabled,summary,[tabindex="0"]')].filter(el=>el.getClientRects().length);
+    if(items.length&&(!sheet.contains(e.target)||e.target===(e.shiftKey?items[0]:items.at(-1)))){
+      e.preventDefault();(e.shiftKey?items.at(-1):items[0]).focus();
+    }
+    return;
+  }
+  if(paused)return;
   if (e.target && e.target.closest('input, select, textarea, button, summary, [role="button"]')) return;
   if (e.repeat) { if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); return; }
   inp.keys[e.code] = true; keyAxis();
@@ -8281,6 +8516,6 @@ window.__wl = { get paused(){return paused;}, climate:WindJourneyClimate,get lak
 window.__wlAudio = { getContext() { sfx.init(); return sfx.context; }, getDestination() { sfx.init(); return sfx.output; }, get soundOn() { return sfx.on; } };
 })();
 </script>
-<script type="module" src="../music/game-music.mjs?v=20261228-coast" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
+<script type="module" src="../music/game-music.mjs?v=20261229-menu" onerror="document.getElementById('musicStatus').textContent='音楽を読み込めませんでした。再読み込みで試せます。'"></script>
 </body>
 </html>

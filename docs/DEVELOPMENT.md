@@ -52,6 +52,7 @@ Do not run every historical harness automatically. Start with relevant units and
 
 | Change | Useful checked-in coverage |
 | --- | --- |
+| Start and pause menus | `menu-browser.py` checks four viewport sizes, touch scrolling, a saved landscape, audio controls, Escape, camera return and the atlas. |
 | Reins, branch choice, deck selection | `central-guidance-browser.py`, `free-reins-browser.py`, `horse-riding-browser.py`; route/horse units. |
 | Bow gesture, aim, hit feedback | `bow-response-browser.py`, `bow-feel-browser.py`, relevant `sweeper-browser.py`/audio checks; archery units. Include native touch and 390×844, 844×390, 320×568 views. |
 | Enemy frequency, motion, missiles | Encounter/patrol/sweeper/cover units; `bow-response-browser.py`, `sky-rhythm-browser.py`, `sweeper-browser.py`, `projectile-cover-browser.py`. Check ordinary-health rides, timings, sources and committed gaps. |
