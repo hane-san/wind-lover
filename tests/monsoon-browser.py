@@ -55,7 +55,15 @@ try:
    row=page.evaluate('''({zone,fraction})=>{const w=__wl,q=__monsoonQA,p=w.monsoon.pose(w.tours,w.monsoon.galleryLength*fraction);w.P.pos.set(p.x,p.y+q.HOVER,p.z);w.travelRealm('monsoon',zone);w.placeAt(p.x,p.z,Math.atan2(p.tx,p.tz),32);const current={path:w.monsoon.path,s:p.s},terrain=[];w.scene.traverse(o=>{if(o.userData.surface==='terrain')terrain.push(o)});for(const distance of [0,40,85,150])for(const lane of [-15,0,15]){const p=w.tours.at(current.path,current.s+distance),x=p.x-p.tz*lane,z=p.z+p.tx*lane,ray=new THREE.Raycaster(new THREE.Vector3(x,p.y+15,z),new THREE.Vector3(0,-1,0),0,50),hits=ray.intersectObjects(terrain,false);if(hits.length&&hits[0].point.y>p.y+.16)throw Error('Terrain protrudes through a riding surface '+JSON.stringify({zone,distance,lane,terrain:hits[0].point.y,road:p.y}));}
     q.updatePalette(0,true);for(let i=0;i<100;i++)q.updateVisuals(1/60);q.renderer.render(w.scene,q.camera);return{zone,height:p.y};}''',{'zone':zone,'fraction':fraction});report['landmarkViews'].append(row);page.screenshot(path=str(args.out/(zone+'-landmark.png')))
   # Wide views show the shallow water and the profile of the off-road cliffs.
-  page.set_viewport_size({'width':844,'height':390})
+  def resize(width,height):
+   # A deferred resize clears the WebGL canvas. The automatic redraw is
+   # frozen here, so wait for the real resize handler before drawing once.
+   page.set_viewport_size({'width':width,'height':height})
+   page.wait_for_function('''([x,y])=>{
+    const canvas=__monsoonQA.renderer.domElement;
+    return canvas.style.width===x+'px'&&canvas.style.height===y+'px';
+   }''',arg=[width,height])
+  resize(844,390)
   for zone,yaw in [('straits',1.05),('straits',-1.05),('okinawa',.8),('hagiang',-.6)]:
    page.evaluate('''({zone,yaw})=>{
     const w=__wl,q=__monsoonQA;
@@ -65,7 +73,7 @@ try:
     q.camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),yaw);q.camera.rotateX(-.13);q.renderer.render(w.scene,q.camera);
    }''',{'zone':zone,'yaw':yaw})
    page.screenshot(path=str(args.out/(zone+('-left' if yaw>0 else '-right')+'.png')))
-  page.set_viewport_size({'width':390,'height':844})
+  resize(390,844)
   page.locator('#btnMenu').click();page.locator('#monsoonStops').evaluate('(el)=>el.open=true');assert page.locator('#atlasMap [data-atlas-warp]').count()==16;page.locator('[data-atlas-warp="ainu"]').click();page.wait_for_function("__wl.monsoon.stage(__wl.P.pos.x,__wl.P.pos.z).id==='ainu'");report['nativeNetworkMap']=True
   report['circuit']=page.evaluate('''()=>{const w=__wl,q=__monsoonQA;w.travelRealm('monsoon','bay');q.paused=true;const path=w.monsoon.path,initial=w.tours.nearest(w.P.pos.x,w.P.pos.z,'monsoon',1500).s;let travelled=0,prior=w.P.pos.clone(),maxStep=0,prevYaw=w.P.yaw,priorS=initial,seam=false,visited=new Set();
    for(let i=0;i<120*1700;i++){w.stepPhysics(1/120);travelled+=w.P.pos.distanceTo(prior);prior.copy(w.P.pos);maxStep=Math.max(maxStep,Math.abs(Math.atan2(Math.sin(w.P.yaw-prevYaw),Math.cos(w.P.yaw-prevYaw))));prevYaw=w.P.yaw;if(i%20===0)w.loadStep();if(i%60===0){const n=w.monsoon.near(w.P.pos.x,w.P.pos.z);visited.add(w.monsoon.stage(w.P.pos.x,w.P.pos.z).id);if(priorS>path.length-100&&n.s<100)seam=true;priorS=n.s;if(w.P.dead||w.P.hull!==3||!Number.isFinite(w.P.pos.y)||n.d>8)throw Error('Unsafe road loop '+JSON.stringify({hull:w.P.hull,d:n.d,pos:w.P.pos}));}if(travelled>path.length+220)break;}
