@@ -38,7 +38,7 @@ These rules are the one place for how to work, publish and report. If another do
 3. **Ask in four cases only**, once, with a recommendation, and finish whatever does not depend on the answer meanwhile:
    - something that cannot be brought back: players' saved settings and visits, published recordings, Git history;
    - money, accounts, secrets, GitHub settings, the repository name or the public address;
-   - the request cannot be met without breaking a player-facing contract above or an earlier decision of the owner;
+   - the request cannot be met without also breaking a player-facing contract above, or an earlier decision of the owner, that it does not mention. When the request itself is to change such a rule, change it and update the document;
    - there are several directions, and the choice would make a different game.
 4. **Close one thing at a time.** Split a large request into parts that can each be ridden and judged, and publish one before starting the next. When little time or allowance is left, do not open another; if you must stop midway, push the work to its branch and write down where it stands and the next step.
 5. **Ride it before calling it done.** Exercise the changed situation with real input and look at the rendered frames. Never pass a check by deleting, skipping or loosening it. Phone performance, sound by ear and fun are "not confirmed" until someone has tried them, and waiting for that does not stop the work.
@@ -46,10 +46,10 @@ These rules are the one place for how to work, publish and report. If another do
    - *Quick* (wording, colour, a small tweak, documents, a question): one pass and the related check once. If the picture changed, look at one frame. No subagents.
    - *Usual* (a feature, a fault you understand): check what you changed once, then ride the affected situation once at the end. Do not repeat checks that already passed.
    - *Thorough* has three cases, and each takes only its own steps:
-     - *One symptom nobody can explain*: reproduce it, name up to three causes, and test each so that a wrong one drops out. Once the cause is known, finish at the *Usual* level. Split the search as below only if all three fail.
+     - *One symptom nobody can explain*: reproduce it, name up to three causes, and test each so that a wrong one drops out. Once the cause is known, finish at the *Usual* level, and add the third case below if the fix lands in the code it names. Split the search as below only if all three fail.
      - *A bug hunt*: split the search by area (the source map in the development guide) among two to five read-only subagents at high effort. Have each report every suspicion with how to trigger it, how bad it is and how sure it is.
-     - *A change to shared physics, input, saved settings, combat or streaming*: give the diff, the contracts above and the symptoms you fixed, without your reasoning, to one fresh subagent. Ask for everything that is newly broken or still wrong, however unsure. Two rounds at most.
-   - Fix what you have reproduced, or what the code shows must happen; mark the latter "not reproduced". Write a check that fails first. The owner has approved subagents for this level in advance.
+     - *A change to shared physics, input, saved settings, combat or streaming*: give the diff, the contracts above and the symptoms you fixed, without your reasoning, to one fresh subagent. Ask for everything that is newly broken or still wrong, however unsure. If you then change something, show only that change to another fresh one; two rounds at most.
+   - Test the reports in order of harm. Fix what you have reproduced, or what the code shows must happen; mark the latter "not reproduced". Write a check that fails first. The owner has approved subagents for this level in advance.
    - Elsewhere, use a subagent only for independent work that can run in parallel or for output nobody will need again. Handing over the same task does not improve the answer. Treat what another agent claims as something to test.
 7. **Fix causes.** Do not write a failure off as chance or repeat the same attempt. After three different attempts, put `main` back into a working state and report what is known and what the options are.
 8. **Keep to the request and what completes it.** Repair a broken check, tool or stale description met on the way. Leave other improvements and unasked systems alone, and mention them in one line at the end.
