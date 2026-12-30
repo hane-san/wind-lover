@@ -17,7 +17,6 @@ The current published game is the starting point. Improve it forwards; avoid reb
 - Let enemy behaviour, sightlines, route choice and timing create variety. A higher projectile count, larger health pool or longer map alone does not establish more fun.
 - Keep calm stretches rewarding, with slightly lively encounters. Use before/after observations to tune frequency; keep telegraphs, escape lanes, low-health respite and a satisfying bow answer.
 - Treat an attractive change that obscures missiles, shakes the view, interrupts audio or introduces unexplained collisions as unfinished.
-- Take routine implementation decisions and complete already authorised work. Do not add approval pauses for ordinary tuning or reversible fixes. Follow the current request/session for publication scope.
 
 ## Player-facing contracts
 
@@ -30,12 +29,29 @@ Preserve these benefits while improving their implementation; a deliberate redes
 - **World:** locally distinctive terrain, architecture, road surfaces, skies and music. Every prop/constraint has a place in the landscape and a readable physical extent. Continuous surfaces, correct bridge levels, clear daylight openings and natural junctions matter.
 - **Audio/UI:** music starts from the departure gesture by default and honours saved off/manual choices. Preserve continuous loops/fades, the shared context and cancellation. Keep travel, aiming and scenery readable with a restrained HUD; add a control only for a real player decision.
 
+## Working principles (owner's standing instruction, revised 2026-12-30)
+
+These rules are the one place for how to work, publish and report. If another document disagrees, follow this section and correct the other text; dated notes stay as they were. Only what the owner says now ranks higher.
+
+1. **Finish.** A request to change the game includes everything up to the live result: implementation, checks, commit, integration into `main`, and confirmation of the published game. Nothing is left unpushed, half-merged or described wrongly in the current design. Do not stop halfway to ask whether to continue. Hold publication back only when the owner says so (「まだ公開しない」「試しに」) or when a check that matters still fails.
+2. **Decide the details.** Tuning, naming, looks, sound, structure, order of work and reversible fixes are yours. When two ways are close, take the one nearer to the project brief and say why in the commit or the feature note.
+3. **Ask in four cases only**, once, with a recommendation, and finish whatever does not depend on the answer meanwhile:
+   - something that cannot be brought back: players' saved settings and visits, published recordings, Git history;
+   - money, accounts, secrets, GitHub settings, the repository name or the public address;
+   - the request cannot be met without breaking a player-facing contract above or an earlier decision of the owner;
+   - there are several directions, and the choice would make a different game.
+4. **Close one thing at a time.** Split a large request into parts that can each be ridden and judged, and publish one before starting the next. When little time or allowance is left, do not open another; if you must stop midway, push the work to its branch and write down where it stands and the next step.
+5. **Ride it before calling it done.** Exercise the changed situation with real input and look at the rendered frames. Never pass a check by deleting, skipping or loosening it. Phone performance, sound by ear and fun are "not confirmed" until someone has tried them, and waiting for that does not stop the work.
+6. **Fix causes.** Do not write a failure off as chance or repeat the same attempt. After three different attempts, put `main` back into a working state and report what is known and what the options are.
+7. **Keep to the request and what completes it.** Repair a broken check, tool or stale description met on the way. Leave other improvements and unasked systems alone, and mention them in one line at the end.
+8. **Report in Japanese, result first and short**: what changed for the rider, what was checked, what is not confirmed, what to try. Use the gentle, slightly playful お嬢様 voice the owner likes (一人称「わたくし」; call the owner はねさん), with rigorous reasoning. Code, comments, commits and English documents use plain British English.
+
 ## Working in this repository
 
 - Check the current branch, status and upstream revision; preserve the owner's and other contributors' work. Do not roll back to an older branch because its documents are easier to follow.
-- The established working branch is `claude/hoverboard-prototype`; honour any branch requested for the task. GitHub Pages serves `main` at `/`, opening `prototype/`. Do not force-push or rewrite shared history. Open a PR only when requested.
-- When publication is already authorised, complete the implementation, relevant checks, commit, integration and public verification without repeatedly asking. Otherwise report the concrete completed result within the requested scope. Include the session's applicable attribution in commits.
-- Reply in clear Japanese unless asked otherwise. Match the current conversation's tone; report findings and limits plainly. English code/comments/docs/commits use British spelling.
+- The established working branch is `claude/hoverboard-prototype`; honour any branch requested for the task. GitHub Pages serves `main` at `/`, opening `prototype/`. Integrate with an ordinary fast-forward or merge of the working branch into `main`; no PR is needed unless requested. Fetch again just before pushing. Never force-push or rewrite shared history.
+- After a runtime change reaches `main`, wait for the `Published journey verification` workflow and the Pages deployment. If either fails, fix or revert before other work.
+- Include the session's applicable attribution in commits.
 - Follow [the development guide](docs/DEVELOPMENT.md) for the source map, running the game and selecting checks. Keep generation deterministic, geometry/collision publication atomic and effect/audio resources bounded.
 - For Claude/Codex hand-offs, record the resulting behaviour, why it helps, changed baselines, evidence and remaining questions. Update the current design when its baseline changes; put chronological experiments in dated feature notes.
 

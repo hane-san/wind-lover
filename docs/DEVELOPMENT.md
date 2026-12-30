@@ -4,7 +4,7 @@ Read [AGENTS.md](../AGENTS.md), [the project brief](PROJECT-INSTRUCTIONS.md) and
 
 ## Start from the current game
 
-Inspect branch/status and the latest authorised upstream revision. Preserve concurrent work. Reproduce the concrete shortcoming before changing an old-looking constant or rebuilding a subsystem. Historical feature notes and harnesses can explain a decision without defining the current specification.
+Inspect branch/status and the latest upstream revision. Preserve concurrent work. Reproduce the concrete shortcoming before changing an old-looking constant or rebuilding a subsystem. Historical feature notes and harnesses can explain a decision without defining the current specification.
 
 There is no build step. Serve the **repository root**, not the prototype directory, so scripts, music and assets resolve correctly:
 
@@ -99,12 +99,12 @@ Pair correctness with a before/after ride through the situation being improved. 
 
 Use the [project brief's questions](PROJECT-INSTRUCTIONS.md) to assess a short ride and a few-minute loop. An efficient scripted controller surviving is a regression result, not proof that a first-time player understands the attack or enjoys it. Invulnerable density runs measure counts/pressure, not fairness. Recordings check the captured output, not all playback hardware. Software WebGL establishes correctness under that configuration, not phone FPS.
 
-When human/real-device feedback is available, use it to refine the result. Do not manufacture a study or block routine authorised work waiting for a formal playtest. State what was actually observed and what remains uncertain.
+When human/real-device feedback is available, use it to refine the result. Do not manufacture a study or block routine work waiting for a formal playtest. State what was actually observed and what remains uncertain.
 
 ## Finish and hand off
 
 Update the current design if behaviour/tuning changes; keep detailed observations in the relevant dated feature note. Include the user benefit, source of the problem, final behaviour, evidence, meaningful trade-offs and remaining questions. Avoid presenting abandoned approaches as current requirements.
 
-Follow the current session's integration/publication authorisation. Preserve upstream changes and use normal forward history; the established working branch is `claude/hoverboard-prototype`, and Pages serves `main`. Check again before integration rather than overwriting work completed elsewhere.
+Integrate and publish as [AGENTS.md](../AGENTS.md) describes. Check upstream again before integration rather than overwriting work completed elsewhere.
 
 After a runtime publication, confirm the expected Pages commit, compare public files and exercise the changed live behaviour. `tests/published-atlas-browser.py` is the current full runtime publication harness; update its dependency list/probes when appropriate. The read-only `published-journey.yml` workflow can exercise the isolated publication-check branch against a local server. On `main`, it waits for the pushed runtime bytes before exercising the actual public game, including native passages through every accepted cultural stop; it ignores unrelated documentation-only pushes. For a documentation-only publication, check the changed public documents and unchanged game scope instead of repeating unrelated WebGL/audio runs.
